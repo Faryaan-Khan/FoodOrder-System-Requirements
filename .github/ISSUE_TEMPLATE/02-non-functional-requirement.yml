@@ -1,0 +1,57 @@
+name: Non-functional requirement
+description: A constraint on how well the system works (performance, security, usability, dependability, maintainability).
+title: "NFRxx - "
+labels: ["type : non-functional"]
+body:
+  - type: input
+    id: id
+    attributes:
+      label: Requirement ID
+      placeholder: NFR11
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      description: Sommerville's product requirement classes. Add the matching `nfr :` label.
+      options:
+        - performance
+        - security
+        - usability
+        - dependability
+        - maintainability
+    validations:
+      required: true
+  - type: textarea
+    id: requirement
+    attributes:
+      label: Requirement
+      description: The constraint in "The system shall ..." form.
+    validations:
+      required: true
+  - type: textarea
+    id: metric
+    attributes:
+      label: Metric and target
+      description: A measurable fit criterion, for example "Largest Contentful Paint under 2.5 s on a mid-range phone over 4G".
+    validations:
+      required: true
+  - type: textarea
+    id: method
+    attributes:
+      label: How it is measured
+      description: Tool, test case or inspection that shows the target is met.
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Rationale
+  - type: dropdown
+    id: moscow
+    attributes:
+      label: Priority (MoSCoW)
+      options: [must, should, could, won't this release]
+    validations:
+      required: true

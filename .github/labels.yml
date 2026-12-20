@@ -1,0 +1,29 @@
+# Label set for this repository. The "Sync labels" workflow creates or updates these;
+# it never deletes a label that is missing from this file.
+- {name: "type : functional",      color: "4cc771", description: "Functional requirement (what the system shall do)"}
+- {name: "type : non-functional",  color: "850734", description: "Non-functional requirement (a constraint on the system)"}
+- {name: "type : user-story",      color: "1d76db", description: "User requirement written as a user story"}
+- {name: "type : change-request",  color: "fbca04", description: "Proposed change to a baselined requirement"}
+- {name: "type : architecture",    color: "5319e7", description: "Architecture or design work"}
+- {name: "type : test",            color: "0e8a16", description: "Testing activity (development, release or user testing)"}
+- {name: "type : process",         color: "c5def5", description: "Process, tooling, CI/CD or repository housekeeping"}
+- {name: "area : docs",            color: "0075ca", description: "Requirements and design documentation"}
+- {name: "area : web",             color: "006b75", description: "React and TypeScript client"}
+- {name: "area : core",            color: "b60205", description: "Rust order engine and backend"}
+- {name: "area : ci",              color: "ededed", description: "GitHub Actions workflows"}
+- {name: "priority : High",        color: "50e30e", description: "Must have for its release"}
+- {name: "priority : Medium",      color: "f4f235", description: "Should have for its release"}
+- {name: "priority : Low",         color: "f16430", description: "Could have; first to move if the release slips"}
+- {name: "nfr : performance",      color: "f9d0c4", description: "Non-functional: efficiency and performance"}
+- {name: "nfr : security",         color: "f9d0c4", description: "Non-functional: security and privacy"}
+- {name: "nfr : usability",        color: "f9d0c4", description: "Non-functional: usability and accessibility"}
+- {name: "nfr : dependability",    color: "f9d0c4", description: "Non-functional: reliability and availability"}
+- {name: "nfr : maintainability",  color: "f9d0c4", description: "Non-functional: maintainability and portability"}
+- {name: "status : baselined",     color: "0e8a16", description: "Requirement validated and placed under change control"}
+- {name: "status : changed",       color: "d93f0b", description: "Requirement changed after baseline through a change request"}
+- {name: "status : blocked",       color: "b60205", description: "Waiting on another issue or decision"}
+- {name: "release : candidate",    color: "bfd4f2", description: "Pull request that prepares a release (changelog and version bump)"}
+- {name: "severity : critical",    color: "b60205", description: "Bug: data loss, security hole or the app cannot be used"}
+- {name: "severity : high",        color: "d93f0b", description: "Bug: a must requirement fails with no workaround"}
+- {name: "severity : medium",      color: "fbca04", description: "Bug: a requirement fails but a workaround exists"}
+- {name: "severity : low",         color: "c2e0c6", description: "Bug: cosmetic or minor"}

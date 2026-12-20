@@ -1,0 +1,10 @@
+# Every path is reviewed by the repository owner.
+# More specific owners can be added below as the team grows.
+*                    @Faryaan-Khan
+
+/docs/requirements/  @Faryaan-Khan
+/docs/design/        @Faryaan-Khan
+/docs/testing/       @Faryaan-Khan
+/frontend/           @Faryaan-Khan
+/backend/            @Faryaan-Khan
+/.github/            @Faryaan-Khan
