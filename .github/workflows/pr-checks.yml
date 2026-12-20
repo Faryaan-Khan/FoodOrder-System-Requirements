@@ -31,6 +31,7 @@ jobs:
             revert
           scopes: |
             req
+            requirements
             design
             test
             web
@@ -49,7 +50,7 @@ jobs:
         env:
           BRANCH: ${{ github.head_ref }}
         run: |
-          if [[ "$BRANCH" =~ ^(feat|fix|docs|test|refactor|perf|chore|ci|release|dependabot)/[a-z0-9._/-]+$ ]]; then
+          if [[ "$BRANCH" =~ ^(feat|fix|docs|design|test|refactor|perf|chore|ci|release|dependabot)/[a-z0-9._/-]+$ ]]; then
             echo "Branch name OK: $BRANCH"
           else
             echo "::error::Branch '$BRANCH' should look like type/short-description, for example feat/cart-drawer. See CONTRIBUTING.md."

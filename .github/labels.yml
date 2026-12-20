@@ -23,3 +23,7 @@
 - {name: "status : changed",       color: "d93f0b", description: "Requirement changed after baseline through a change request"}
 - {name: "status : blocked",       color: "b60205", description: "Waiting on another issue or decision"}
 - {name: "release : candidate",    color: "bfd4f2", description: "Pull request that prepares a release (changelog and version bump)"}
+- {name: "severity : critical",    color: "b60205", description: "Bug: data loss, security hole or the app cannot be used"}
+- {name: "severity : high",        color: "d93f0b", description: "Bug: a must requirement fails with no workaround"}
+- {name: "severity : medium",      color: "fbca04", description: "Bug: a requirement fails but a workaround exists"}
+- {name: "severity : low",         color: "c2e0c6", description: "Bug: cosmetic or minor"}

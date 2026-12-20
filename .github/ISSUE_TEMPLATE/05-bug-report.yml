@@ -8,6 +8,18 @@ body:
     attributes:
       label: Requirement or test case broken
       placeholder: FR08 / CT-CART-02
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: Add the matching `severity :` label.
+      options:
+        - critical (data loss, security hole or the app cannot be used)
+        - high (a must requirement fails with no workaround)
+        - medium (a requirement fails but a workaround exists)
+        - low (cosmetic or minor)
+    validations:
+      required: true
   - type: textarea
     id: steps
     attributes:

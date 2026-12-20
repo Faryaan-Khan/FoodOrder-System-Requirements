@@ -52,6 +52,7 @@ Labels come in families. Each issue gets one `type :` label, one `priority :` la
 | `priority :` | High (must), Medium (should), Low (could) |
 | `nfr :` | performance, security, usability, dependability, maintainability |
 | `status :` | baselined, changed, blocked |
+| `severity :` | critical, high, medium, low (bugs only) |
 
 Every issue belongs to the milestone of the release that will deliver it.
 
@@ -65,7 +66,8 @@ Name branches `type/short-description` in lower case with hyphens:
 |---|---|
 | `feat/` | New behaviour, for example `feat/cart-drawer` |
 | `fix/` | Bug fixes, for example `fix/cart-total-rounding` |
-| `docs/` | Requirements, design or other documentation, for example `docs/srs-baseline` |
+| `docs/` | Requirements or other documentation, for example `docs/requirements-srs` |
+| `design/` | System models and architecture, for example `design/system-models-architecture` |
 | `test/` | Tests only |
 | `refactor/`, `perf/` | Internal changes with no new behaviour |
 | `ci/`, `chore/` | Workflows, tooling, dependencies, housekeeping |
@@ -96,7 +98,7 @@ Closes #4
 | `build`, `ci`, `chore` | Tooling and housekeeping | none |
 | `revert` | Reverts an earlier commit | depends |
 
-Scopes: `req`, `design`, `test`, `web`, `core`, `api`, `ci`, `deps`, `release`.
+Scopes: `req` (or `requirements`), `design`, `test`, `web`, `core`, `api`, `ci`, `deps`, `release`.
 
 A breaking change adds `!` after the type or scope (`feat(api)!: rename order status values`) and a `BREAKING CHANGE:` footer explaining the migration.
 

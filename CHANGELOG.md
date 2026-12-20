@@ -10,7 +10,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 - Issue forms for functional and non-functional requirements, user stories, change requests, bug reports and engineering tasks.
 - Pull request template with a traceability and verification checklist.
-- Label set covering requirement type, area, priority, non-functional category and requirement status, kept in `.github/labels.yml`.
+- Label set covering requirement type, area, priority, non-functional category, requirement status and bug severity, kept in `.github/labels.yml`.
 - Milestones for v0.1.0 to v1.0.0.
 - CI for documentation, the React front end and the Rust code, which runs each part once its folder exists.
 - Pull request checks for Conventional Commits titles, branch names and area labels.
