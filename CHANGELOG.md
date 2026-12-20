@@ -18,5 +18,10 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - A manual **Release** workflow that tags `main`, publishes notes from this changelog with built files attached, and closes the milestone.
 - Dependabot updates for GitHub Actions, npm and Cargo.
 - `CONTRIBUTING.md` with the branch, commit, pull request, versioning, release and change control rules, and `SECURITY.md`.
+- Requirements engineering documents in `docs/requirements/`: stakeholders and personas, elicitation record, SRS, 14 use cases, validation record and a traceability matrix generated from the requirements catalogue.
+
+### Changed
+
+- FR14: the kitchen queue groups orders as New, Accepted, Preparing and Ready (change request CR-04).
 
 [Unreleased]: https://github.com/faryaan-khan/foodorder-system-requirements/commits/main
