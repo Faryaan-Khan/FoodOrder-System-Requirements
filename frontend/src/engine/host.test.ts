@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { manualClock } from './clock';
 import type { EngineEvent, FosCore, Order } from './contract';
 import { ENGINE_SCHEMA } from './engine';
+import { coreFunctions } from './orderEngine';
 import { startInThread, type EngineClient } from './host';
 import type { AccountRecord } from './records';
 import { openDatabase, transact } from './storage';
@@ -15,9 +16,15 @@ import { loadRealCore } from './testing/realCore';
 // fos-engine WebAssembly package when FOS_ENGINE_PKG points at its pkg folder.
 
 const realCore = await loadRealCore();
+// The Rust core grows per release. The full suite runs against it once it
+// exports every function the host calls; until then the real build runs the
+// partial-core suite at the end of this file.
+const FULL_CORE = coreFunctions(createFakeCore());
+const realMissing = realCore ? FULL_CORE.filter((name) => !coreFunctions(realCore).includes(name)) : [];
+const realIsFull = realCore !== null && realMissing.length === 0;
 const cores: [string, () => FosCore][] = [
   ['test double', createFakeCore],
-  ...(realCore ? ([['fos-engine wasm', () => realCore]] as [string, () => FosCore][]) : []),
+  ...(realIsFull ? ([['fos-engine wasm', () => realCore]] as [string, () => FosCore][]) : []),
 ];
 
 const FAST = 1_000; // PBKDF2 iterations for tests
@@ -556,5 +563,32 @@ describe.each(cores)('engine host on the %s', (_name, core) => {
         tab.assignStallOwner(stall!.id, { name: 'X', email: 'x@example.com', temporary_password: 'temporary 4' }),
       ).rejects.toMatchObject({ code: 'forbidden' });
     });
+  });
+});
+
+const partialCores: [string, () => FosCore][] = [
+  ['test double with formatting only', () => ({ format_myr: createFakeCore().format_myr }) as unknown as FosCore],
+  ...(realCore && !realIsFull ? ([['fos-engine wasm (partial)', () => realCore]] as [string, () => FosCore][]) : []),
+];
+
+describe.each(partialCores)('CT-ENG-01 engine host on a core without every function: %s', (_name, partial) => {
+  let engine: Tab;
+
+  beforeEach(async () => {
+    engine = await startInThread({
+      core: partial(),
+      indexedDB: new IDBFactory(),
+      iterations: FAST,
+      channelName: `fos-partial-${Math.random()}`,
+    });
+  });
+  afterEach(() => engine.dispose());
+
+  it('refuses work that needs a later core with a clear engine error, not a crash', async () => {
+    await expect(engine.listStalls()).rejects.toMatchObject({
+      code: 'internal',
+      message: 'This part of the ordering system arrives in a later release.',
+    });
+    await expect(engine.tickDelivery()).resolves.toBe(0);
   });
 });
