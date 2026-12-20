@@ -106,14 +106,14 @@ A breaking change adds `!` after the type or scope (`feat(api)!: rename order st
 ## Pull requests
 
 - One topic per pull request, small enough to review in one sitting.
-- The title is a Conventional Commit, because pull requests are squash merged and the title becomes the commit on `main`.
+- The title is a Conventional Commit, because topic pull requests are squash merged and the title becomes the commit.
 - Fill in the template: link the issue with `Closes #n`, list the requirement IDs, and say how the change was verified.
 - Set the milestone to the release the change belongs to.
 - **CI** (docs, front end, Rust) and **PR checks** (title, branch name) must pass.
 - UI changes include a screenshot or a short recording and are checked against the design spec, including reduced motion and keyboard use.
 - Add a line under **Unreleased** in `CHANGELOG.md` for anything a user would notice.
 
-Merging is done by the repository owner, with **Squash and merge**.
+Merging is done by the repository owner. Topic pull requests into a `release/` branch use **Squash and merge**. Release pull requests (`chore(release): vX.Y.Z`) into `main` use **Create a merge commit**, because each release branch builds on the last and squashing would make every later release pull request conflict; see [RELEASING.md](RELEASING.md).
 
 ## Versioning and releases
 
@@ -183,6 +183,6 @@ Views: **Board** (by status), **By release** (table grouped by milestone), **Req
 Settings that sit with the repository owner:
 
 - **Rules for `main`** (Settings > Rules > Rulesets, or Settings > Branches): require a pull request before merging, require the status checks **CI passed** and **Conventional Commits title**, block force pushes and deletion. Leave required approvals at 0 while there is a single maintainer, since GitHub does not let an author approve their own pull request.
-- **Merge button** (Settings > General > Pull Requests): allow squash merging only, default the commit message to the pull request title, and tick *Automatically delete head branches*.
+- **Merge button** (Settings > General > Pull Requests): allow squash merging and merge commits, turn off rebase merging, default the squash commit message to the pull request title, and tick *Automatically delete head branches*.
 - **Pages** (Settings > Pages): set the source to **GitHub Actions**.
 - **Security** (Settings > Code security): turn on Dependabot alerts, Dependabot security updates and private vulnerability reporting.
