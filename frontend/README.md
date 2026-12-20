@@ -49,9 +49,24 @@ Views never touch storage. They call one async `OrderEngine` interface
 - **Sessions** (`engine/session.ts`): per tab in `sessionStorage`, so a
   customer tab and a kitchen tab can run side by side.
 - **Clock** (`engine/clock.ts`): system, scaled (demo speed) and manual (tests).
-- **Core port** (`engine/core.ts`): the pure functions the Rust core exposes
-  through WebAssembly. The host does the I/O around them and holds no business
-  rules.
+- **Core port** (`engine/core.ts`): the `FosCore` functions the Rust core
+  exposes through WebAssembly. The host does the I/O around them and holds no
+  business rules.
+- **Host** (`engine/orderEngine.ts`): every `OrderEngine` operation. It
+  re-reads the session and account on each call, asks the core to decide,
+  writes the result in one transaction with a version check and publishes the
+  event after the commit. Each open tab ticks the simulated delivery provider
+  once a second.
+- **Demo data** (`engine/seed.ts`): six stalls with menus on first run. No
+  accounts are seeded, so no password ships in the code.
+
+### Engine tests
+
+`src/engine/host.test.ts` drives the host over the same RPC path the worker
+uses. It always runs against a test double of the core, and also against the
+real `fos-engine` package once `npm run wasm` has built it (or when
+`FOS_ENGINE_PKG` points at a wasm-pack `pkg` folder), so the TypeScript host and
+the Rust core are checked against each other.
 
 ## Motion
 
