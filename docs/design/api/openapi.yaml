@@ -1,0 +1,1193 @@
+openapi: 3.1.0
+info:
+  title: Food Order System API
+  version: 0.1.0
+  summary: Contract between the React client and the Rust service for ordering, kitchen workflow and live tracking.
+  description: |
+    Contract-first API for the food order system. The backend implements it and the
+    front end generates its client from it, so any change starts here and goes through review.
+
+    Conventions (see `docs/design/adr/`):
+    - All money is an integer amount of **sen** (1 MYR = 100 sen). Field names end in `_sen`.
+    - IDs are UUIDv7 strings. Timestamps are RFC 3339 in UTC.
+    - Errors use RFC 9457 `application/problem+json` with a stable machine `code`.
+    - Lists use cursor pagination (`cursor`, `limit`) and return `next_cursor`.
+    - Browsers authenticate with the `session` httpOnly cookie; other clients may send
+      `Authorization: Bearer <token>`. Both carry the same signed token.
+    - Order state changes are guarded by `expected_version` (optimistic concurrency).
+    - Live updates use Server-Sent Events (`text/event-stream`).
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: /api/v1
+    description: Same origin as the web client (the dev server proxies to the backend on port 8080)
+tags:
+  - name: system
+    description: Health and service metadata.
+  - name: auth
+    description: Accounts, sign-in and the current session.
+  - name: menu
+    description: Categories, items and option groups. Writes are for managers.
+  - name: orders
+    description: Placing, viewing and cancelling orders.
+  - name: payments
+    description: Paying for an order through the gateway adapter.
+  - name: kitchen
+    description: Kitchen queue and status moves made by staff and couriers.
+  - name: streams
+    description: Server-Sent Event streams for live tracking and the kitchen display.
+security:
+  - cookieAuth: []
+  - bearerAuth: []
+
+paths:
+  /health:
+    get:
+      tags: [system]
+      operationId: getHealth
+      summary: Liveness and readiness
+      security: []
+      responses:
+        '200':
+          description: Service is up
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503':
+          description: A dependency is down
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+
+  /auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      summary: Create a customer account
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201':
+          description: Account created and signed in
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/SessionCookie' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Sign in with email and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Signed in
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/SessionCookie' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: End the current session
+      responses:
+        '204':
+          description: Signed out; the session cookie is cleared
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/SessionCookie' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me:
+    get:
+      tags: [auth]
+      operationId: getMe
+      summary: The signed-in user
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /menu:
+    get:
+      tags: [menu]
+      operationId: getMenu
+      summary: Full menu grouped by category
+      description: Public. Unavailable items are included with `available = false` so the client can show them as sold out.
+      security: []
+      parameters:
+        - name: If-None-Match
+          in: header
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          description: The menu
+          headers:
+            ETag:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Menu' }
+        '304':
+          description: Menu unchanged since the given ETag
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /menu/categories:
+    post:
+      tags: [menu]
+      operationId: createCategory
+      summary: Add a menu category (manager)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryInput' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Category' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /menu/categories/{categoryId}:
+    parameters:
+      - $ref: '#/components/parameters/CategoryId'
+    patch:
+      tags: [menu]
+      operationId: updateCategory
+      summary: Rename or reorder a category (manager)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryPatch' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Category' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    delete:
+      tags: [menu]
+      operationId: deleteCategory
+      summary: Remove an empty category (manager)
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /menu/items:
+    post:
+      tags: [menu]
+      operationId: createMenuItem
+      summary: Add a menu item (manager)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MenuItemInput' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MenuItem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /menu/items/{itemId}:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    get:
+      tags: [menu]
+      operationId: getMenuItem
+      summary: One menu item with its option groups
+      security: []
+      responses:
+        '200':
+          description: The item
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MenuItem' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [menu]
+      operationId: updateMenuItem
+      summary: Edit a menu item (manager)
+      description: Price changes apply to new orders only. Existing orders keep the price captured when they were placed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MenuItemPatch' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MenuItem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    delete:
+      tags: [menu]
+      operationId: archiveMenuItem
+      summary: Archive a menu item (manager)
+      description: Soft delete. The item leaves the menu but past orders still reference it.
+      responses:
+        '204': { description: Archived }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /menu/items/{itemId}/availability:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    put:
+      tags: [menu]
+      operationId: setItemAvailability
+      summary: Mark an item sold out or back in stock (kitchen, manager)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [available]
+              properties:
+                available: { type: boolean }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MenuItem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /orders:
+    post:
+      tags: [orders]
+      operationId: placeOrder
+      summary: Place an order from the cart (customer)
+      description: |
+        The server re-prices every line from the current menu and rejects the order if any
+        item or option is unavailable. The new order starts in `pending_payment`.
+        Retrying with the same `Idempotency-Key` returns the first result instead of a duplicate order.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlaceOrderRequest' }
+      responses:
+        '201':
+          description: Order placed
+          headers:
+            Location:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '200':
+          description: Replay of an earlier request with the same Idempotency-Key
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    get:
+      tags: [orders]
+      operationId: listOrders
+      summary: List orders
+      description: Customers see only their own orders. Kitchen staff, couriers and managers see all orders.
+      parameters:
+        - name: status
+          in: query
+          description: Filter by one or more statuses (comma separated).
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: { $ref: '#/components/schemas/OrderStatus' }
+        - name: type
+          in: query
+          schema: { $ref: '#/components/schemas/OrderType' }
+        - name: placed_after
+          in: query
+          schema: { type: string, format: date-time }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of orders, newest first
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /orders/{orderId}:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    get:
+      tags: [orders]
+      operationId: getOrder
+      summary: One order with its lines, payment and status history
+      responses:
+        '200':
+          description: The order
+          headers:
+            ETag:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /orders/{orderId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [orders]
+      operationId: cancelOrder
+      summary: Cancel an order (customer before preparation starts, or manager)
+      description: A paid order that is cancelled is refunded in full.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CancelOrderRequest' }
+      responses:
+        '200':
+          description: Cancelled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/InvalidTransition' }
+
+  /orders/{orderId}/transitions:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [kitchen]
+      operationId: transitionOrder
+      summary: Move an order to its next status (kitchen, courier, manager)
+      description: |
+        Allowed moves and the role for each are defined by the order state machine in
+        `docs/design/05-order-state-machine.md`. The request fails with 409 if the move is
+        not allowed from the current status or `expected_version` is stale.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransitionRequest' }
+      responses:
+        '200':
+          description: Moved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/InvalidTransition' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /orders/{orderId}/payments:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [payments]
+      operationId: payForOrder
+      summary: Pay for a pending order (customer)
+      description: |
+        Charges the order total through the payment gateway adapter. In development the
+        mock gateway accepts `tok_success` and declines `tok_declined`. On success the order
+        moves to `confirmed`. A declined payment leaves the order in `pending_payment` so the
+        customer can try again.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentRequest' }
+      responses:
+        '201':
+          description: Payment attempt recorded (check `status`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/InvalidTransition' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '502':
+          description: Gateway unreachable; nothing was charged
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /kitchen/queue:
+    get:
+      tags: [kitchen]
+      operationId: getKitchenQueue
+      summary: Active orders for the kitchen display (kitchen, manager)
+      description: Orders in `confirmed`, `preparing` and `ready`, oldest first, with lines grouped for the cook.
+      responses:
+        '200':
+          description: The queue
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [orders, generated_at]
+                properties:
+                  orders:
+                    type: array
+                    items: { $ref: '#/components/schemas/Order' }
+                  generated_at: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /orders/{orderId}/events:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    get:
+      tags: [streams]
+      operationId: streamOrderEvents
+      summary: Live status stream for one order (owner or staff)
+      description: |
+        Server-Sent Events. The first event is a `snapshot` of the order. Later events are
+        `order.status_changed` and `order.eta_updated`. A `heartbeat` comment is sent every
+        15 seconds. Each event has an `id`; reconnecting with `Last-Event-ID` resumes
+        from the next event, or sends a fresh `snapshot` if that id is too old.
+      parameters:
+        - name: Last-Event-ID
+          in: header
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          description: Event stream
+          content:
+            text/event-stream:
+              schema: { $ref: '#/components/schemas/OrderStreamEvent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /kitchen/events:
+    get:
+      tags: [streams]
+      operationId: streamKitchenEvents
+      summary: Live stream for the kitchen display (kitchen, manager)
+      description: |
+        Server-Sent Events. Sends `order.confirmed` when a paid order enters the queue,
+        `order.status_changed` for every move, `order.cancelled`, and `menu.availability_changed`.
+      parameters:
+        - name: Last-Event-ID
+          in: header
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          description: Event stream
+          content:
+            text/event-stream:
+              schema: { $ref: '#/components/schemas/KitchenStreamEvent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: session
+      description: httpOnly, Secure, SameSite=Lax cookie holding a signed session token.
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  headers:
+    SessionCookie:
+      description: Sets or clears the `session` cookie.
+      schema: { type: string }
+
+  parameters:
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Id' }
+    ItemId:
+      name: itemId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Id' }
+    CategoryId:
+      name: categoryId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Id' }
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor from `next_cursor`.
+      schema: { type: string }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated UUID. Kept for 24 hours.
+      schema: { type: string, format: uuid }
+
+  responses:
+    Unauthorized:
+      description: Not signed in or session expired
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Signed in but this role may not do this
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: No such resource, or not visible to this user
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Conflicts with the current state (duplicate, in use, or idempotency key reused with a different body)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    InvalidTransition:
+      description: The order cannot make this move from its current status, or `expected_version` is stale
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ValidationFailed:
+      description: The request body or parameters are invalid
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    TooManyRequests:
+      description: Rate limit reached
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Id:
+      type: string
+      format: uuid
+      description: UUIDv7
+      examples: ['01940f3e-8f2a-7c41-9b1e-5a2d3c4b5e6f']
+
+    Sen:
+      type: integer
+      minimum: 0
+      maximum: 100000000
+      description: Amount in sen (1 MYR = 100 sen).
+      examples: [850]
+
+    Health:
+      type: object
+      required: [status, version, checks]
+      properties:
+        status: { type: string, enum: [ok, degraded, down] }
+        version: { type: string, examples: ['0.1.0'] }
+        checks:
+          type: object
+          additionalProperties: { type: string, enum: [ok, down] }
+          examples: [{ database: ok }]
+
+    Role:
+      type: string
+      enum: [customer, kitchen, courier, manager]
+
+    User:
+      type: object
+      required: [id, name, email, role, created_at]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        name: { type: string, maxLength: 80 }
+        email: { type: string, format: email }
+        phone: { type: [string, 'null'], pattern: '^\+?[0-9]{8,15}$' }
+        role: { $ref: '#/components/schemas/Role' }
+        created_at: { type: string, format: date-time }
+
+    RegisterRequest:
+      type: object
+      required: [name, email, password]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        email: { type: string, format: email, maxLength: 254 }
+        phone: { type: string, pattern: '^\+?[0-9]{8,15}$' }
+        password: { type: string, minLength: 10, maxLength: 128, writeOnly: true }
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, writeOnly: true }
+
+    Session:
+      type: object
+      required: [user, expires_at]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        expires_at: { type: string, format: date-time }
+        access_token:
+          type: string
+          description: 'Returned only when the client sends `Prefer: return=token` (non-browser clients). Browsers rely on the cookie.'
+
+    DietaryTag:
+      type: string
+      enum: [halal, vegetarian, vegan, spicy, contains_nuts, contains_seafood, contains_egg, contains_dairy, gluten_free]
+
+    Option:
+      type: object
+      required: [id, name, price_delta_sen, available]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        name: { type: string, maxLength: 60, examples: ['Extra sambal'] }
+        price_delta_sen: { $ref: '#/components/schemas/Sen' }
+        available: { type: boolean }
+
+    OptionGroup:
+      type: object
+      required: [id, name, min_select, max_select, options]
+      description: A choice the customer makes for an item, such as spice level (pick exactly 1) or add-ons (pick up to 3).
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        name: { type: string, maxLength: 60, examples: ['Spice level'] }
+        min_select: { type: integer, minimum: 0 }
+        max_select: { type: integer, minimum: 1 }
+        options:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/Option' }
+
+    MenuItem:
+      type: object
+      required: [id, category_id, name, price_sen, available, prep_minutes, tags, option_groups, updated_at]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        category_id: { $ref: '#/components/schemas/Id' }
+        name: { type: string, maxLength: 80, examples: ['Nasi lemak ayam goreng'] }
+        description: { type: [string, 'null'], maxLength: 400 }
+        price_sen: { $ref: '#/components/schemas/Sen' }
+        image_url: { type: [string, 'null'], format: uri }
+        available: { type: boolean }
+        prep_minutes: { type: integer, minimum: 0, maximum: 120 }
+        tags:
+          type: array
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/DietaryTag' }
+        option_groups:
+          type: array
+          items: { $ref: '#/components/schemas/OptionGroup' }
+        sort_order: { type: integer }
+        updated_at: { type: string, format: date-time }
+
+    OptionInput:
+      type: object
+      required: [name, price_delta_sen]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        price_delta_sen: { $ref: '#/components/schemas/Sen' }
+        available: { type: boolean, default: true }
+
+    OptionGroupInput:
+      type: object
+      required: [name, min_select, max_select, options]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        min_select: { type: integer, minimum: 0 }
+        max_select: { type: integer, minimum: 1 }
+        options:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/OptionInput' }
+
+    MenuItemInput:
+      type: object
+      required: [category_id, name, price_sen, prep_minutes]
+      additionalProperties: false
+      properties:
+        category_id: { $ref: '#/components/schemas/Id' }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: string, maxLength: 400 }
+        price_sen: { $ref: '#/components/schemas/Sen' }
+        image_url: { type: string, format: uri }
+        prep_minutes: { type: integer, minimum: 0, maximum: 120 }
+        tags:
+          type: array
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/DietaryTag' }
+        option_groups:
+          type: array
+          items: { $ref: '#/components/schemas/OptionGroupInput' }
+        sort_order: { type: integer }
+
+    MenuItemPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: Any subset of the item fields. Sending `option_groups` replaces all groups.
+      properties:
+        category_id: { $ref: '#/components/schemas/Id' }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: [string, 'null'], maxLength: 400 }
+        price_sen: { $ref: '#/components/schemas/Sen' }
+        image_url: { type: [string, 'null'], format: uri }
+        prep_minutes: { type: integer, minimum: 0, maximum: 120 }
+        tags:
+          type: array
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/DietaryTag' }
+        option_groups:
+          type: array
+          items: { $ref: '#/components/schemas/OptionGroupInput' }
+        sort_order: { type: integer }
+
+    Category:
+      type: object
+      required: [id, name, slug, sort_order]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        name: { type: string, maxLength: 60, examples: ['Rice'] }
+        slug: { type: string, pattern: '^[a-z0-9-]+$', examples: ['rice'] }
+        sort_order: { type: integer }
+
+    CategoryInput:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        sort_order: { type: integer }
+
+    CategoryPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        sort_order: { type: integer }
+
+    CategoryWithItems:
+      allOf:
+        - $ref: '#/components/schemas/Category'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/MenuItem' }
+
+    Menu:
+      type: object
+      required: [categories, updated_at]
+      properties:
+        categories:
+          type: array
+          items: { $ref: '#/components/schemas/CategoryWithItems' }
+        updated_at: { type: string, format: date-time }
+
+    OrderType:
+      type: string
+      enum: [pickup, dine_in, delivery]
+
+    OrderStatus:
+      type: string
+      description: See the order state machine in `docs/design/05-order-state-machine.md`.
+      enum: [pending_payment, confirmed, preparing, ready, out_for_delivery, completed, cancelled, rejected]
+
+    DeliveryAddress:
+      type: object
+      required: [line1, city, postcode]
+      properties:
+        line1: { type: string, minLength: 1, maxLength: 120 }
+        line2: { type: string, maxLength: 120 }
+        city: { type: string, minLength: 1, maxLength: 60 }
+        postcode: { type: string, pattern: '^[0-9]{5}$' }
+        notes: { type: string, maxLength: 200 }
+
+    OrderLineInput:
+      type: object
+      required: [menu_item_id, quantity]
+      additionalProperties: false
+      properties:
+        menu_item_id: { $ref: '#/components/schemas/Id' }
+        quantity: { type: integer, minimum: 1, maximum: 20 }
+        option_ids:
+          type: array
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/Id' }
+          default: []
+        note: { type: string, maxLength: 140 }
+
+    PlaceOrderRequest:
+      type: object
+      required: [type, items, contact_phone]
+      additionalProperties: false
+      description: |
+        `table_number` is required when `type` is `dine_in`, and `delivery_address` when it is `delivery`.
+      properties:
+        type: { $ref: '#/components/schemas/OrderType' }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items: { $ref: '#/components/schemas/OrderLineInput' }
+        contact_phone: { type: string, pattern: '^\+?[0-9]{8,15}$' }
+        table_number: { type: string, pattern: '^[A-Z0-9]{1,4}$' }
+        delivery_address: { $ref: '#/components/schemas/DeliveryAddress' }
+        note: { type: string, maxLength: 280 }
+        expected_total_sen:
+          $ref: '#/components/schemas/Sen'
+          description: Total the client showed the customer. If the server total differs, the order is rejected with code `price_changed` so the customer can review.
+      allOf:
+        - if:
+            properties: { type: { const: dine_in } }
+          then:
+            required: [table_number]
+        - if:
+            properties: { type: { const: delivery } }
+          then:
+            required: [delivery_address]
+
+    OrderLineOption:
+      type: object
+      required: [option_id, name, price_delta_sen]
+      properties:
+        option_id: { $ref: '#/components/schemas/Id' }
+        group_name: { type: string }
+        name: { type: string }
+        price_delta_sen: { $ref: '#/components/schemas/Sen' }
+
+    OrderLine:
+      type: object
+      required: [id, menu_item_id, name, unit_price_sen, quantity, options, line_total_sen]
+      description: A snapshot of the item as ordered. Later menu edits do not change it.
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        menu_item_id: { $ref: '#/components/schemas/Id' }
+        name: { type: string }
+        unit_price_sen:
+          $ref: '#/components/schemas/Sen'
+          description: Base price plus selected option deltas, at the time of ordering.
+        quantity: { type: integer, minimum: 1, maximum: 20 }
+        options:
+          type: array
+          items: { $ref: '#/components/schemas/OrderLineOption' }
+        note: { type: [string, 'null'] }
+        line_total_sen: { $ref: '#/components/schemas/Sen' }
+
+    StatusEvent:
+      type: object
+      required: [from_status, to_status, actor_role, at]
+      properties:
+        from_status:
+          oneOf:
+            - $ref: '#/components/schemas/OrderStatus'
+            - type: 'null'
+        to_status: { $ref: '#/components/schemas/OrderStatus' }
+        actor_role:
+          type: string
+          enum: [customer, kitchen, courier, manager, system]
+        reason: { type: [string, 'null'] }
+        at: { type: string, format: date-time }
+
+    PaymentStatus:
+      type: string
+      enum: [pending, succeeded, declined, refunded]
+
+    PaymentMethod:
+      type: string
+      enum: [card, fpx, ewallet]
+
+    Payment:
+      type: object
+      required: [id, order_id, method, status, amount_sen, created_at]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        order_id: { $ref: '#/components/schemas/Id' }
+        method: { $ref: '#/components/schemas/PaymentMethod' }
+        status: { $ref: '#/components/schemas/PaymentStatus' }
+        amount_sen: { $ref: '#/components/schemas/Sen' }
+        provider_ref: { type: [string, 'null'] }
+        failure_reason: { type: [string, 'null'] }
+        created_at: { type: string, format: date-time }
+
+    PaymentRequest:
+      type: object
+      required: [method, payment_token]
+      additionalProperties: false
+      properties:
+        method: { $ref: '#/components/schemas/PaymentMethod' }
+        payment_token:
+          type: string
+          description: One-time token from the gateway's client widget. Card details never reach this API.
+          examples: [tok_success]
+
+    Order:
+      type: object
+      required: [id, number, customer_id, type, status, version, items, subtotal_sen, delivery_fee_sen, total_sen, contact_phone, placed_at, updated_at]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        number:
+          type: string
+          description: Short number called out at the counter, unique per day.
+          pattern: '^[A-Z][0-9]{3}$'
+          examples: [A042]
+        customer_id: { $ref: '#/components/schemas/Id' }
+        type: { $ref: '#/components/schemas/OrderType' }
+        status: { $ref: '#/components/schemas/OrderStatus' }
+        version:
+          type: integer
+          minimum: 1
+          description: Increases on every change. Send it back as `expected_version`.
+        items:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/OrderLine' }
+        subtotal_sen: { $ref: '#/components/schemas/Sen' }
+        delivery_fee_sen: { $ref: '#/components/schemas/Sen' }
+        total_sen: { $ref: '#/components/schemas/Sen' }
+        contact_phone: { type: string }
+        table_number: { type: [string, 'null'] }
+        delivery_address:
+          oneOf:
+            - $ref: '#/components/schemas/DeliveryAddress'
+            - type: 'null'
+        note: { type: [string, 'null'] }
+        courier_id:
+          oneOf:
+            - $ref: '#/components/schemas/Id'
+            - type: 'null'
+        estimated_ready_at: { type: [string, 'null'], format: date-time }
+        placed_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        payment:
+          oneOf:
+            - $ref: '#/components/schemas/Payment'
+            - type: 'null'
+          description: Latest payment attempt.
+        history:
+          type: array
+          items: { $ref: '#/components/schemas/StatusEvent' }
+
+    OrderPage:
+      type: object
+      required: [data, next_cursor]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Order' }
+        next_cursor: { type: [string, 'null'] }
+
+    CancelOrderRequest:
+      type: object
+      required: [expected_version]
+      additionalProperties: false
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        reason: { type: string, maxLength: 200 }
+
+    TransitionRequest:
+      type: object
+      required: [to_status, expected_version]
+      additionalProperties: false
+      properties:
+        to_status:
+          type: string
+          enum: [preparing, ready, out_for_delivery, completed, rejected]
+        expected_version: { type: integer, minimum: 1 }
+        reason:
+          type: string
+          maxLength: 200
+          description: Required when `to_status` is `rejected`.
+        estimated_ready_at:
+          type: string
+          format: date-time
+          description: Optional new estimate, usually sent with `preparing`.
+      allOf:
+        - if:
+            properties: { to_status: { const: rejected } }
+          then:
+            required: [reason]
+
+    OrderStreamEvent:
+      description: |
+        One SSE message. `event` is the SSE event name and `data` is its JSON payload.
+        Wire format: `id: <n>\nevent: <name>\ndata: <json>\n\n`.
+      oneOf:
+        - type: object
+          required: [event, data]
+          properties:
+            event: { const: snapshot }
+            data: { $ref: '#/components/schemas/Order' }
+        - type: object
+          required: [event, data]
+          properties:
+            event: { const: order.status_changed }
+            data: { $ref: '#/components/schemas/StatusChangedPayload' }
+        - type: object
+          required: [event, data]
+          properties:
+            event: { const: order.eta_updated }
+            data:
+              type: object
+              required: [order_id, estimated_ready_at, version]
+              properties:
+                order_id: { $ref: '#/components/schemas/Id' }
+                estimated_ready_at: { type: string, format: date-time }
+                version: { type: integer }
+
+    KitchenStreamEvent:
+      description: One SSE message on the kitchen stream.
+      oneOf:
+        - type: object
+          required: [event, data]
+          properties:
+            event: { const: order.confirmed }
+            data: { $ref: '#/components/schemas/Order' }
+        - type: object
+          required: [event, data]
+          properties:
+            event: { const: order.status_changed }
+            data: { $ref: '#/components/schemas/StatusChangedPayload' }
+        - type: object
+          required: [event, data]
+          properties:
+            event: { const: order.cancelled }
+            data: { $ref: '#/components/schemas/StatusChangedPayload' }
+        - type: object
+          required: [event, data]
+          properties:
+            event: { const: menu.availability_changed }
+            data:
+              type: object
+              required: [menu_item_id, available]
+              properties:
+                menu_item_id: { $ref: '#/components/schemas/Id' }
+                available: { type: boolean }
+
+    StatusChangedPayload:
+      type: object
+      required: [order_id, number, from_status, to_status, version, at]
+      properties:
+        order_id: { $ref: '#/components/schemas/Id' }
+        number: { type: string }
+        from_status: { $ref: '#/components/schemas/OrderStatus' }
+        to_status: { $ref: '#/components/schemas/OrderStatus' }
+        version: { type: integer }
+        reason: { type: [string, 'null'] }
+        estimated_ready_at: { type: [string, 'null'], format: date-time }
+        at: { type: string, format: date-time }
+
+    Problem:
+      type: object
+      description: RFC 9457 problem details.
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, format: uri-reference, examples: ['https://foodorder.dev/problems/invalid-transition'] }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        code:
+          type: string
+          description: Stable code the client switches on.
+          enum:
+            - unauthenticated
+            - forbidden
+            - not_found
+            - validation_failed
+            - email_taken
+            - category_not_empty
+            - item_unavailable
+            - option_invalid
+            - price_changed
+            - invalid_transition
+            - version_conflict
+            - idempotency_key_reused
+            - payment_declined
+            - gateway_unavailable
+            - rate_limited
+            - internal
+        errors:
+          type: array
+          description: Field-level errors for `validation_failed`.
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string, examples: ['items[0].quantity'] }
+              message: { type: string }
