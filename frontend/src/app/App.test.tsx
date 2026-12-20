@@ -9,7 +9,7 @@ import { axeViolations } from '../test/axe';
 import { EngineProvider } from './EngineProvider';
 import { routes } from './routes';
 
-const fakeEngine = { dispose: () => {} } as unknown as EngineClient;
+const fakeEngine = { dispose: () => {}, subscribe: () => () => {} } as unknown as EngineClient;
 
 function renderAt(path: string, engine: EngineClient | 'fail' = fakeEngine) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });

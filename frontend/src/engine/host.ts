@@ -7,7 +7,12 @@ import { readToken, writeToken } from './session';
 import type { WorkerNotice } from './worker';
 
 /** What the views use: the contract's OrderEngine and the first-run operations, plus cleanup. */
-export type EngineClient = OrderEngine & FirstRunOperations & { dispose(): void };
+export type EngineClient = Omit<OrderEngine, 'subscribe'> &
+  FirstRunOperations & {
+    /** Like OrderEngine.subscribe, with `centre.reset` included (see contract.ts). */
+    subscribe(listener: (event: EngineEvent) => void): () => void;
+    dispose(): void;
+  };
 
 /** Errors from the engine reach the views as this: an Error that is also an EngineError. */
 export class EngineErrorResponse extends Error implements EngineError {
@@ -53,8 +58,14 @@ function makeClient(
   channelName?: string,
 ): EngineClient {
   const subscriber = createSubscriber(channelName);
-  const subscribe: OrderEngine['subscribe'] = (listener) =>
+  const subscribe: EngineClient['subscribe'] = (listener) =>
     subscriber.subscribe((event: EngineEvent) => listener(event));
+  // A removed centre ends every session (FR21): forget this tab's token too.
+  subscriber.subscribe((event: EngineEvent) => {
+    if (event.type !== 'centre.reset') return;
+    writeToken(null, false);
+    void remote.attachSession(null).catch(() => {});
+  });
 
   return new Proxy({} as EngineClient, {
     get(_target, prop) {

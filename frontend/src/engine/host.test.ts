@@ -540,7 +540,11 @@ describe.each(cores)('engine host on the %s', (_name, core) => {
       const viewer = await openTab({ sample: false });
       await viewer.signIn({ email: 'customer@example.com', password: 'sample-customer' });
       await admin.signIn({ email: 'admin@example.com', password: 'sample-admin' });
+      const viewerEvents = collect(viewer);
       await admin.removeSampleCentre();
+      await settle();
+      // One centre.reset for every tab, not one session.ended per account.
+      expect(viewerEvents).toEqual([{ type: 'centre.reset' }]);
       expect(await admin.getCentreStatus()).toEqual({ has_admin: false, has_stalls: false, sample_loaded: false });
       expect(await admin.currentSession()).toBeNull();
       expect(await viewer.currentSession()).toBeNull();

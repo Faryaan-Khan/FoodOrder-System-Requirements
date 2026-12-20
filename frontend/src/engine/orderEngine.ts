@@ -1156,9 +1156,9 @@ export function createHostEngine(deps: HostDeps): HostEngine {
       await write(ALL, async (tx, events) => {
         await adminCtx(tx, 'administer_stalls');
         if (!(await centreStatus(tx)).sample_loaded) fail('forbidden', 'Only a sample centre can be removed.');
-        const all = await tx.getAll<AccountRecord>('accounts');
         for (const store of ALL) await tx.clear(store);
-        for (const account of all) events.push({ type: 'session.ended', account_id: account.id });
+        // One event for every tab: sessions end and views go back to set-up (FR21).
+        events.push({ type: 'centre.reset' });
       });
       setToken(null);
     },
