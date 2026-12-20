@@ -1,6 +1,6 @@
 # Traceability matrix
 
-Part of the [Food Ordering System requirements](README.md). Generated from [`requirements.yml`](requirements.yml) by [`tools/trace.py`](tools/trace.py); do not edit by hand. Catalogue version 1.5.0, baseline 2026-12-20.
+Part of the [Food Ordering System requirements](README.md). Generated from [`requirements.yml`](requirements.yml) by [`tools/trace.py`](tools/trace.py); do not edit by hand. Catalogue version 1.6.0, baseline 2026-12-20.
 
 Traceability links each requirement back to where it came from and forward to the use cases, GitHub issues, design elements and tests that realise and verify it (Sommerville, *Software Engineering*, 10th ed., §4.6.2). Design elements and test identifiers are defined in `docs/design/` and `docs/testing/`.
 
@@ -21,7 +21,7 @@ Traceability links each requirement back to where it came from and forward to th
 | [FR11](srs.md#fr11) | Delivery addresses | must | Assumed persona sessions (C1, C3) | UC-09 | [#11](https://github.com/faryaan-khan/foodorder-system-requirements/issues/11) | AddressBook, AddressForm | UT-ACC-01, CT-ACC-01, UAT-01, UAT-10 | v0.4.0 | baselined |
 | [FR12](srs.md#fr12) | Cancel order | could | Assumed persona session (R1) | UC-07 | [#12](https://github.com/faryaan-khan/foodorder-system-requirements/issues/12) | OrderStateMachine, TrackingView | UT-CORE-05, CT-TRACK-03, UAT-06 | v0.6.0 | baselined |
 | [FR13](srs.md#fr13) | Customise a menu item | must | Assumed persona session (C2) | UC-03, UC-04 | [#24](https://github.com/faryaan-khan/foodorder-system-requirements/issues/24) | OptionGroup, price_line, ItemCustomiserSheet | UT-CORE-10, CT-CART-03, ST-03, UAT-01 | v0.5.0 | proposed |
-| [FR14](srs.md#fr14) | Kitchen order queue | must | Assumed persona session (K1) | UC-10 | [#25](https://github.com/faryaan-khan/foodorder-system-requirements/issues/25) | KitchenQueueView, OrderStateMachine, OrderEventBus | UT-CORE-11, CT-KITCHEN-01, ST-09, CT-TRACK-01, UAT-04 | v0.6.0 | proposed |
+| [FR14](srs.md#fr14) | Kitchen order queue | must | Assumed persona session (K1) | UC-10 | [#25](https://github.com/faryaan-khan/foodorder-system-requirements/issues/25) | KitchenQueueView, OrderStateMachine, OrderEventBus | UT-CORE-11, CT-KITCHEN-01, ST-09, CT-TRACK-01, UAT-04, CT-KITCHEN-02 | v0.6.0 | changed |
 | [FR15](srs.md#fr15) | Kitchen status updates | must | Assumed persona session (K1) | UC-10, UC-06 | [#26](https://github.com/faryaan-khan/foodorder-system-requirements/issues/26) | KitchenQueueView, OrderStateMachine, OrderEventBus | UT-CORE-05, CT-KITCHEN-02, ST-09, UAT-02, UAT-04 | v0.6.0 | proposed |
 | [FR16](srs.md#fr16) | Menu and availability management | should | Assumed persona session (R1) | UC-11 | [#27](https://github.com/faryaan-khan/foodorder-system-requirements/issues/27) | MenuEditorView, CatalogService | CT-REST-01, ST-10, UAT-05 | v1.0.0 | proposed |
 | [FR17](srs.md#fr17) | Opening hours and preparation time | should | Assumed persona session (R1) | UC-11 | [#28](https://github.com/faryaan-khan/foodorder-system-requirements/issues/28) | StallSettingsView, eta_minutes | UT-CORE-12, CT-REST-02, UAT-05, UT-CORE-06 | v1.0.0 | proposed |
