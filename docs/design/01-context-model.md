@@ -4,80 +4,85 @@
 
 ## 1.1 System boundary
 
-The **Food Order System** lets customers order from one food stall or small restaurant for pickup, dine-in or delivery, lets the kitchen run its queue from a live display, and lets a manager maintain the menu. Everything inside the dashed box is built in this repository. Everything outside it is an actor or an external system that the design must interface with but does not control.
+The **Food Ordering System (FOS)** lets students and staff around Albukhary International University order from several nearby restaurants for delivery, lets each restaurant's kitchen run its queue live, lets a restaurant manager keep the menu and hours up to date, and lets a platform administrator add and suspend restaurants.
+
+The whole system runs in the browser and is served as static files from GitHub Pages (NFR09). Everything inside the box is built in this repository. Everything outside it is an actor or an external system the design interfaces with but does not control.
 
 ```mermaid
 flowchart LR
-    customer(["👤 Customer"])
-    kitchen(["👩‍🍳 Kitchen staff"])
-    courier(["🛵 Courier"])
-    manager(["🧾 Stall manager"])
+    customer(["Customer"])
+    kitchen(["Kitchen staff"])
+    manager(["Restaurant manager"])
+    admin(["Platform administrator"])
 
-    subgraph boundary["Food Order System"]
+    subgraph fos["Food Ordering System (in the browser)"]
         direction TB
-        web["Web client<br/>(React SPA)"]
-        api["Order service<br/>(Rust)"]
-        db[("PostgreSQL")]
-        web <--> api
-        api <--> db
+        views["React views"]
+        engine["Order engine<br/>(Rust/WASM core + TypeScript host)"]
+        store[("IndexedDB")]
+        bus{{"OrderEventBus"}}
+        views <--> engine
+        engine <--> store
+        engine <--> bus
     end
 
-    gateway[["Payment gateway<br/>(card · FPX · e-wallet)"]]
-    images[["Object storage<br/>(menu photos)"]]
-    smtp[["Email / SMS provider<br/>(receipts, ready alerts)"]]
+    pages[["GitHub Pages<br/>(static hosting)"]]
+    delivery[["DeliveryProvider<br/>(simulated in release 1)"]]
+    platform[["Browser platform<br/>(Service Worker cache, Web Crypto)"]]
 
-    customer -- "browse menu, place order,<br/>pay, track status" --> web
-    kitchen -- "see queue, move status,<br/>mark item sold out" --> web
-    courier -- "pick up, mark delivered" --> web
-    manager -- "edit menu, prices,<br/>view orders" --> web
+    customer -- "browse, search, customise,<br/>order, track, rate" --> views
+    kitchen -- "accept or reject,<br/>prepare, mark ready" --> views
+    manager -- "menu, prices, availability,<br/>hours, prep time" --> views
+    admin -- "create, suspend,<br/>reinstate restaurants" --> views
 
-    api -- "charge / refund (token)" --> gateway
-    gateway -- "result, reference" --> api
-    api -- "store / serve photos" --> images
-    api -. "notifications (later release)" .-> smtp
+    pages -- "HTML, JS, WASM, seed data" --> fos
+    engine -- "ready order, plan" --> delivery
+    delivery -- "picked up, on the way,<br/>delivered" --> engine
+    engine -- "hash passwords,<br/>cache app for offline" --> platform
 ```
 
-## 1.2 Actors
+## 1.2 Actors and external systems
 
-| Actor | Kind | Goals | Interface |
-| --- | --- | --- | --- |
-| Customer | Person | Find food quickly, customise it, pay safely, know when it is ready | Web client on a phone, often from a QR code on the table |
-| Kitchen staff | Person | See new orders the moment they are paid, work them in order, call numbers | Kitchen display (same web client, kitchen role) on a tablet |
-| Courier | Person | Know which delivery orders are ready and confirm hand-over | Web client, courier role |
-| Stall manager | Person | Keep the menu, prices and availability correct; see what is happening | Web client, manager role |
-| Payment gateway | External system | Authorise and capture payments; issue refunds | HTTPS API through the `PaymentGateway` port (mock in development) |
-| Object storage | External system | Hold menu photos | S3-compatible API through the `ImageStore` port |
-| Email / SMS provider | External system | Deliver receipts and "order ready" alerts | Through the `Notifier` port; out of scope for v0.x, interface reserved |
+| Actor or system | Kind | Goals | Interface | Requirements |
+| --- | --- | --- | --- | --- |
+| Customer | Person | Find a restaurant quickly, customise dishes, pay, know when food arrives | Phone browser | FR01-FR13, FR19 |
+| Kitchen staff | Person | See new orders at once, accept or reject, mark progress | Kitchen view on a tablet or laptop | FR14, FR15 |
+| Restaurant manager | Person | Keep menu, prices, availability, hours and prep time right | Manager view | FR16, FR17 |
+| Platform administrator | Person | Add restaurants and their managers; suspend or reinstate them | Admin view | FR18 |
+| DeliveryProvider | External system | Move a ready order through picked up, on the way and delivered | `DeliveryProvider` port; a simulated provider in release 1 | FR06 |
+| GitHub Pages | External system | Serve the built site at no cost | Static files over HTTPS | NFR09, NFR13 |
+| Browser platform | External system | Storage, cryptography, cross-tab messaging, offline cache | IndexedDB, Web Crypto, BroadcastChannel, Service Worker | NFR04, NFR06, NFR11, NFR13 |
 
-## 1.3 What is out of scope
+## 1.3 Out of scope
 
-- Multi-restaurant marketplace features (restaurant onboarding, commission, search across restaurants).
-- Courier dispatch and route optimisation. A courier is assigned by hand.
-- Inventory and supplier management beyond a per-item sold-out switch.
-- Point-of-sale hardware such as receipt printers and cash drawers.
+- Real payment processing. Card payment is simulated and no card data leaves the form (FR09).
+- Real couriers and route planning. Delivery steps come from the simulated provider (FR06).
+- A shared server or database. Data lives on the device, so a customer and a kitchen see each other's events when they use the same browser profile, for example two tabs side by side (NFR11). [06-architecture.md](06-architecture.md) section 6.6 shows how a server could be added later without changing the views.
+- Restaurant payouts, commission, promotions and loyalty schemes.
 
-These boundaries are recorded so later requirements changes can be checked against them (Sommerville §4.6, requirements change).
+These limits are recorded so later change requests can be checked against them (Sommerville §4.6).
 
 ## 1.4 Process context: one order, end to end
 
-The context diagram shows structure. This activity diagram (Sommerville Fig. 5.2 style) shows how the system fits the stall's real process.
+The context diagram shows structure. This activity diagram, in the style of Sommerville Fig. 5.2, shows how the system fits the real process of a delivery order.
 
 ```mermaid
 flowchart TD
-    A([Customer opens menu]) --> B[Build cart and choose options]
-    B --> C{Order type}
-    C -- dine-in --> C1[Enter table number]
-    C -- pickup --> C2[Confirm phone number]
-    C -- delivery --> C3[Enter address]
-    C1 & C2 & C3 --> D[Place order]
-    D --> E[Pay through gateway]
-    E -- declined --> E
-    E -- approved --> F[Order appears on kitchen display]
-    F --> G{Kitchen can make it?}
-    G -- no --> R[Reject with reason, refund] --> Z([End])
-    G -- yes --> H[Preparing]
-    H --> I[Ready: number shown and called]
-    I --> J{Order type}
-    J -- pickup or dine-in --> K[Handed over] --> L[Completed] --> Z
-    J -- delivery --> M[Courier collects: out for delivery] --> N[Delivered] --> L
+    A([Customer opens the app]) --> B[Pick a restaurant from the rated list or search]
+    B --> C[Customise dishes and fill the cart]
+    C --> D{Signed in with an address?}
+    D -- no --> D1[Sign in or register, add an address] --> E
+    D -- yes --> E[Choose cash on delivery or simulated card]
+    E --> F[Place order: Placed]
+    F --> G{Kitchen decision}
+    G -- reject with reason --> R[Rejected] --> Z([End])
+    G -- accept --> H[Accepted]
+    H --> X{Customer cancels before preparation?}
+    X -- yes --> C1[Cancelled] --> Z
+    X -- no --> I[Preparing]
+    I --> J[Ready]
+    J --> K[Picked up]
+    K --> L[On the way]
+    L --> M[Delivered]
+    M --> N[Customer may rate within 7 days] --> Z
 ```
