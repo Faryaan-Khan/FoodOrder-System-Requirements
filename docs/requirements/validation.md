@@ -1,6 +1,6 @@
 # Requirements validation
 
-Part of the [Food Ordering System requirements](README.md). Validation checks that the requirements define the system the stakeholders actually want, before design and code make errors expensive (Sommerville, *Software Engineering*, 10th ed., §4.6). This file holds the checklist, the techniques used, and the record of the review of catalogue version 1.3.0.
+Part of the [Food Ordering System requirements](README.md). Validation checks that the requirements define the system the stakeholders actually want, before design and code make errors expensive (Sommerville, *Software Engineering*, 10th ed., §4.6). This file holds the checklist, the techniques used, and the record of the review of catalogue version 1.4.0.
 
 ## 1. Checks
 
@@ -61,7 +61,7 @@ Use this list for every review. Tick each item for the catalogue as a whole; rec
 - [x] V-15 Every requirement links to use cases, design elements, tests and a release in the [traceability matrix](traceability.md).
 - [ ] V-16 Every requirement has a GitHub issue. Open for FR20 until its issue is opened.
 
-## 4. Review record, catalogue 1.3.0
+## 4. Review record, catalogue 1.4.0
 
 | ID | Finding | Check | Requirement | Resolution |
 |---|---|---|---|---|
@@ -78,6 +78,11 @@ Use this list for every review. Tick each item for the catalogue as a whole; rec
 | VR-11 | The original issues described many restaurants with delivery while the design direction showed a single stall | V-04 | All | Project owner chose a hawker centre: many stalls in one app with delivery (CR-03) |
 | VR-12 | No requirement said who creates stall staff accounts | V-09 | FR18, NFR12 | Administrator creates the stall and its owner account (FR18); the owner creates staff accounts (FR20) |
 | VR-13 | Kitchen rejection reasons were an undefined "fixed list" | V-13 | FR14 | Reasons defined: sold out, too busy, closing soon, cannot deliver to the address |
+| VR-14 | Merging an identical item could push a line past 20 with no rule | V-09 | FR04 | Merged quantity must also be 1 to 20; otherwise rejected and cart unchanged |
+| VR-15 | "Rounded to the nearest sen" never applied to flat fees | V-13 | FR05 | All amounts integer sen with no rounding step |
+| VR-16 | "Next address" was ambiguous | V-13 | FR11 | Most recently added remaining address |
+| VR-17 | Deleting all records conflicted with stalls keeping their order history | V-04 | NFR05 | Account data deleted; past orders anonymised as "Deleted customer" |
+| VR-18 | "Within 7 days" had no boundary | V-13 | FR19 | 604 800 seconds from Delivered; exactly 7 days accepted |
 
 ## 5. Sign-off
 

@@ -14,6 +14,7 @@ Part of the [Food Ordering System requirements](README.md). The structure follow
 | 1.1.0 | 2026-12-20 | Item customisation, kitchen, stall and administration side, ratings, event timeliness, role-based access, offline start (FR13-FR19, NFR11-NFR13); use cases; elicitation labelled as assumed |
 | 1.2.0 | 2026-12-20 | Reference device defined (NFR01, NFR02); service fee rule (FR05, CR-01); single delivery zone (AS-03); full SRS, validation and traceability |
 | 1.3.0 | 2026-12-20 | Product scope set as a hawker centre: restaurants become stalls of one centre (CR-03); rejection reasons (FR14); stall staff accounts (FR20) |
+| 1.4.0 | 2026-12-20 | Review fixes: merged cart line limit (FR04), no rounding of flat fees (FR05), next default address (FR11), 7-day rating window in seconds (FR19), anonymised orders after account deletion (NFR05) |
 
 The catalogue version in `requirements.yml` always matches the latest row.
 
@@ -175,7 +176,7 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 
 **User requirement.** As a customer, I want to add dishes to a cart so that I can order several things at once.
 
-**System requirement.** The system shall allow a customer to add an available menu item to the cart with a quantity between 1 and 20. A cart shall hold items from one stall only; adding an item from another stall shall ask the customer to confirm replacing the cart.
+**System requirement.** The system shall allow a customer to add an available menu item to the cart with a quantity between 1 and 20. Adding an item identical to an existing line shall merge it into that line, and the merged quantity shall also be between 1 and 20. A cart shall hold items from one stall only; adding an item from another stall shall ask the customer to confirm replacing the cart.
 
 **Rationale.** Single-stall carts keep one courier and one preparation time per order.
 
@@ -184,6 +185,7 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 - Adding an item increases the cart count and subtotal immediately.
 - Adding the same item again increases its quantity instead of adding a new line.
 - Quantities below 1 or above 20 are rejected by the order engine.
+- Adding an item whose merged line quantity would exceed 20 is rejected with a quantity out of range error and the cart is left unchanged.
 - Adding from a second stall shows a confirmation; confirming replaces the cart, cancelling leaves it unchanged.
 
 | Category | Priority | Source | Depends on | Use cases | Release | Status |
@@ -203,7 +205,7 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 **Fit criteria.**
 
 - The order button is disabled while the cart is empty or no address is chosen.
-- The total equals subtotal plus delivery fee plus service fee, rounded to the nearest sen, and is computed by the order engine.
+- The total equals subtotal plus delivery fee plus service fee, computed by the order engine in integer sen with no rounding step.
 - After placing, the cart is emptied and an order number and estimated delivery time are shown.
 - A placed order appears in the order history (FR10).
 - With default settings the service fee on every order is RM 0.50.
@@ -328,7 +330,7 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 
 - A postcode that is not five digits is rejected inline.
 - The default address is preselected at checkout.
-- Removing the default address makes the next address the default.
+- Removing the default address makes the most recently added remaining address the default.
 
 | Category | Priority | Source | Depends on | Use cases | Release | Status |
 |---|---|---|---|---|---|---|
@@ -482,13 +484,14 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 
 **User requirement.** As a customer, I want to rate an order after it arrives so that good stalls rise to the top.
 
-**System requirement.** The system shall let a customer give a delivered order a rating from 1 to 5 stars, once, within 7 days of delivery. The stall's average rating and rating count used by FR02 shall include the new rating.
+**System requirement.** The system shall let a customer give a delivered order a rating from 1 to 5 stars, once, within 7 days (604 800 seconds) of the time the order reached Delivered. The stall's average rating and rating count used by FR02 shall include the new rating.
 
 **Rationale.** FR02 ranks by rating; ratings need a source tied to real orders.
 
 **Fit criteria.**
 
 - Only orders with status Delivered can be rated, and only once.
+- A rating exactly 7 days after delivery is accepted; one at 7 days and 1 second is refused.
 - After rating, the stall's average and count change accordingly.
 - A rating outside 1 to 5 is rejected by the order engine.
 
@@ -602,14 +605,15 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 
 **User requirement.** My personal data should only be used for my orders and I should be able to delete it.
 
-**System requirement.** The system shall collect only the personal data needed to deliver an order (name, email, address) and shall let a customer delete their account and all data held on the device.
+**System requirement.** The system shall collect only the personal data needed to deliver an order (name, email, address) and shall let a customer delete their account. Deletion shall remove the account, credentials, addresses and cart, and shall anonymise the customer's past orders so that each stall keeps only the items, amounts and times, shown as placed by "Deleted customer" with no name, email or address.
 
 **Rationale.** Data minimisation and the right to withdraw consent under PDPA 2010.
 
 **Fit criteria.**
 
 - The registration form asks only for name, email and password.
-- Deleting the account removes the customer's records from storage.
+- After deletion, storage holds no account, credential, address or cart for the customer.
+- Past orders remain for the stall, marked "Deleted customer", with no name, email or address.
 
 | Category | Priority | Source | Depends on | Use cases | Release | Status |
 |---|---|---|---|---|---|---|

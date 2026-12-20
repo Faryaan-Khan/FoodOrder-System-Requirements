@@ -211,7 +211,7 @@ Each description follows the tabular form Sommerville uses (Figure 5.4): actors,
 **Acceptance criteria**
 
 - [ ] AC-04.1 Adding an identical item increases quantity instead of adding a line (FR04, FR13).
-- [ ] AC-04.2 Quantities outside 1 to 20 are rejected by the order engine (FR04).
+- [ ] AC-04.2 Quantities outside 1 to 20, including a merged line over 20, are rejected by the order engine and the cart is unchanged (FR04).
 - [ ] AC-04.3 Adding from a second stall asks for confirmation (FR04).
 - [ ] AC-04.4 A note over 140 characters is rejected (FR08).
 - [ ] AC-04.5 Reloading restores the same cart; corrupt stored data gives an empty cart (FR08, NFR06).
@@ -351,7 +351,7 @@ Each description follows the tabular form Sommerville uses (Figure 5.4): actors,
 **Alternative flows**
 
 - 2a. Postcode not five digits: inline error, nothing saved.
-- 3a. The default is removed: the next address becomes the default.
+- 3a. The default is removed: the most recently added remaining address becomes the default.
 
 **Acceptance criteria**
 
@@ -449,7 +449,7 @@ Each description follows the tabular form Sommerville uses (Figure 5.4): actors,
 |---|---|
 | Actors | Customer (primary) |
 | Requirements | FR19 |
-| Preconditions | The order is Delivered, not yet rated, delivered within 7 days. |
+| Preconditions | The order is Delivered, not yet rated, and reached Delivered no more than 7 days (604 800 seconds) ago. |
 | Trigger | Delivery, or the customer opens the order. |
 | Postconditions | The stall's average rating and count include the rating. |
 
@@ -472,14 +472,15 @@ Each description follows the tabular form Sommerville uses (Figure 5.4): actors,
 | Requirements | NFR05 |
 | Preconditions | Signed in. |
 | Trigger | The customer chooses Delete account in Profile. |
-| Postconditions | The account and its data are removed from storage. |
+| Postconditions | The account, credentials, addresses and cart are removed; past orders stay for the stalls, anonymised. |
 
 **Main flow**
 
 1. The system explains what will be deleted and asks for confirmation.
 2. The customer confirms.
-3. The system deletes the account, addresses, cart and order history held on the device and signs out.
+3. The system deletes the account, credentials, addresses and cart, marks the customer's past orders as placed by "Deleted customer" with no name, email or address, and signs out.
 
 **Acceptance criteria**
 
-- [ ] AC-14.1 After deletion, storage holds none of the customer's records (NFR05).
+- [ ] AC-14.1 After deletion, storage holds no account, credential, address or cart for the customer (NFR05).
+- [ ] AC-14.2 Past orders remain for the stall as "Deleted customer" with no personal data (NFR05).

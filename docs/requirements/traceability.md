@@ -1,6 +1,6 @@
 # Traceability matrix
 
-Part of the [Food Ordering System requirements](README.md). Generated from [`requirements.yml`](requirements.yml) by [`tools/trace.py`](tools/trace.py); do not edit by hand. Catalogue version 1.3.0, baseline 2026-12-20.
+Part of the [Food Ordering System requirements](README.md). Generated from [`requirements.yml`](requirements.yml) by [`tools/trace.py`](tools/trace.py); do not edit by hand. Catalogue version 1.4.0, baseline 2026-12-20.
 
 Traceability links each requirement back to where it came from and forward to the use cases, GitHub issues, design elements and tests that realise and verify it (Sommerville, *Software Engineering*, 10th ed., §4.6.2). Design elements and test identifiers are defined in `docs/design/` and `docs/testing/`.
 
@@ -35,7 +35,7 @@ Traceability links each requirement back to where it came from and forward to th
 | [NFR05](srs.md#nfr05) | Personal data protection | must | Personal Data Protection Act 2010, Malaysia (D2) | UC-01, UC-14 | [#17](https://github.com/faryaan-khan/foodorder-system-requirements/issues/17) | AccountStore, ProfileView | CT-ACC-02 | v0.4.0 | baselined |
 | [NFR06](srs.md#nfr06) | Reliability of the cart | should | Assumed paper prototype walkthrough (P1) | UC-04 | [#18](https://github.com/faryaan-khan/foodorder-system-requirements/issues/18) | CartRepository, schema validation | UT-WEB-01 | v0.5.0 | baselined |
 | [NFR07](srs.md#nfr07) | Portability and responsive layout | must | Assumed workshop (W1) | all | [#19](https://github.com/faryaan-khan/foodorder-system-requirements/issues/19) | layout tokens | ST-07 | v1.0.0 | baselined |
-| [NFR08](srs.md#nfr08) | Maintainability | must | Assumed workshop (W1); course brief (D1) | none (process) | [#20](https://github.com/faryaan-khan/foodorder-system-requirements/issues/20) | CI pipeline, ADR-0001 | CI | v0.2.0 | baselined |
+| [NFR08](srs.md#nfr08) | Maintainability | must | Assumed workshop (W1); course brief (D1) | none (process) | [#20](https://github.com/faryaan-khan/foodorder-system-requirements/issues/20) | CI pipeline, ADR-0001 | CI-01, CI-02 | v0.2.0 | baselined |
 | [NFR09](srs.md#nfr09) | Free, static hosting | must | Project constraint (zero budget); assumed workshop (W1) | none (deployment) | [#21](https://github.com/faryaan-khan/foodorder-system-requirements/issues/21) | ADR-0002, deploy workflow | ST-08 | v0.2.0 | baselined |
 | [NFR10](srs.md#nfr10) | Localisation for Malaysia | should | Assumed persona sessions (C1, C2, C3) | UC-03, UC-04, UC-05 | [#22](https://github.com/faryaan-khan/foodorder-system-requirements/issues/22) | Money, formatMoney | UT-CORE-09 | v0.3.0 | baselined |
 | [NFR11](srs.md#nfr11) | Timeliness of order events | must | Assumed persona session (K1); conflict CF-04 | UC-06, UC-10 | [#31](https://github.com/faryaan-khan/foodorder-system-requirements/issues/31) | OrderEventBus, DeliveryProvider | ST-09, PT-04 | v0.6.0 | proposed |

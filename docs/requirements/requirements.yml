@@ -25,7 +25,7 @@
 #   tests       Test identifiers that verify it (see docs/testing/).
 #   status      proposed | baselined | changed | implemented | verified
 
-version: 1.3.0
+version: 1.4.0
 baseline_date: 2026-12-20
 
 requirements:
@@ -116,14 +116,17 @@ requirements:
     user: As a customer, I want to add dishes to a cart so that I can order several things at once.
     system: >-
       The system shall allow a customer to add an available menu item to the
-      cart with a quantity between 1 and 20. A cart shall hold items from one
-      stall only; adding an item from another stall shall ask the
-      customer to confirm replacing the cart.
+      cart with a quantity between 1 and 20. Adding an item identical to an
+      existing line shall merge it into that line, and the merged quantity
+      shall also be between 1 and 20. A cart shall hold items from one stall
+      only; adding an item from another stall shall ask the customer to
+      confirm replacing the cart.
     rationale: Single-stall carts keep one courier and one preparation time per order.
     fit:
       - Adding an item increases the cart count and subtotal immediately.
       - Adding the same item again increases its quantity instead of adding a new line.
       - Quantities below 1 or above 20 are rejected by the order engine.
+      - Adding an item whose merged line quantity would exceed 20 is rejected with a quantity out of range error and the cart is left unchanged.
       - Adding from a second stall shows a confirmation; confirming replaces the cart, cancelling leaves it unchanged.
     depends: [FR03]
     release: v0.5.0
@@ -152,7 +155,7 @@ requirements:
     rationale: Placing an order is the main goal of the system.
     fit:
       - The order button is disabled while the cart is empty or no address is chosen.
-      - The total equals subtotal plus delivery fee plus service fee, rounded to the nearest sen, and is computed by the order engine.
+      - The total equals subtotal plus delivery fee plus service fee, computed by the order engine in integer sen with no rounding step.
       - After placing, the cart is emptied and an order number and estimated delivery time are shown.
       - A placed order appears in the order history (FR10).
       - With default settings the service fee on every order is RM 0.50.
@@ -305,7 +308,7 @@ requirements:
     fit:
       - A postcode that is not five digits is rejected inline.
       - The default address is preselected at checkout.
-      - Removing the default address makes the next address the default.
+      - Removing the default address makes the most recently added remaining address the default.
     depends: [FR01]
     release: v0.4.0
     issue: 11
@@ -506,11 +509,13 @@ requirements:
     user: As a customer, I want to rate an order after it arrives so that good stalls rise to the top.
     system: >-
       The system shall let a customer give a delivered order a rating from 1
-      to 5 stars, once, within 7 days of delivery. The stall's average
-      rating and rating count used by FR02 shall include the new rating.
+      to 5 stars, once, within 7 days (604 800 seconds) of the time the order
+      reached Delivered. The stall's average rating and rating count used by
+      FR02 shall include the new rating.
     rationale: FR02 ranks by rating; ratings need a source tied to real orders.
     fit:
       - Only orders with status Delivered can be rated, and only once.
+      - A rating exactly 7 days after delivery is accepted; one at 7 days and 1 second is refused.
       - After rating, the stall's average and count change accordingly.
       - A rating outside 1 to 5 is rejected by the order engine.
     depends: [FR02, FR06]
@@ -652,11 +657,15 @@ requirements:
     system: >-
       The system shall collect only the personal data needed to deliver an
       order (name, email, address) and shall let a customer delete their
-      account and all data held on the device.
+      account. Deletion shall remove the account, credentials, addresses and
+      cart, and shall anonymise the customer's past orders so that each stall
+      keeps only the items, amounts and times, shown as placed by "Deleted
+      customer" with no name, email or address.
     rationale: Data minimisation and the right to withdraw consent under PDPA 2010.
     fit:
       - The registration form asks only for name, email and password.
-      - Deleting the account removes the customer's records from storage.
+      - After deletion, storage holds no account, credential, address or cart for the customer.
+      - Past orders remain for the stall, marked "Deleted customer", with no name, email or address.
     depends: [FR01]
     release: v0.4.0
     issue: 17
@@ -732,7 +741,7 @@ requirements:
     issue: 20
     use_cases: [none (process)]
     design: [CI pipeline, ADR-0001]
-    tests: [CI]
+    tests: [CI-01, CI-02]
     status: baselined
 
   - id: NFR09
