@@ -16,7 +16,7 @@ const moved = (id: string, version: number, to: Order['status']): EngineEvent =>
 const closers: (() => void)[] = [];
 afterEach(() => closers.splice(0).forEach((close) => close()));
 
-describe('version gate', () => {
+describe('UT-CORE-14 version gate', () => {
   it('drops events that are not newer for the same order', () => {
     const gate = createVersionGate();
     expect(gate.accept(moved('a', 2, 'accepted'))).toBe(true);
@@ -46,7 +46,7 @@ describe('version gate', () => {
   });
 });
 
-describe('event bus across channel objects', () => {
+describe('UT-CORE-14 event bus across channel objects', () => {
   it('delivers a published event to a subscriber on another channel object', async () => {
     const name = `test-${Math.random()}`;
     const publisher = createPublisher(name);

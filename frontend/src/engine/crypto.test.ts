@@ -5,7 +5,7 @@ import { DEFAULT_ITERATIONS, hashPassword, needsRehash, verifyPassword } from '.
 // Low iteration count keeps the suite fast; the format and logic are the same.
 const FAST = 1_000;
 
-describe('password hashing', () => {
+describe('UT-AUTH-02 password hashing', () => {
   it('uses the contract iteration count by default', () => {
     expect(DEFAULT_ITERATIONS).toBe(310_000);
   });

@@ -110,6 +110,11 @@ export class Tx {
 /**
  * Runs `work` inside one transaction. If `work` throws, the transaction is
  * aborted and nothing it wrote is kept. Resolves after the commit.
+ *
+ * Rule: `work` may await only Tx calls (and synchronous code such as the WASM
+ * core). IndexedDB commits a transaction as soon as it has no pending request,
+ * so awaiting anything else (PBKDF2 hashing, fetch, timers) ends it early and
+ * the next Tx call fails. Do slow async work before opening the transaction.
  */
 export function transact<T>(
   db: IDBDatabase,

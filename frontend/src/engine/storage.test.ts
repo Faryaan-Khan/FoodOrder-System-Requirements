@@ -15,7 +15,7 @@ beforeEach(async () => {
   db = await openDatabase(schema, new IDBFactory());
 });
 
-describe('storage', () => {
+describe('CT-ENG-01 storage', () => {
   it('writes and reads inside one transaction', async () => {
     await transact(db, 'orders', 'readwrite', (tx) => tx.put('orders', { id: 'a', status: 'placed', version: 1 }));
     const row = await transact(db, 'orders', 'readonly', (tx) => tx.get<Row>('orders', 'a'));
