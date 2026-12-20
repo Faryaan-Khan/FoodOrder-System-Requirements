@@ -1,0 +1,71 @@
+name: Functional requirement
+description: Something the system shall do. One requirement per issue.
+title: "FRxx - "
+labels: ["type : functional"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write the requirement the way the SRS does: a user requirement in plain language, then a precise system requirement using "shall".
+        Replace `xx` in the title with the next free ID from `docs/requirements/requirements.yml`.
+  - type: input
+    id: id
+    attributes:
+      label: Requirement ID
+      placeholder: FR13
+    validations:
+      required: true
+  - type: textarea
+    id: user-requirement
+    attributes:
+      label: User requirement
+      description: As a <role>, I want <goal> so that <benefit>.
+      placeholder: As a customer, I want ... so that ...
+    validations:
+      required: true
+  - type: textarea
+    id: system-requirement
+    attributes:
+      label: System requirement
+      description: Testable, unambiguous, one behaviour. Use "The system shall ...".
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Rationale
+      description: Why the requirement exists and which stakeholder needs it.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Given / when / then checks a tester can run.
+      value: |
+        - [ ] Given ..., when ..., then ...
+    validations:
+      required: true
+  - type: dropdown
+    id: moscow
+    attributes:
+      label: Priority (MoSCoW)
+      options: [must, should, could, won't this release]
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: Stakeholder, persona, document or earlier issue the requirement comes from.
+  - type: input
+    id: depends
+    attributes:
+      label: Depends on
+      placeholder: FR02, NFR01
+  - type: input
+    id: verified-by
+    attributes:
+      label: Verified by
+      description: Test case IDs from `docs/testing/`, if known.
+      placeholder: UT-CORE-07, ST-03

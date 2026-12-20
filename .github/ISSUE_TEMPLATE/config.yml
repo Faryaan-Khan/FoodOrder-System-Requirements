@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Requirements specification
+    url: https://github.com/faryaan-khan/foodorder-system-requirements/tree/main/docs/requirements
+    about: Read the SRS before proposing a new requirement or a change to a baselined one.

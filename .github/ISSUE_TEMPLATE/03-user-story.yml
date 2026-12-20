@@ -1,0 +1,33 @@
+name: User story
+description: A small slice of user-visible behaviour that implements one or more requirements.
+title: "Story: "
+labels: ["type : user-story"]
+body:
+  - type: textarea
+    id: story
+    attributes:
+      label: Story
+      value: As a <role>, I want <goal> so that <benefit>.
+    validations:
+      required: true
+  - type: input
+    id: requirements
+    attributes:
+      label: Implements
+      description: Requirement IDs this story delivers.
+      placeholder: FR04, NFR02
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ] Given ..., when ..., then ...
+    validations:
+      required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: Design notes
+      description: Screens, components or modules involved. Link the design spec section if there is one.

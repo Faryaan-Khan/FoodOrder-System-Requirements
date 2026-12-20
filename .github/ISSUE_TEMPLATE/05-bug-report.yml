@@ -1,0 +1,58 @@
+name: Bug report
+description: The system does not behave as a requirement says it should.
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: input
+    id: requirement
+    attributes:
+      label: Requirement or test case broken
+      placeholder: FR08 / CT-CART-02
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: Add the matching `severity :` label.
+      options:
+        - critical (data loss, security hole or the app cannot be used)
+        - high (a must requirement fails with no workaround)
+        - medium (a requirement fails but a workaround exists)
+        - low (cosmetic or minor)
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: v0.3.0 or a commit SHA
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and device
+      placeholder: Chrome 131 on Android 15
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots, logs or notes
