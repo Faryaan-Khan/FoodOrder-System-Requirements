@@ -8,6 +8,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Added
 
+- Web front end skeleton in `frontend/`: React app shell with routes for stalls, cart, checkout, orders, kitchen and stall management; motion that follows the device's reduced-motion setting with an in-app override; and the engine host plumbing for the in-browser order engine (Web Worker, IndexedDB with version checks, live updates between tabs, PBKDF2 password hashing).
 - FR21: first-run set-up screen and a sample hawker centre for the static live site (change request CR-05).
 
 ## [0.1.0] - 2026-12-20
