@@ -1,12 +1,13 @@
 import type { EngineError, EngineEvent, OrderEngine } from './contract';
 import type { EngineDeps, HostEngine } from './engine';
+import type { FirstRunOperations } from './orderEngine';
 import { createSubscriber } from './eventBus';
 import { createRpcClient, exposeRpc, RemoteError, type AsyncApi } from './rpc';
 import { readToken, writeToken } from './session';
 import type { WorkerNotice } from './worker';
 
-/** What the views use: the contract's OrderEngine, plus cleanup. */
-export type EngineClient = OrderEngine & { dispose(): void };
+/** What the views use: the contract's OrderEngine and the first-run operations, plus cleanup. */
+export type EngineClient = OrderEngine & FirstRunOperations & { dispose(): void };
 
 /** Errors from the engine reach the views as this: an Error that is also an EngineError. */
 export class EngineErrorResponse extends Error implements EngineError {

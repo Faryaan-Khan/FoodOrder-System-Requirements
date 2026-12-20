@@ -1,7 +1,6 @@
 import { systemClock, type Clock } from './clock';
 import type { EngineEvent, FosCore } from './contract';
 import { createHostEngine, type HostEngine } from './orderEngine';
-import { seedIfEmpty } from './seed';
 import { openDatabase, type DbSchema } from './storage';
 
 /**
@@ -48,17 +47,14 @@ export type EngineDeps = {
   indexedDB?: IDBFactory;
   publish: (event: EngineEvent) => void;
   onToken?: (token: string | null, remember: boolean) => void;
-  /** Seed the demo hawker centre when storage is empty. Default true. */
-  seed?: boolean;
   iterations?: number;
   online?: () => boolean;
 };
 
-/** Opens storage, seeds the demo centre on first run and returns the host engine. */
+/** Opens storage and returns the host engine. An empty browser starts at the first-run screen. */
 export async function createEngine(deps: EngineDeps): Promise<HostEngine> {
   const clock = deps.clock ?? systemClock;
   const db = await openDatabase(ENGINE_SCHEMA, deps.indexedDB ?? indexedDB);
-  if (deps.seed !== false) await seedIfEmpty(db, clock);
   return createHostEngine({
     db,
     core: deps.core,

@@ -53,15 +53,46 @@ import type {
   StallRecord,
 } from './records';
 import { DEVICE_CART_KEY } from './records';
+import { SAMPLE_CUSTOMER_ADDRESS, SAMPLE_LOGINS, type SampleLogin } from './sample';
+import { buildSampleStalls, defaultSettings } from './sampleCentreSeed';
 import { transact, type Tx } from './storage';
 
+/** First run: no server, so each browser holds its own centre and sets it up once. */
+export interface CentreStatus {
+  has_admin: boolean;
+  has_stalls: boolean;
+  sample_loaded: boolean;
+}
+
+/** First-run operations, proposed for engine-api.ts; the host serves them until the contract adds them. */
+export interface FirstRunOperations {
+  getCentreStatus(): Promise<CentreStatus>;
+  /** Creates the administrator and signs in. Only while this browser has no administrator. */
+  setUpCentre(input: RegisterInput): Promise<Session>;
+  /** Writes the sample stalls, menus and one account per role. Only into an empty browser. */
+  loadSampleCentre(): Promise<SampleLogin[]>;
+  /** The sample sign-ins, if this browser loaded the sample centre; otherwise empty. */
+  getSampleLogins(): Promise<SampleLogin[]>;
+  /** Gives a stall without an owner its owner account. Administrator only. */
+  assignStallOwner(stallId: Id, input: CreateStaffInput): Promise<Account>;
+  /**
+   * Removes the sample centre and everything in this browser's engine
+   * storage, so the first-run screen shows again. Administrator only, and only
+   * when the sample centre was loaded.
+   */
+  removeSampleCentre(): Promise<void>;
+  /** Replaces the password; required before anything else for temporary passwords (FR18 fit 6). */
+  changePassword(current: string, next: string): Promise<Session>;
+}
+
 /** The OrderEngine without `subscribe`, which lives on the main thread (see host.ts). */
-export type HostEngine = Omit<OrderEngine, 'subscribe'> & {
-  /** Hands the tab's stored token to the worker after it starts. */
-  attachSession(token: string | null): Promise<void>;
-  /** Applies due steps of the simulated delivery provider. Called every second. */
-  tickDelivery(): Promise<number>;
-};
+export type HostEngine = Omit<OrderEngine, 'subscribe'> &
+  FirstRunOperations & {
+    /** Hands the tab's stored token to the worker after it starts. */
+    attachSession(token: string | null): Promise<void>;
+    /** Applies due steps of the simulated delivery provider. Called every second. */
+    tickDelivery(): Promise<number>;
+  };
 
 export type HostDeps = {
   db: IDBDatabase;
@@ -142,7 +173,10 @@ export function createHostEngine(deps: HostDeps): HostEngine {
    * A token whose session or account is gone fails with unauthenticated, clears
    * the tab's token and ends the session everywhere.
    */
-  async function actor(tx: Tx): Promise<{ ctx: ActorContext; account: AccountRecord | null }> {
+  async function actor(
+    tx: Tx,
+    options: { duringPasswordChange?: boolean } = {},
+  ): Promise<{ ctx: ActorContext; account: AccountRecord | null }> {
     if (!token) return { ctx: ANONYMOUS, account: null };
     const session = await tx.get<SessionRecord>('sessions', token);
     const account =
@@ -154,6 +188,10 @@ export function createHostEngine(deps: HostDeps): HostEngine {
       setToken(null);
       if (ended) deps.publish({ type: 'session.ended', account_id: ended });
       fail('unauthenticated');
+    }
+    // An account made with a temporary password must choose its own first (FR18 fit 6).
+    if (account.must_change_password && !options.duringPasswordChange) {
+      fail('forbidden', 'Please choose a new password first.');
     }
     return { ctx: { account_id: account.id, role: account.role, stall_id: account.stall_id }, account };
   }
@@ -261,6 +299,7 @@ export function createHostEngine(deps: HostDeps): HostEngine {
     input: { name: string; email: string; password: string },
     role: Account['role'],
     stallId: Id | null,
+    temporaryPassword = false,
   ) {
     unwrap(core.validate_registration({ name: input.name, email: input.email, password: input.password }));
     const hash = await hashPassword(input.password, iterations);
@@ -272,6 +311,7 @@ export function createHostEngine(deps: HostDeps): HostEngine {
       email_key: emailKey(input.email),
       stall_id: stallId,
       created_at: nowIso(),
+      must_change_password: temporaryPassword,
     };
     const credential: CredentialRecord = { account_id: account.id, hash };
     return { account, credential };
@@ -385,6 +425,19 @@ export function createHostEngine(deps: HostDeps): HostEngine {
     return ctx;
   }
 
+  async function centreStatus(tx: Tx): Promise<CentreStatus> {
+    const [admins, stalls, sample] = await Promise.all([
+      tx.getAll<AccountRecord>('accounts'),
+      tx.getAll<StallRecord>('stalls'),
+      tx.get('meta', 'sample_loaded'),
+    ]);
+    return {
+      has_admin: admins.some((a) => a.role === 'admin'),
+      has_stalls: stalls.length > 0,
+      sample_loaded: !!sample,
+    };
+  }
+
   const engine: HostEngine = {
     async attachSession(next) {
       token = next;
@@ -418,7 +471,7 @@ export function createHostEngine(deps: HostDeps): HostEngine {
 
     async signOut() {
       await write(['sessions', 'accounts'], async (tx, events) => {
-        const { ctx } = await actor(tx);
+        const { ctx } = await actor(tx, { duringPasswordChange: true });
         if (!ctx.account_id) fail('unauthenticated');
         await tx.delete('sessions', token!);
         events.push({ type: 'session.ended', account_id: ctx.account_id });
@@ -430,7 +483,7 @@ export function createHostEngine(deps: HostDeps): HostEngine {
       if (!token) return null;
       try {
         return await read(['sessions', 'accounts'], async (tx) => {
-          const { account } = await actor(tx);
+          const { account } = await actor(tx, { duringPasswordChange: true });
           const session = await tx.get<SessionRecord>('sessions', token!);
           return account && session ? { account: publicAccount(account), expires_at: session.expires_at } : null;
         });
@@ -438,6 +491,35 @@ export function createHostEngine(deps: HostDeps): HostEngine {
         if ((error as { code?: string }).code === 'unauthenticated') return null;
         throw error;
       }
+    },
+
+    async changePassword(current: string, next: string) {
+      const account = await read(['sessions', 'accounts'], async (tx) => {
+        const { account } = await actor(tx, { duringPasswordChange: true });
+        if (!account) fail('unauthenticated');
+        return account;
+      });
+      if (next === current) {
+        fail('validation_failed', 'Choose a password you have not used here.', {
+          field_errors: [{ field: 'next', message: 'Must differ from the current password' }],
+        });
+      }
+      unwrap(core.validate_registration({ name: account.name, email: account.email, password: next }));
+      const credential = await read(['credentials'], (tx) => tx.get<CredentialRecord>('credentials', account.id));
+      if (!credential || !(await verifyPassword(current, credential.hash))) fail('invalid_credentials');
+      const hash = await hashPassword(next, iterations);
+      return write(['sessions', 'accounts', 'credentials'], async (tx) => {
+        const { account: fresh } = await actor(tx, { duringPasswordChange: true });
+        await tx.put<CredentialRecord>('credentials', { account_id: account.id, hash });
+        const updated: AccountRecord = { ...fresh!, must_change_password: false };
+        await tx.put('accounts', updated);
+        // Other devices and tabs signed in as this account must sign in again.
+        for (const s of await tx.getAllByIndex<SessionRecord>('sessions', 'by_account', account.id)) {
+          if (s.token !== token) await tx.delete('sessions', s.token);
+        }
+        const session = await tx.get<SessionRecord>('sessions', token!);
+        return { account: publicAccount(updated), expires_at: session!.expires_at };
+      });
     },
 
     async deleteAccount(password: string) {
@@ -877,6 +959,7 @@ export function createHostEngine(deps: HostDeps): HostEngine {
         { name: input.name, email: input.email, password: input.temporary_password },
         'kitchen',
         stallId,
+        true,
       );
       return write(['sessions', 'accounts', 'credentials'], async (tx) => {
         await ownerStallId(tx, 'manage_staff');
@@ -928,6 +1011,7 @@ export function createHostEngine(deps: HostDeps): HostEngine {
         { name: input.owner.name, email: input.owner.email, password: input.owner.temporary_password },
         'owner',
         stallId,
+        true,
       );
       return write(['sessions', 'accounts', 'credentials', 'stalls', 'menus', 'settings'], async (tx, events) => {
         await adminCtx(tx, 'administer_stalls');
@@ -971,6 +1055,100 @@ export function createHostEngine(deps: HostDeps): HostEngine {
         await tx.put<SettingsRecord>('settings', { key: 'platform', value: next });
         events.push({ type: 'settings.changed', settings: next });
         return next;
+      });
+    },
+
+    /* ----------------------------------------------------------- First run */
+
+    async getCentreStatus() {
+      return read(['meta', 'accounts', 'stalls'], centreStatus);
+    },
+
+    async setUpCentre(input: RegisterInput) {
+      const { account, credential } = await newAccountRecords(input, 'admin', null);
+      return write(['meta', 'accounts', 'credentials', 'sessions', 'stalls', 'settings'], async (tx) => {
+        if ((await centreStatus(tx)).has_admin)
+          fail('forbidden', 'This centre already has an administrator. Please sign in.');
+        await putAccount(tx, account, credential);
+        if (!(await tx.get('settings', 'platform'))) await tx.put('settings', defaultSettings(clock.now()));
+        return createSession(tx, account, false);
+      });
+    },
+
+    async loadSampleCentre() {
+      const empty = await read(['meta', 'accounts', 'stalls'], centreStatus);
+      if (empty.has_admin || empty.has_stalls) fail('forbidden', 'This browser already has a centre.');
+      const now = clock.now();
+      const stalls = buildSampleStalls(now);
+      // Hash before the transaction opens (see transact in storage.ts).
+      const accounts = await Promise.all(
+        SAMPLE_LOGINS.map(async (login) => {
+          const stallId = login.stall_name ? stalls.find((s) => s.stall.name === login.stall_name)!.stall.id : null;
+          return newAccountRecords(
+            { name: login.name, email: login.email, password: login.password },
+            login.role,
+            stallId,
+          );
+        }),
+      );
+      await write(['meta', 'accounts', 'credentials', 'stalls', 'menus', 'settings', 'addresses'], async (tx) => {
+        const status = await centreStatus(tx);
+        if (status.has_admin || status.has_stalls) fail('forbidden', 'This browser already has a centre.');
+        for (const { stall, menu } of stalls) {
+          await tx.put('stalls', stall);
+          await tx.put('menus', menu);
+        }
+        for (const { account, credential } of accounts) await putAccount(tx, account, credential);
+        const customer = accounts.find((a) => a.account.role === 'customer')!.account;
+        const address: AddressRecord = {
+          id: uuidv7(now),
+          account_id: customer.id,
+          created_at: new Date(now).toISOString(),
+          ...addressFields(SAMPLE_CUSTOMER_ADDRESS),
+          is_default: true,
+        };
+        await tx.put('addresses', address);
+        await tx.put('settings', defaultSettings(now));
+        await tx.put('meta', { key: 'sample_loaded', value: new Date(now).toISOString() });
+      });
+      return SAMPLE_LOGINS;
+    },
+
+    async removeSampleCentre() {
+      await write(ALL, async (tx, events) => {
+        await adminCtx(tx, 'administer_stalls');
+        if (!(await centreStatus(tx)).sample_loaded) fail('forbidden', 'Only a sample centre can be removed.');
+        const all = await tx.getAll<AccountRecord>('accounts');
+        for (const store of ALL) await tx.clear(store);
+        for (const account of all) events.push({ type: 'session.ended', account_id: account.id });
+      });
+      setToken(null);
+    },
+
+    async getSampleLogins() {
+      return (await read(['meta', 'accounts', 'stalls'], centreStatus)).sample_loaded ? SAMPLE_LOGINS : [];
+    },
+
+    async assignStallOwner(stallId: Id, input: CreateStaffInput) {
+      await read(['sessions', 'accounts'], (tx) => adminCtx(tx, 'administer_stalls'));
+      const { account, credential } = await newAccountRecords(
+        { name: input.name, email: input.email, password: input.temporary_password },
+        'owner',
+        stallId,
+        true,
+      );
+      return write(['sessions', 'accounts', 'credentials', 'stalls'], async (tx, events) => {
+        await adminCtx(tx, 'administer_stalls');
+        await loadStall(tx, stallId);
+        const staff = await tx.getAllByIndex<AccountRecord>('accounts', 'by_stall', stallId);
+        if (staff.some((a) => a.role === 'owner')) {
+          fail('validation_failed', 'This stall already has an owner.', {
+            field_errors: [{ field: 'stall_id', message: 'Already has an owner' }],
+          });
+        }
+        await putAccount(tx, account, credential);
+        events.push({ type: 'stall.changed', stall_id: stallId });
+        return publicAccount(account);
       });
     },
 
@@ -1039,13 +1217,14 @@ export function createHostEngine(deps: HostDeps): HostEngine {
   // views as EngineErrors with safe messages.
   const guarded = {} as HostEngine;
   for (const [name, fn] of Object.entries(engine) as [keyof HostEngine, (...a: unknown[]) => Promise<unknown>][]) {
-    (guarded as Record<string, unknown>)[name] = guard(fn);
+    (guarded as unknown as Record<string, unknown>)[name] = guard(fn);
   }
   return guarded;
 }
 
-function publicAccount(account: Account | AccountRecord): Account {
+function publicAccount(account: Account | AccountRecord): Account & { must_change_password: boolean } {
   return {
+    must_change_password: 'must_change_password' in account ? account.must_change_password === true : false,
     id: account.id,
     role: account.role,
     name: account.name,

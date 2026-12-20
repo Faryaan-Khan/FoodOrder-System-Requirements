@@ -3,12 +3,13 @@ import type { DietaryTag, MenuItem, MenuSection, OpeningPeriod, OptionGroup, Wee
 import { uuidv7 } from './ids';
 import { newStallRecord, DEFAULT_SETTINGS } from './orderEngine';
 import type { MenuRecord, SettingsRecord, StallRecord } from './records';
-import { transact } from './storage';
 
 /**
- * Demo hawker centre written on first run, so the catalogue has stalls and
- * dishes to browse. Prices are sample data in sen. No accounts are seeded:
- * passwords never ship in the code (NFR04).
+ * The sample hawker centre a visitor can load on the first-run screen, so the
+ * catalogue has stalls and dishes to try. Prices are sample data in sen.
+ * Sample accounts come from sample.ts and are written only when the visitor
+ * asks; their passwords are in the code by design and shown on the sign-in
+ * screen, and they are hashed like any other password (NFR04 fit 5).
  */
 
 type DishSpec = {
@@ -401,23 +402,14 @@ function build(spec: StallSpec, nowMs: number) {
   return { stall, menu };
 }
 
-/** Writes the demo centre once, in one transaction, if no stall exists yet. */
-export async function seedIfEmpty(db: IDBDatabase, clock: Clock): Promise<boolean> {
-  return transact(db, ['stalls', 'menus', 'settings', 'meta'], 'readwrite', async (tx) => {
-    if ((await tx.get('meta', 'seeded')) || (await tx.getAll('stalls')).length > 0) return false;
-    const now = clock.now();
-    for (const spec of DEMO_STALLS) {
-      const { stall, menu } = build(spec, now);
-      await tx.put('stalls', stall);
-      await tx.put('menus', menu);
-    }
-    if (!(await tx.get('settings', 'platform'))) {
-      await tx.put<SettingsRecord>('settings', {
-        key: 'platform',
-        value: { ...DEFAULT_SETTINGS, updated_at: new Date(now).toISOString() },
-      });
-    }
-    await tx.put('meta', { key: 'seeded', value: new Date(now).toISOString() });
-    return true;
-  });
+/** SampleCentreSeed (CR-05): builds the sample stalls and menus with fresh ids. */
+export function buildSampleStalls(nowMs: number) {
+  return DEMO_STALLS.map((spec) => ({ spec, ...build(spec, nowMs) }));
 }
+
+/** Default platform settings, written with the sample centre or the first admin. */
+export function defaultSettings(nowMs: number): SettingsRecord {
+  return { key: 'platform', value: { ...DEFAULT_SETTINGS, updated_at: new Date(nowMs).toISOString() } };
+}
+
+export type { Clock };

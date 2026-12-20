@@ -31,7 +31,8 @@ let channelName: string;
 let makeCore: () => FosCore = createFakeCore;
 const tabs: Tab[] = [];
 
-async function openTab(options: { online?: () => boolean } = {}): Promise<Tab> {
+/** Opens a tab; the first one loads the sample centre unless `sample` is false. */
+async function openTab(options: { online?: () => boolean; sample?: boolean } = {}): Promise<Tab> {
   const tab = await startInThread({
     core: makeCore(),
     clock,
@@ -41,6 +42,7 @@ async function openTab(options: { online?: () => boolean } = {}): Promise<Tab> {
     online: options.online,
   });
   tabs.push(tab);
+  if (options.sample !== false && !(await tab.getCentreStatus()).has_stalls) await tab.loadSampleCentre();
   return tab;
 }
 
@@ -92,20 +94,17 @@ describe.each(cores)('engine host on the %s', (_name, core) => {
     makeCore = core;
   });
 
-  describe('engine host: catalogue', () => {
-    it('seeds the demo centre once and lists stalls with available dishes', async () => {
+  describe('CT-ENG-01 engine host: catalogue', () => {
+    it('lists the sample stalls with available dishes', async () => {
       const tab = await openTab();
       const stalls = await tab.listStalls();
       expect(stalls).toHaveLength(6);
       expect(stalls.map((s) => s.name)).toContain("Kak Nor's Nasi Lemak");
-      await openTab(); // a second tab must not seed again
-      expect(await tab.listStalls()).toHaveLength(6);
     });
 
     it('hides suspended stalls from customers', async () => {
       const tab = await openTab();
-      await tab.register({ name: 'Admin', email: 'admin@example.com', password: 'admin password' });
-      await setRole('admin@example.com', 'admin', null);
+      await tab.signIn({ email: 'admin@example.com', password: 'sample-admin' });
       const [first] = await tab.listStalls();
       await tab.setStallSuspended(first!.id, true);
       await tab.signOut();
@@ -115,7 +114,7 @@ describe.each(cores)('engine host on the %s', (_name, core) => {
     });
   });
 
-  describe('engine host: accounts (FR01, NFR04)', () => {
+  describe('CT-ENG-01 engine host: accounts (FR01, NFR04)', () => {
     it('registers, keeps only a salted hash and signs back in', async () => {
       const tab = await openTab();
       const session = await tab.register({ name: 'Aisyah', email: 'Aisyah@Example.com', password: 'correct horse' });
@@ -170,7 +169,7 @@ describe.each(cores)('engine host on the %s', (_name, core) => {
     });
   });
 
-  describe('engine host: cart and checkout (FR04, FR05)', () => {
+  describe('CT-ENG-01 engine host: cart and checkout (FR04, FR05)', () => {
     it('builds a cart signed out and refuses a second stall without consent', async () => {
       const tab = await openTab();
       const stalls = await tab.listStalls();
@@ -281,7 +280,7 @@ describe.each(cores)('engine host on the %s', (_name, core) => {
     });
   });
 
-  describe('engine host: kitchen and delivery (FR06, FR14, NFR11)', () => {
+  describe('CT-ENG-01 engine host: kitchen and delivery (FR06, FR14, NFR11)', () => {
     async function placedOrder() {
       const customer = await openTab();
       const kitchen = await openTab();
@@ -329,7 +328,7 @@ describe.each(cores)('engine host on the %s', (_name, core) => {
       expect(failed.reason).toMatchObject({ code: expect.stringMatching(/version_conflict|invalid_transition/) });
     });
 
-    it('refuses kitchen moves from a customer', async () => {
+    it('CT-ENG-02 refuses kitchen moves from a customer', async () => {
       const { customer, order } = await placedOrder();
       await expect(customer.acceptOrder(order.id, 1)).rejects.toMatchObject({ code: 'forbidden' });
     });
@@ -356,7 +355,7 @@ describe.each(cores)('engine host on the %s', (_name, core) => {
     });
   });
 
-  describe('engine host: sessions end when the account goes (FR20, NFR05)', () => {
+  describe('CT-ENG-02 engine host: sessions end when the account goes (FR20, NFR05)', () => {
     it('signs a removed staff member out of every tab', async () => {
       const owner = await openTab();
       const cookTab = await openTab();
@@ -369,6 +368,7 @@ describe.each(cores)('engine host on the %s', (_name, core) => {
         temporary_password: 'temporary 1',
       });
       await cookTab.signIn({ email: 'cook@example.com', password: 'temporary 1' });
+      await cookTab.changePassword('temporary 1', 'my own password');
       expect((await owner.listStaffAccounts()).map((a) => a.id)).toEqual([cook.id]);
 
       const ownerEvents = collect(owner);
@@ -405,7 +405,7 @@ describe.each(cores)('engine host on the %s', (_name, core) => {
     });
   });
 
-  describe('engine host: stall management (FR16, FR17)', () => {
+  describe('CT-ENG-02 engine host: stall management (FR16, FR17)', () => {
     it('lets the owner add a dish and mark it sold out, and tells open views', async () => {
       const owner = await openTab();
       const viewer = await openTab();
@@ -436,6 +436,125 @@ describe.each(cores)('engine host on the %s', (_name, core) => {
       const tab = await openTab();
       await tab.register({ name: 'Aisyah', email: 'aisyah@example.com', password: 'correct horse' });
       await expect(tab.createSection({ name: 'Mine now' })).rejects.toMatchObject({ code: 'forbidden' });
+    });
+  });
+
+  describe('CT-ENG-02 engine host: first run (CR-05, FR18)', () => {
+    it('starts empty and loads the sample centre once', async () => {
+      const tab = await openTab({ sample: false });
+      expect(await tab.getCentreStatus()).toEqual({ has_admin: false, has_stalls: false, sample_loaded: false });
+      expect(await tab.listStalls()).toEqual([]);
+      expect(await tab.getSampleLogins()).toEqual([]);
+      const logins = await tab.loadSampleCentre();
+      expect(logins.map((l) => l.role).sort()).toEqual(['admin', 'customer', 'kitchen', 'kitchen', 'owner', 'owner']);
+      expect(logins.every((l) => l.email.endsWith('@example.com'))).toBe(true);
+      expect(await tab.getCentreStatus()).toEqual({ has_admin: true, has_stalls: true, sample_loaded: true });
+      await expect(tab.loadSampleCentre()).rejects.toMatchObject({ code: 'forbidden' });
+      const other = await openTab({ sample: false });
+      expect(await other.getSampleLogins()).toHaveLength(6);
+    });
+
+    it('lets every sample account sign in straight away', async () => {
+      const tab = await openTab();
+      for (const login of await tab.getSampleLogins()) {
+        const session = await tab.signIn({ email: login.email, password: login.password });
+        expect(session.account.role).toBe(login.role);
+        await tab.signOut();
+      }
+      await tab.signIn({ email: 'kitchen.mamak@example.com', password: 'sample-kitchen' });
+      expect((await tab.getKitchenQueue()).new).toEqual([]);
+    });
+
+    it('sets up a real centre with an administrator, only once', async () => {
+      const tab = await openTab({ sample: false });
+      const session = await tab.setUpCentre({
+        name: 'Mei Lin Tan',
+        email: 'boss@example.com',
+        password: 'centre password',
+      });
+      expect(session.account.role).toBe('admin');
+      await expect(tab.loadSampleCentre()).rejects.toMatchObject({ code: 'forbidden' });
+      const other = await openTab({ sample: false });
+      await expect(
+        other.setUpCentre({ name: 'Someone', email: 'other@example.com', password: 'another password' }),
+      ).rejects.toMatchObject({ code: 'forbidden' });
+    });
+
+    it('makes a stall owner choose a new password before anything else', async () => {
+      const admin = await openTab({ sample: false });
+      await admin.setUpCentre({ name: 'Mei Lin Tan', email: 'boss@example.com', password: 'centre password' });
+      const stall = await admin.createStall({
+        name: 'Roti John Corner',
+        cuisine: 'Malay',
+        delivery_fee_sen: 300,
+        owner: { name: 'Zul Hakim', email: 'zul@example.com', temporary_password: 'temporary 1' },
+      });
+      expect(stall.name).toBe('Roti John Corner');
+
+      const owner = await openTab({ sample: false });
+      const first = await owner.signIn({ email: 'zul@example.com', password: 'temporary 1' });
+      expect(first.account).toMatchObject({ role: 'owner', must_change_password: true });
+      await expect(owner.getMyStall()).rejects.toMatchObject({
+        code: 'forbidden',
+        message: 'Please choose a new password first.',
+      });
+      await expect(owner.changePassword('temporary 1', 'temporary 1')).rejects.toMatchObject({
+        code: 'validation_failed',
+      });
+      await expect(owner.changePassword('wrong', 'my own password')).rejects.toMatchObject({
+        code: 'invalid_credentials',
+      });
+      const changed = await owner.changePassword('temporary 1', 'my own password');
+      expect(changed.account).toMatchObject({ must_change_password: false });
+      expect((await owner.getMyStall()).stall.id).toBe(stall.id);
+    });
+
+    it('lets the administrator give a sample stall an owner, once', async () => {
+      const admin = await openTab();
+      await admin.signIn({ email: 'admin@example.com', password: 'sample-admin' });
+      const unowned = (await admin.listAllStalls()).find((s) => s.name === 'Cendol Kak Yah')!;
+      const owner = await admin.assignStallOwner(unowned.id, {
+        name: 'Yati Salleh',
+        email: 'yati@example.com',
+        temporary_password: 'temporary 2',
+      });
+      expect(owner).toMatchObject({ role: 'owner', stall_id: unowned.id });
+      await expect(
+        admin.assignStallOwner(unowned.id, {
+          name: 'Second',
+          email: 'second@example.com',
+          temporary_password: 'temporary 3',
+        }),
+      ).rejects.toMatchObject({ code: 'validation_failed' });
+    });
+
+    it('lets the administrator remove the sample centre so set-up shows again', async () => {
+      const admin = await openTab();
+      const viewer = await openTab({ sample: false });
+      await viewer.signIn({ email: 'customer@example.com', password: 'sample-customer' });
+      await admin.signIn({ email: 'admin@example.com', password: 'sample-admin' });
+      await admin.removeSampleCentre();
+      expect(await admin.getCentreStatus()).toEqual({ has_admin: false, has_stalls: false, sample_loaded: false });
+      expect(await admin.currentSession()).toBeNull();
+      expect(await viewer.currentSession()).toBeNull();
+      expect(await viewer.getCart()).toMatchObject({ lines: [] });
+      // The tab is anonymous again, so customer-only calls are refused.
+      await expect(viewer.listMyOrders()).rejects.toMatchObject({ code: 'forbidden' });
+    });
+
+    it('refuses to remove a real centre', async () => {
+      const admin = await openTab({ sample: false });
+      await admin.setUpCentre({ name: 'Mei Lin Tan', email: 'boss@example.com', password: 'centre password' });
+      await expect(admin.removeSampleCentre()).rejects.toMatchObject({ code: 'forbidden' });
+    });
+
+    it('refuses first-run administration from anyone but the administrator', async () => {
+      const tab = await openTab();
+      await tab.signIn({ email: 'customer@example.com', password: 'sample-customer' });
+      const [stall] = await tab.listStalls();
+      await expect(
+        tab.assignStallOwner(stall!.id, { name: 'X', email: 'x@example.com', temporary_password: 'temporary 4' }),
+      ).rejects.toMatchObject({ code: 'forbidden' });
     });
   });
 });

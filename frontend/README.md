@@ -57,8 +57,14 @@ Views never touch storage. They call one async `OrderEngine` interface
   writes the result in one transaction with a version check and publishes the
   event after the commit. Each open tab ticks the simulated delivery provider
   once a second.
-- **Demo data** (`engine/seed.ts`): six stalls with menus on first run. No
-  accounts are seeded, so no password ships in the code.
+- **First run** (`engine/sample.ts`, `engine/sampleCentreSeed.ts`): every
+  browser holds its own centre, so an empty browser starts at the set-up
+  screen. "Set up your centre" creates the administrator; "Load sample centre"
+  writes six sample stalls with menus and one sample account per role. The
+  sample passwords are in the code by design and listed on the sign-in screen;
+  they are hashed like any other password (NFR04). The administrator can
+  remove the sample centre to start again. Accounts made with a temporary
+  password must choose a new one at first sign-in (FR18).
 
 ### Engine tests
 
