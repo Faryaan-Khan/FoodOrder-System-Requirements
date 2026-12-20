@@ -6,7 +6,8 @@ import { paths } from './paths';
 import styles from './Layout.module.css';
 
 const nav = [
-  { to: paths.home, label: 'Stalls', end: true },
+  { to: paths.home, label: 'Engine', end: true },
+  { to: paths.stalls, label: 'Stalls' },
   { to: paths.cart, label: 'Cart' },
   { to: paths.orders, label: 'Orders' },
 ];

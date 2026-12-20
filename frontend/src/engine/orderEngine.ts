@@ -85,9 +85,22 @@ export interface FirstRunOperations {
   changePassword(current: string, next: string): Promise<Session>;
 }
 
+/** What is running, for the v0.2.0 skeleton screen and support. */
+export interface EngineInfo {
+  /** Where the host runs: a dedicated Web Worker, or the main thread in tests. */
+  host: 'worker' | 'main-thread';
+  core: { kind: 'wasm' | 'test-double'; version: string | null };
+  storage: { kind: 'indexeddb'; schema_version: number };
+}
+
+export interface DiagnosticOperations {
+  getEngineInfo(): Promise<EngineInfo>;
+}
+
 /** The OrderEngine without `subscribe`, which lives on the main thread (see host.ts). */
 export type HostEngine = Omit<OrderEngine, 'subscribe'> &
-  FirstRunOperations & {
+  FirstRunOperations &
+  DiagnosticOperations & {
     /** Hands the tab's stored token to the worker after it starts. */
     attachSession(token: string | null): Promise<void>;
     /** Applies due steps of the simulated delivery provider. Called every second. */
@@ -103,6 +116,8 @@ export type HostDeps = {
   onToken?: (token: string | null, remember: boolean) => void;
   /** PBKDF2 iterations; tests lower it. */
   iterations?: number;
+  /** Reported by getEngineInfo. */
+  info?: Omit<EngineInfo, 'storage'>;
   online?: () => boolean;
 };
 
@@ -441,6 +456,14 @@ export function createHostEngine(deps: HostDeps): HostEngine {
   const engine: HostEngine = {
     async attachSession(next) {
       token = next;
+    },
+
+    async getEngineInfo() {
+      return {
+        host: deps.info?.host ?? 'main-thread',
+        core: deps.info?.core ?? { kind: 'test-double', version: null },
+        storage: { kind: 'indexeddb', schema_version: db.version },
+      };
     },
 
     /* ----------------------------------------------------------- Accounts */

@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import { createEngine, type HostEngine } from './engine';
 import { createPublisher } from './eventBus';
-import { loadCore } from './loadCore';
+import { coreVersion, loadCore } from './loadCore';
 import { exposeRpc, type AsyncApi, type Port } from './rpc';
 
 /**
@@ -22,6 +22,7 @@ const ready: Promise<HostEngine> = (async () => {
     core,
     publish: publisher.publish,
     onToken: (token, remember) => self.postMessage({ kind: 'token', token, remember } satisfies WorkerNotice),
+    info: { host: 'worker', core: { kind: 'wasm', version: coreVersion() } },
   });
   // Simulated delivery provider: every open tab applies due steps (engine-api.md).
   setInterval(() => void engine.tickDelivery().catch(() => {}), TICK_MS);

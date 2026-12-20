@@ -1,6 +1,6 @@
 import { systemClock, type Clock } from './clock';
 import type { EngineEvent, FosCore } from './contract';
-import { createHostEngine, type HostEngine } from './orderEngine';
+import { createHostEngine, type EngineInfo, type HostEngine } from './orderEngine';
 import { openDatabase, type DbSchema } from './storage';
 
 /**
@@ -49,6 +49,7 @@ export type EngineDeps = {
   onToken?: (token: string | null, remember: boolean) => void;
   iterations?: number;
   online?: () => boolean;
+  info?: Omit<EngineInfo, 'storage'>;
 };
 
 /** Opens storage and returns the host engine. An empty browser starts at the first-run screen. */
@@ -63,6 +64,7 @@ export async function createEngine(deps: EngineDeps): Promise<HostEngine> {
     onToken: deps.onToken,
     iterations: deps.iterations,
     online: deps.online,
+    info: deps.info,
   });
 }
 
