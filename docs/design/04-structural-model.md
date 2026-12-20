@@ -15,7 +15,7 @@ classDiagram
         +Role role
         +String name
         +String email
-        +Id? restaurant_id
+        +Id? stall_id
         +DateTime created_at
     }
     class Credential {
@@ -28,7 +28,7 @@ classDiagram
         <<enumeration>>
         customer
         kitchen
-        manager
+        owner
         admin
     }
     class Address {
@@ -40,17 +40,16 @@ classDiagram
         +String city
         +bool is_default
     }
-    class Restaurant {
+    class Stall {
         +Id id
         +String name
         +String cuisine
         +Sen delivery_fee_sen
         +u16 prep_minutes
-        +u16 delivery_minutes
         +OpeningPeriod[] opening_hours
         +bool paused
         +bool suspended
-        +u32 rating_sum
+        +u32 rating_total
         +u32 rating_count
         +open_state(now) OpenState
         +rating_avg_x100() u16?
@@ -82,10 +81,10 @@ classDiagram
         +Sen price_delta_sen
     }
     class Cart {
-        +Id? restaurant_id
+        +Id? stall_id
         +add(line) Result
         +set_quantity(line_id, qty) Result
-        +price(menu, restaurant) CartPricing
+        +price(menu, stall) CartPricing
     }
     class CartLine {
         +Id line_id
@@ -139,6 +138,10 @@ classDiagram
         rejected
         cancelled
     }
+    class PlatformSettings {
+        +Sen service_fee_sen
+        +u16 travel_minutes
+    }
     class DeliveryPlan {
         +DateTime picked_up_at
         +DateTime on_the_way_at
@@ -148,35 +151,37 @@ classDiagram
     Account "1" -- "1" Credential
     Account --> Role
     Account "1" o-- "0..*" Address : customer has
-    Restaurant "1" -- "0..*" Account : staff (kitchen, manager)
-    Restaurant "1" *-- "0..*" MenuSection
+    Stall "1" -- "0..*" Account : staff (kitchen, owner)
+    Stall "1" *-- "0..*" MenuSection
     MenuSection "1" *-- "0..*" MenuItem
     MenuItem "1" *-- "0..*" OptionGroup
     OptionGroup "1" *-- "1..*" OptionChoice
     Cart "1" *-- "0..*" CartLine
     CartLine ..> MenuItem : refers to
-    Cart ..> Restaurant : one restaurant only (FR04)
+    Cart ..> Stall : one stall only (FR04)
     Account "1" -- "0..*" Order : places
-    Restaurant "1" -- "0..*" Order : receives
+    Stall "1" -- "0..*" Order : receives
     Order "1" *-- "1..*" OrderLine : snapshot
     Order "1" *-- "1..*" StatusEvent : history
     Order --> OrderStatus
     Order "1" *-- "0..1" DeliveryPlan
+    PlatformSettings ..> Order : fee and travel time at placing
 ```
 
 ### Rules the model encodes
 
 | Rule | Where it lives | Requirement |
 | --- | --- | --- |
-| A cart holds items of one restaurant | `Cart::add` | FR04 |
+| A cart holds items of one stall | `Cart::add` | FR04 |
 | Quantity 1 to 20; note up to 140 characters | `CartLine` constructors | FR04, FR08 |
 | Option choices satisfy each group's min and max | `OptionGroup::validate` | FR13 |
 | Line price is base price plus chosen deltas | `pricing::price_line` | FR13 |
-| Total is subtotal plus delivery fee plus service fee | `pricing::price_cart` | FR05 |
+| Total is subtotal plus the stall's delivery fee plus the centre's flat service fee, integer sen, no rounding | `pricing::price_cart` | FR05 |
+| A merged cart line over 20 is refused and the cart is unchanged | `Cart::add` | FR04 |
 | An order copies names and prices at the time of ordering | `Order::place` creates `OrderLine` snapshots | FR16 |
 | Status only moves along the state machine | `state_machine::transition` | FR06, FR12, FR15 |
-| One rating per delivered order within 7 days | `Order::rate` | FR19 |
-| Kitchen and manager accounts belong to exactly one restaurant | `Account` invariant, checked by `authorize` | NFR12 |
+| One rating per delivered order, up to 604 800 s after delivery | `Order::rate` | FR19 |
+| Kitchen and owner accounts belong to exactly one stall; only admins create owners, only owners create kitchen staff | `Account` invariant, checked by `authorize` | NFR12, FR18, FR20 |
 | Money is never a float | `Sen` newtype around `u32` with checked arithmetic | NFR10 |
 
 ## 4.2 Engine classes
@@ -198,13 +203,13 @@ classDiagram
         class Pricing {
             <<module>>
             +price_line(item, option_ids, qty) Result~Sen~
-            +price_cart(cart, menu, restaurant, now) CartPricing
-            +service_fee(subtotal) Sen
+            +price_cart(cart, menu, stall, now) CartPricing
+            +service_fee(settings) Sen
         }
         class OrderStateMachine {
             <<module>>
             +allowed(from, action, actor) bool
-            +transition(order, action, actor, restaurant, now) Result~Transitioned~
+            +transition(order, action, actor, stall, now) Result~Transitioned~
             +allowed_actions(order, role, now) Action[]
         }
         class Permission {
@@ -213,16 +218,16 @@ classDiagram
         }
         class Eta {
             <<module>>
-            +eta_minutes(status, restaurant) u16
+            +eta_minutes(status, stall, settings) u16
         }
         class Catalogue {
             <<module>>
-            +rank_restaurants(list, now) Restaurant[]
-            +search_catalogue(list, menus, query) Restaurant[]
+            +rank_stalls(list, now) Stall[]
+            +search_catalogue(list, menus, query) Stall[]
         }
         class DeliveryPlanner {
             <<module>>
-            +plan(order, restaurant, now, speed) DeliveryPlan
+            +plan(order, settings, now, speed) DeliveryPlan
             +due_delivery_steps(order, now) Action[]
         }
         class Payment {
@@ -235,9 +240,9 @@ classDiagram
             Forbidden
             NotFound
             Validation
-            CartOtherRestaurant
+            CartOtherStall
             ItemUnavailable
-            RestaurantClosed
+            StallClosed
             OptionRulesViolated
             QuantityOutOfRange
             PriceChanged
@@ -285,7 +290,7 @@ classDiagram
         class IdSource {
             <<interface>>
             +uuid7() Id
-            +nextOrderNumber(restaurant, day) OrderNumber
+            +nextOrderNumber(stall, day) OrderNumber
         }
     }
 
@@ -321,7 +326,7 @@ The React side is owned by the front end work; this outline names the components
 
 | Component | Purpose | Requirements |
 | --- | --- | --- |
-| `RestaurantListView`, `SearchBar`, `FilterChips` | Ranked list, search and filters | FR02, FR07 |
+| `StallListView`, `SearchBar`, `FilterChips` | Ranked list, search and filters | FR02, FR07 |
 | `MenuView`, `MenuItemCard`, `ItemCustomiserSheet` | Menu and option picking | FR03, FR13 |
 | `CartDrawer` | Cart lines, quantities, notes, totals | FR04, FR08 |
 | `CheckoutView`, `PaymentStep` | Address, payment, place order | FR05, FR09 |
@@ -329,8 +334,8 @@ The React side is owned by the front end work; this outline names the components
 | `HistoryView` | Past orders and reorder | FR10 |
 | `SignInView`, `RegisterView`, `ProfileView`, `AddressForm` | Accounts and addresses | FR01, FR11, NFR05 |
 | `KitchenQueueView` | Queue columns and one-tap moves | FR14, FR15 |
-| `MenuEditorView`, `RestaurantSettingsView` | Manager screens | FR16, FR17 |
-| `AdminRestaurantsView` | Admin screens | FR18 |
+| `MenuEditorView`, `StallSettingsView`, `StaffAccountsView` | Stall owner screens | FR16, FR17, FR20 |
+| `AdminStallsView`, `PlatformSettingsView` | Administrator screens | FR05, FR18 |
 | `RouteGuard` | Hides routes a role cannot use (the engine still enforces) | NFR12 |
 | `OfflineBanner` | Offline notice | NFR13 |
 | `MotionSystem` | Shared motion tokens, reduced-motion handling | NFR02, NFR03 |

@@ -25,30 +25,32 @@ flowchart LR
 | Core (`fos-core`) | Rust, compiled to WASM as `fos-engine` | Every business rule: pricing, cart rules, state machine, permissions, ETA, ranking, search, rating | Do any I/O, read the clock, or generate randomness |
 
 - **Seam 1, `OrderEngine`:** async methods the views call. Implemented by the engine host and reached through a small RPC wrapper around `postMessage` (for example Comlink). Errors reject with `EngineError`.
-- **Seam 2, core functions:** pure functions the host calls with plain JSON-compatible data and the current time. Listed in section 6. The same WASM package also exposes `EngineRules` so views can give instant feedback without a round trip.
+- **Seam 2, core functions:** pure functions the host calls with plain JSON-compatible data and the current time. Their exact signatures are the `FosCore` interface in `engine-api.ts`; section 6 summarises them. Every fallible one returns `{ ok: true, value }` or `{ ok: false, error }` and never throws. The same WASM package also exposes `EngineRules` so views can give instant feedback without a round trip.
 
 ## 2. Sessions and permissions
 
 Each tab has its own session (token in `sessionStorage`; in `localStorage` too when `remember` is true). That lets a customer tab and a kitchen tab run side by side on one device for the NFR11 test.
 
+On **every** call the host re-reads the session record and the account from IndexedDB before building the `ActorContext`. If either is gone (signed out elsewhere, staff account removed under FR20, account deleted under NFR05, stall suspended for staff writes) the call fails with `unauthenticated`, the tab clears its token and publishes `session.ended`. Removing a staff account also deletes all its session records and publishes `session.ended` with that account id, so open kitchen tabs sign out at once (FR20).
+
 The core checks every action against this matrix (NFR12). The view hides what a role cannot do, but the engine refuses it regardless, with `forbidden`.
 
-| Operation group | Anonymous | Customer | Kitchen | Manager | Admin |
+| Operation group | Anonymous | Customer | Kitchen | Stall owner | Admin |
 | --- | :-: | :-: | :-: | :-: | :-: |
 | `register`, `signIn` | ✓ | | | | |
 | `signOut`, `currentSession` | | ✓ | ✓ | ✓ | ✓ |
 | `deleteAccount` | | ✓ | | | |
 | Addresses | | ✓ | | | |
-| `listRestaurants`, `getMenu` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `listStalls`, `getMenu` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Cart (device-local) | ✓ | ✓ | | | |
 | `placeOrder`, `listMyOrders`, `reorder`, `rateOrder` | | ✓ | | | |
-| `getOrder` | | own | own restaurant | own restaurant | ✓ |
+| `getOrder` | | own | own stall | own stall | ✓ |
 | `cancelOrder` | | own, while `placed` or `accepted` | | | |
-| Kitchen queue and moves | | | own restaurant | own restaurant | |
-| Menu, settings, `createKitchenStaff` | | | | own restaurant | |
-| Restaurant administration | | | | | ✓ |
+| Kitchen queue and moves | | | own stall | own stall | |
+| Menu, stall settings, staff accounts | | | | own stall | |
+| Stall administration, platform settings | | | | | ✓ |
 
-Suspended restaurants are invisible to customers and anonymous visitors (FR18). Their staff can still sign in and read past orders, but the core refuses new orders and kitchen moves for them.
+Suspended stalls are invisible to customers and anonymous visitors (FR18). Their staff can still sign in and read past orders, but the core refuses new orders and kitchen moves for them.
 
 ## 3. Operations
 
@@ -57,38 +59,38 @@ Only behaviour that is not obvious from the types is listed.
 ### Accounts (FR01, FR11, NFR04, NFR05)
 - `register`: name 1 to 80 characters, valid email, password at least 8 characters. The host hashes with PBKDF2-SHA-256, 16-byte random salt, 310 000 iterations (above the 210 000 floor in FR01), via Web Crypto. Duplicate email fails with `email_taken`; the message does not confirm the address exists to anyone signing in.
 - `signIn`: wrong email or password both give `invalid_credentials`.
-- `deleteAccount`: needs the password again. Removes the account, credential, addresses and cart. Past orders are kept for the restaurant with the customer name replaced by "Deleted customer" and the address removed (data minimisation, NFR05).
+- `deleteAccount`: needs the password again. Removes the account, credential, addresses, cart and sessions. Past orders stay for the stall with only items, amounts and times: `anonymise_order` sets the customer name to "Deleted customer" and clears the address (NFR05).
 - Addresses: postcode must be exactly five digits. Removing the default makes the most recently added remaining address the default.
 
 ### Catalogue (FR02, FR03, FR07, FR17, FR18)
-- `listRestaurants`: hides suspended restaurants and those with no available item. Order: open first, then closed and paused; within each, `rank_restaurants` (rating average descending, then rating count descending, then name ascending). Filters keep that order.
+- `listStalls`: hides suspended stalls and those with no available item. Order: open first, then closed and paused; within each, `rank_stalls` (rating average descending, then rating count descending, then name ascending). Filters keep that order.
 - `open_state` is computed by the core from `opening_hours`, `paused` and the current time in Asia/Kuala_Lumpur.
 
 ### Cart (FR04, FR08, FR13, NFR06)
 - The cart belongs to the device, not the account, and works signed out. It is stored in IndexedDB; if the stored cart fails schema validation the host replaces it with an empty one and logs nothing personal (NFR06).
-- `addToCart`: item must be available, its restaurant open, options must satisfy every group (`option_rules_violated` names the group), quantity 1 to 20. A cart holding another restaurant's items fails with `cart_other_restaurant` unless `replace_other_restaurant` is true. The same item with the same options adds to the existing line's quantity, capped at 20.
+- `addToCart`: item must be available, its stall open, options must satisfy every group (`option_rules_violated` names the group), quantity 1 to 20. A cart holding another stall's items fails with `cart_other_stall` unless `replace_other_stall` is true. The same item with the same options adds to the existing line's quantity; if the merged quantity would exceed 20 the call fails with `quantity_out_of_range` and the cart is unchanged (FR04). New lines get an id from the host (`new_line_id`).
 - `priceCart`: always re-prices from the current menu. Lines whose item became unavailable stay in the cart, marked `available: false`, and add an `item_unavailable` blocker.
 
 ### Placing an order (FR05, FR09)
-1. Signed-in customer, address belongs to them, cart not empty, restaurant open and not suspended, every line available.
+1. Signed-in customer, address belongs to them, cart not empty, stall open and not suspended, every line available.
 2. The core prices the cart. If `total_sen` differs from `expected_total_sen` the call fails with `price_changed` and carries the new pricing.
-3. The host writes the order in one IndexedDB transaction with status `placed`, version 1, a per-restaurant daily number, line snapshots and an address snapshot, then empties the cart.
+3. The host writes the order in one IndexedDB transaction with status `placed`, version 1, a per-stall daily number, line snapshots and an address snapshot, then empties the cart.
 4. `payment.status` is `paid_simulated` for `card_simulated` and `due_on_delivery` for `cash_on_delivery`. No card data reaches the engine.
 5. Publishes `order.placed`.
 6. A repeated `idempotency_key` within 24 hours returns the first order unchanged.
 
-### Service fee
-`service_fee_sen` comes from the pricing policy in the core. The default is a flat 50 sen per order. The policy is one function, so a different rule from the requirements changes only `fos-core::pricing`.
+### Service fee and travel time (FR05)
+Both are hawker-centre-wide `PlatformSettings` set by the administrator: a flat `service_fee_sen` per order (default 50 sen) and `travel_minutes` for the single delivery zone (default 15). The delivery fee is per stall. All totals are integer sen with no rounding step.
 
 ### Order moves (FR06, FR12, FR14, FR15)
 All moves go through the state machine in [05-order-state-machine.md](../05-order-state-machine.md):
 
 | Call | From | To | Who |
 | --- | --- | --- | --- |
-| `acceptOrder` | placed | accepted | kitchen, manager |
-| `rejectOrder` | placed | rejected | kitchen, manager; reason required |
-| `startPreparing` | accepted | preparing | kitchen, manager |
-| `markReady` | preparing | ready | kitchen, manager |
+| `acceptOrder` | placed | accepted | kitchen, owner |
+| `rejectOrder` | placed | rejected | kitchen, owner; reason required |
+| `startPreparing` | accepted | preparing | kitchen, owner |
+| `markReady` | preparing | ready | kitchen, owner |
 | `cancelOrder` | placed, accepted | cancelled | owning customer |
 | (delivery provider) | ready | picked_up | system |
 | (delivery provider) | picked_up | on_the_way | system |
@@ -99,16 +101,17 @@ All moves go through the state machine in [05-order-state-machine.md](../05-orde
 - `markReady` also writes the `delivery_plan`.
 
 ### Simulated delivery provider (FR06)
-The `DeliveryProvider` port has one simulated implementation in release 1. When an order becomes `ready`, the core computes a plan: picked up after 3 minutes, on the way 1 minute later, delivered after the restaurant's `delivery_minutes`. Every open tab runs a 1-second tick that asks the core which steps are due and applies each with a version check. If two tabs race, one wins and the other gets `version_conflict`, which it ignores. A plan whose times have passed while all tabs were closed is caught up in order on the next tick. `setSimulationSpeed(f)` divides the plan's durations by `f` for demos.
+The `DeliveryProvider` port has one simulated implementation in release 1. When an order becomes `ready`, the core computes a plan inside the travel window: picked up after 20 percent of `travel_minutes`, on the way after 30 percent, delivered at 100 percent. Every open tab runs a 1-second tick that asks the core which steps are due and applies each with a version check. If two tabs race, one wins and the other gets `version_conflict`, which it ignores. A plan whose times have passed while all tabs were closed is caught up in order on the next tick. `setSimulationSpeed(f)` makes the host pass `speed: f` to `transition(..., 'mark_ready')`, which divides the plan and the estimate by `f` together, so the customer's estimate stays true in a demo.
 
 ### Rating (FR19)
-Only the owning customer, only `delivered` orders, once, within 7 days of `delivered`. Stars 1 to 5. Updates the restaurant's `rating_avg_x100` and `rating_count` in the same transaction and publishes `order.rated`.
+Only the owning customer, only `delivered` orders, once, up to and including 604 800 seconds (7 days) after the Delivered event; one second later fails with `rating_window_closed`. Stars 1 to 5. Adds to the stall's `rating_total` and `rating_count` (the average is `rating_total / rating_count`, shown as `rating_avg_x100`) in the same transaction and publishes `order.rated`.
 
-### Management (FR16, FR17, FR18)
+### Management (FR05, FR16, FR17, FR18, FR20)
 - Price must be 0 to 99 999 sen. A price change never touches existing orders, because orders hold snapshots.
-- `setItemAvailability`, menu edits and settings changes publish `menu.changed` or `restaurant.changed`; open customer views re-fetch the menu, so a sold-out item greys out without a reload.
-- `createRestaurant` creates the restaurant and its manager account in one transaction. The new restaurant appears to customers once it has an available item.
-- `createKitchenStaff` is not yet a numbered requirement; it is included because FR14 needs kitchen accounts and seed data alone cannot add them.
+- `setItemAvailability`, menu edits and settings changes publish `menu.changed` or `stall.changed`; open customer views re-fetch the menu, so a sold-out item greys out without a reload.
+- `createStall` (administrator) creates the stall and its owner account in one transaction. The new stall appears to customers once it has an available item. Only an administrator can create owner accounts (NFR12).
+- Staff accounts (FR20): the owner lists, creates and removes kitchen accounts for their own stall only. Removal ends the account's sessions (section 2).
+- `updatePlatformSettings` (administrator) changes the service fee and travel time for new orders and publishes `settings.changed`; placed orders keep their amounts.
 
 ## 4. Events and ordering (NFR11)
 
@@ -119,68 +122,63 @@ Only the owning customer, only `delivered` orders, once, within 7 days of `deliv
 
 ## 5. Estimated delivery time (FR05, FR06, FR17)
 
-`eta_minutes(status, restaurant)` in the core gives the minutes still to go from the moment of the status change. `estimated_delivery_at = changed_at + eta_minutes`.
+`eta_minutes(status, stall, settings)` gives the minutes still to go from the moment of the status change: the stall's preparation time plus the centre's simulated travel time, as FR05 defines it. `estimated_delivery_at = changed_at + eta_minutes`.
 
 | Status | Minutes to go |
 | --- | --- |
-| placed, accepted | `prep_minutes + 3 + delivery_minutes` |
-| preparing | `prep_minutes + 3 + delivery_minutes` |
-| ready | `3 + delivery_minutes` |
-| picked_up, on_the_way | `delivery_minutes` |
+| placed, accepted, preparing | `prep_minutes + travel_minutes` |
+| ready | `travel_minutes` (equals `delivery_plan.delivered_at`) |
+| picked_up, on_the_way | time left until `delivery_plan.delivered_at` |
 | delivered, rejected, cancelled | 0 (estimate frozen) |
 
-The 3 minutes is the courier pick-up allowance used by the simulated provider.
+At demo speed `f`, both terms are divided by `f`.
 
 ## 6. Functions `fos-core` exports through WASM
 
-Pure. Every time-dependent function takes `now` as an argument. Inputs and outputs use the types in `engine-api.ts`.
+The exact signatures, argument order and result types are the `FosCore` interface in [`engine-api.ts`](engine-api.ts); Rust and TypeScript both build to it. Rules for all of them:
 
-| Function | Returns | Requirement |
-| --- | --- | --- |
-| `authorize(actor, action, resource)` | `Ok` or `forbidden` | NFR12 |
-| `validate_registration(input)` | `Ok` or field errors | FR01 |
-| `validate_address(input)` | `Ok` or field errors | FR11 |
-| `open_state(restaurant, now)` | `OpenState` | FR02, FR17 |
-| `rank_restaurants(list, now)` | sorted list | FR02 |
-| `search_catalogue(list, menus, query)` | filtered list, rank kept | FR07 |
-| `validate_option_selection(item, option_ids)` | `Ok` or group error | FR13 |
-| `price_line(item, option_ids, qty)` | sen | FR13 |
-| `cart_add(cart, menu, input, now)` | new cart or error | FR04, FR13 |
-| `cart_set_quantity`, `cart_set_note`, `cart_remove`, `cart_clear` | new cart or error | FR08 |
-| `price_cart(cart, menu, restaurant, now)` | `CartPricing` | FR05, NFR10 |
-| `place_order(cart, menu, restaurant, customer, address, payment, expected_total, ids, now)` | new `Order` and `order.placed` event, or error | FR05, FR09 |
-| `transition(order, action, actor, restaurant, now)` | new `Order` and event, or error | FR06, FR12, FR14, FR15 |
-| `due_delivery_steps(order, now)` | list of due moves | FR06 |
-| `eta_minutes(status, restaurant)` | minutes | FR06, FR17 |
-| `rate(order, restaurant, stars, actor, now)` | new order and restaurant, or error | FR19 |
-| `reorder(order, menu, cart, now)` | `ReorderResult` | FR10 |
-| `validate_menu_item(input)` | `Ok` or field errors | FR16 |
-| `luhn_valid`, `card_expiry_valid` | bool | FR09 |
-| `format_myr(sen)` | `"RM 12.90"` | NFR10 |
-| `allowed_actions(order, role, now)` | list of actions | FR12, FR14, FR19 |
+- Pure: time comes in as `now`, an ISO 8601 UTC string; new ids come in as arguments (`new_line_id`, `new_line_ids`, `{ order_id, number }`, `id_pool`); nothing reads storage, the clock or randomness.
+- Every fallible function returns `{ ok: true, value }` or `{ ok: false, error: EngineError }` and never throws across the WASM boundary.
+- The actor is `{ account_id, role, stall_id }` with role `customer`, `kitchen`, `owner`, `admin` or `anonymous`. The `delivery_provider` and `system` actors exist only as the actor of `transition`.
+- Anything that depends on the service fee or travel time takes `PlatformSettings` (FR05).
 
-IDs and order numbers are generated by the host (`crypto.randomUUID`-based UUIDv7, daily counter in IndexedDB) and passed in, so the core stays deterministic and testable.
+| Function | Requirement |
+| --- | --- |
+| `authorize`, `allowed_actions` | NFR12, FR12, FR14, FR19 |
+| `validate_registration`, `validate_address`, `next_default_address`, `anonymise_order` | FR01, FR11, NFR05 |
+| `open_state`, `stall_summary`, `rank_stalls`, `search_catalogue` | FR02, FR03, FR07, FR17 |
+| `validate_option_selection`, `price_line` | FR13 |
+| `cart_add`, `cart_set_quantity`, `cart_set_note`, `cart_remove`, `cart_clear`, `sanitize_cart` | FR04, FR08, NFR06 |
+| `price_cart(cart, menu \| null, settings, signed_in, has_address, now)` | FR05, NFR10 |
+| `place_order` | FR05, FR09 |
+| `transition`, `due_delivery_steps(order, now)`, `eta_minutes` | FR06, FR12, FR14, FR15, FR17 |
+| `rate` | FR19 |
+| `reorder(order, menu, cart, new_line_ids, now)` | FR10 |
+| `validate_menu_item`, `ids_needed_for_item`, `build_menu_item`, `validate_stall_settings`, `validate_platform_settings` | FR05, FR16, FR17, FR18 |
+| `luhn_valid`, `card_expiry_valid`, `format_myr` | FR09, NFR10 |
+
+IDs and order numbers are generated by the host (UUIDv7 from `crypto.getRandomValues`, daily counter per stall in IndexedDB) and passed in, so the core stays deterministic and testable.
 
 ## 7. Error codes
 
 | Code | When |
 | --- | --- |
 | `unauthenticated` | No session, or it expired |
-| `forbidden` | Role or restaurant does not allow the action |
+| `forbidden` | Role or stall does not allow the action |
 | `not_found` | No such record, or not visible to this account |
 | `validation_failed` | Input breaks a field rule; `field_errors` lists them |
 | `email_taken` | Registration with an existing email |
 | `invalid_credentials` | Wrong email or password |
-| `cart_other_restaurant` | Adding from a second restaurant without `replace_other_restaurant` |
-| `item_unavailable` | Item sold out, archived, or its restaurant suspended |
-| `restaurant_closed` | Outside opening hours or paused |
+| `cart_other_stall` | Adding from a second stall without `replace_other_stall` |
+| `item_unavailable` | Item sold out, archived, or its stall suspended |
+| `stall_closed` | Outside opening hours or paused |
 | `option_rules_violated` | Option choice breaks a group's min or max |
 | `quantity_out_of_range` | Quantity outside 1 to 20 |
 | `price_changed` | Engine total differs from the total the customer saw |
 | `invalid_transition` | Move not allowed from the current status |
 | `version_conflict` | `expectedVersion` is stale; `current` carries the latest order |
 | `already_rated` | Second rating for one order |
-| `rating_window_closed` | More than 7 days after delivery |
+| `rating_window_closed` | More than 604 800 seconds after Delivered |
 | `offline` | An action that needs the network while offline (NFR13). Placing an order is blocked offline to match NFR13, even though the engine is local, so behaviour stays the same if a server is added later |
 | `storage_failure` | IndexedDB unavailable or quota exceeded |
 | `internal` | Bug; the message is generic |

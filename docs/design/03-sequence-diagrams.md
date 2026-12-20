@@ -28,11 +28,11 @@ sequenceDiagram
         DB-->>H: earlier order id
         H-->>V: earlier Order
     else new key
-        H->>DB: read cart, menu, restaurant, address
+        H->>DB: read cart, menu, stall, address
         H->>K: authorize(customer, place_order)
-        H->>K: place_order(cart, menu, restaurant, customer, address, payment, expected_total, ids, now)
+        H->>K: place_order({cart, menu, settings, actor, customer, address, payment, expected_total_sen, ids, now})
         alt rules fail
-            K-->>H: Err(price_changed | item_unavailable | restaurant_closed)
+            K-->>H: Err(price_changed | item_unavailable | stall_closed)
             H-->>V: reject EngineError
             V-->>C: Show what changed
         else rules pass
@@ -63,13 +63,13 @@ sequenceDiagram
     participant TV as TrackingView
 
     BUS-->>HK: order.placed (v1)
-    HK->>K: authorize(kitchen of restaurant, view order)
+    HK->>K: authorize(kitchen of stall, view order)
     HK-->>QV: event
     QV->>QV: Add card to New, alert and optional sound
     S->>QV: Accept
     QV->>HK: acceptOrder(id, expectedVersion 1)
-    HK->>DB: read order, restaurant
-    HK->>K: transition(order, accept, kitchen, restaurant, now)
+    HK->>DB: read order, stall
+    HK->>K: transition(order, accept, actor, stall, settings, now)
     K-->>HK: Ok(order v2 accepted, ETA recalculated)
     HK->>DB: tx: put order if stored version is still 1
     DB-->>HK: committed
@@ -79,7 +79,7 @@ sequenceDiagram
     HC->>HC: v2 newer than v1, keep
     HC-->>TV: event
     TV->>TV: Animate step to Accepted with time and new ETA
-    Note over HK,TV: Start preparing and Mark ready repeat steps 5 to 15.<br/>Mark ready also writes the delivery plan.
+    Note over HK,TV: Start preparing and Mark ready repeat the same steps.<br/>Mark ready also writes the delivery plan.
 ```
 
 ## 3.3 Simulated delivery (UC-20: FR06)
@@ -99,7 +99,7 @@ sequenceDiagram
         T1->>DB: read orders in ready, picked_up, on_the_way
         T1->>K: due_delivery_steps(order, now)
         K-->>T1: [picked_up]
-        T1->>K: transition(order v4, picked_up, delivery_provider, restaurant, now)
+        T1->>K: transition(order v4, pick_up, delivery_provider, stall, settings, now)
         K-->>T1: Ok(order v5)
         T1->>DB: tx: put order if version is still 4
         DB-->>T1: committed

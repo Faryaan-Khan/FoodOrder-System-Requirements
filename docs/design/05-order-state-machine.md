@@ -9,14 +9,14 @@ stateDiagram-v2
     direction LR
     [*] --> placed : placeOrder [customer]
 
-    placed --> accepted : accept [kitchen | manager]
-    placed --> rejected : reject(reason) [kitchen | manager]
+    placed --> accepted : accept [kitchen | owner]
+    placed --> rejected : reject(reason) [kitchen | owner]
     placed --> cancelled : cancel [owning customer]
 
-    accepted --> preparing : startPreparing [kitchen | manager]
+    accepted --> preparing : startPreparing [kitchen | owner]
     accepted --> cancelled : cancel [owning customer]
 
-    preparing --> ready : markReady [kitchen | manager] / write delivery plan
+    preparing --> ready : markReady [kitchen | owner] / write delivery plan
 
     ready --> picked_up : plan.picked_up_at reached [delivery provider]
     picked_up --> on_the_way : plan.on_the_way_at reached [delivery provider]
@@ -28,7 +28,7 @@ stateDiagram-v2
 
     note right of delivered
         rate(1..5) allowed once,
-        within 7 days (FR19).
+        up to 604 800 s after (FR19).
         Status does not change.
     end note
 ```
@@ -39,15 +39,15 @@ Every row is a test case for the core (`fos-core/src/state_machine.rs`). Anythin
 
 | # | From | Event | Guard | To | Actor | Effects |
 | --- | --- | --- | --- | --- | --- | --- |
-| T1 | (none) | placeOrder | cart valid, restaurant open and not suspended, total matches | placed | customer | Snapshot lines and address; ETA = prep + 3 + delivery |
-| T2 | placed | accept | actor's restaurant is the order's | accepted | kitchen, manager | ETA recalculated |
-| T3 | placed | reject | reason in fixed list | rejected | kitchen, manager | Reason shown to customer; ETA frozen |
+| T1 | (none) | placeOrder | cart valid, stall open and not suspended, total matches | placed | customer | Snapshot lines, options and address; ETA = prep + travel |
+| T2 | placed | accept | actor's stall is the order's | accepted | kitchen, owner | ETA recalculated |
+| T3 | placed | reject | reason in fixed list | rejected | kitchen, owner | Reason shown to customer; ETA frozen |
 | T4 | placed | cancel | actor owns the order | cancelled | customer | Tracking stops; ETA frozen |
 | T5 | accepted | cancel | actor owns the order | cancelled | customer | As T4 |
-| T6 | accepted | startPreparing | actor's restaurant | preparing | kitchen, manager | ETA recalculated |
-| T7 | preparing | markReady | actor's restaurant | ready | kitchen, manager | Delivery plan written; ETA = 3 + delivery |
-| T8 | ready | pickUp | now ≥ plan.picked_up_at | picked_up | delivery provider | ETA = delivery |
-| T9 | picked_up | depart | now ≥ plan.on_the_way_at | on_the_way | delivery provider | ETA = delivery from departure |
+| T6 | accepted | startPreparing | actor's stall | preparing | kitchen, owner | ETA recalculated |
+| T7 | preparing | markReady | actor's stall | ready | kitchen, owner | Delivery plan written; ETA = travel |
+| T8 | ready | pick_up | now ≥ plan.picked_up_at | picked_up | delivery provider | ETA = time left to plan.delivered_at |
+| T9 | picked_up | depart | now ≥ plan.on_the_way_at | on_the_way | delivery provider | ETA = time left to plan.delivered_at |
 | T10 | on_the_way | deliver | now ≥ plan.delivered_at | delivered | delivery provider | ETA frozen; payment `due_on_delivery` becomes settled in the record |
 
 Every accepted transition also:
@@ -61,13 +61,13 @@ Every accepted transition also:
 
 `allowed_actions(order, role, now)` in the core drives which buttons the views show, so the view and the engine cannot disagree.
 
-| Status | Customer (owner) | Kitchen / manager (own restaurant) |
+| Status | Customer (owner) | Kitchen / owner (own stall) |
 | --- | --- | --- |
 | placed | cancel | accept, reject |
 | accepted | cancel | start_preparing |
 | preparing | none | mark_ready |
 | ready, picked_up, on_the_way | none | none |
-| delivered | rate (once, within 7 days) | none |
+| delivered | rate (once, up to 7 days) | none |
 | rejected, cancelled | none | none |
 
 ## 5.4 Kitchen queue view state

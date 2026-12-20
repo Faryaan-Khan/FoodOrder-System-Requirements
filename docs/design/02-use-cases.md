@@ -12,15 +12,15 @@ Mermaid has no UML use case notation, so actors are rounded nodes and use cases 
 flowchart LR
     customer(["Customer"])
     kitchen(["Kitchen staff"])
-    manager(["Restaurant manager"])
-    admin(["Platform administrator"])
+    owner(["Stall owner"])
+    admin(["Hawker centre administrator"])
     delivery[["DeliveryProvider"]]
 
     subgraph sys["Food Ordering System"]
         direction TB
         UC01(["UC-01 Register and sign in"])
         UC02(["UC-02 Manage delivery addresses"])
-        UC03(["UC-03 Browse and search restaurants"])
+        UC03(["UC-03 Browse and search stalls"])
         UC04(["UC-04 View menu"])
         UC05(["UC-05 Customise item and add to cart"])
         UC06(["UC-06 Edit cart"])
@@ -36,13 +36,13 @@ flowchart LR
         UC16(["UC-16 Manage menu and availability"])
         UC17(["UC-17 Set hours, pause, prep time"])
         UC18(["UC-18 Add kitchen staff"])
-        UC19(["UC-19 Administer restaurants"])
+        UC19(["UC-19 Administer stalls"])
         UC20(["UC-20 Advance delivery"])
     end
 
     customer --- UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC09 & UC10 & UC11 & UC12 & UC13
     kitchen --- UC14 & UC15
-    manager --- UC14 & UC16 & UC17 & UC18
+    owner --- UC14 & UC16 & UC17 & UC18
     admin --- UC19
     delivery --- UC20
 
@@ -59,29 +59,29 @@ flowchart LR
 
 | Field | Value |
 | --- | --- |
-| Actors | Customer (kitchen staff, managers and admins sign in only) |
+| Actors | Customer (kitchen staff, owners and admins sign in only) |
 | Preconditions | None |
 | Main flow | 1. Visitor enters name, email and password. 2. Engine validates and hashes the password (PBKDF2-SHA-256, Web Crypto). 3. Account is created with role customer and the tab is signed in. |
 | Alternatives | 2a. Email already used: refused without revealing account details. 2b. Password under 8 characters: inline message. Sign-in with wrong details: refused, no session created. |
 | Postconditions | A session for this tab only, so other tabs keep their own role. |
 
-### UC-03 Browse and search restaurants (FR02, FR07, FR17, FR18)
+### UC-03 Browse and search stalls (FR02, FR07, FR17, FR18)
 
 | Field | Value |
 | --- | --- |
 | Actors | Customer, anonymous visitor |
-| Main flow | 1. App lists restaurants: open first, then by rating, rating count and name. 2. Visitor types a dish or restaurant name, or picks cuisine and diet filters. 3. List narrows within 100 ms and keeps the same order. |
+| Main flow | 1. App lists stalls: open first, then by rating, rating count and name. 2. Visitor types a dish or stall name, or picks cuisine and diet filters. 3. List narrows within 100 ms and keeps the same order. |
 | Alternatives | 3a. Nothing matches: empty state offers to clear filters. 1a. Offline after a first visit: cached list shown with an offline banner (NFR13). |
-| Postconditions | None (read only). Suspended restaurants never appear. |
+| Postconditions | None (read only). Suspended stalls never appear. |
 
 ### UC-05 Customise item and add to cart (FR04, FR13)
 
 | Field | Value |
 | --- | --- |
 | Actors | Customer |
-| Preconditions | Item available, restaurant open. |
+| Preconditions | Item available, stall open. |
 | Main flow | 1. Customer opens an item. 2. Picks options in each group; price updates live. 3. Sets quantity and an optional note. 4. Adds to cart. |
-| Alternatives | 2a. A required group is empty or a maximum is exceeded: add is disabled and the engine would refuse it. 4a. Cart holds another restaurant: customer confirms replacing it or cancels. 4b. Same item with same options already in cart: quantity increases. |
+| Alternatives | 2a. A required group is empty or a maximum is exceeded: add is disabled and the engine would refuse it. 4a. Cart holds another stall: customer confirms replacing it or cancels. 4b. Same item with same options already in cart: quantity increases. |
 | Postconditions | Cart saved on the device (NFR06). |
 
 ### UC-07 Place order (FR05, FR09, FR11)
@@ -92,7 +92,7 @@ flowchart LR
 | Preconditions | Signed in, cart not empty, an address chosen, online (NFR13). |
 | Data | Address, payment method, total shown on screen, idempotency key. |
 | Main flow | 1. Customer reviews totals (subtotal, delivery fee, service fee). 2. Chooses cash on delivery or simulated card; card form checks Luhn and expiry locally. 3. Taps Place order. 4. Engine re-prices, checks availability and opening hours, saves the order as Placed with line snapshots, empties the cart and publishes `order.placed`. 5. App shows order number and estimated delivery time. |
-| Alternatives | 4a. Total changed: shown the new total to accept. 4b. Item sold out or restaurant closed meanwhile: told which, order not placed. 3a. Double tap or retry: the same key returns the same order. |
+| Alternatives | 4a. Total changed: shown the new total to accept. 4b. Item sold out or stall closed meanwhile: told which, order not placed. 3a. Double tap or retry: the same key returns the same order. |
 | Postconditions | Order is Placed and appears in the kitchen queue and in history. No card data is stored. |
 
 ### UC-09 Track order (FR06, NFR11)
@@ -116,8 +116,8 @@ flowchart LR
 
 | Field | Value |
 | --- | --- |
-| Actors | Kitchen staff, Restaurant manager |
-| Preconditions | Signed in to a kitchen or manager account of this restaurant. |
+| Actors | Kitchen staff, Stall owner |
+| Preconditions | Signed in to a kitchen or owner account of this stall. |
 | Main flow | 1. Queue shows New, Accepted, Preparing and Ready columns, oldest first, with items, options, notes and time since placing. 2. A new order raises an alert and optional sound. 3. Staff accept (one tap), then start preparing, then mark ready. 4. Each change appears on the customer's tracking view. |
 | Alternatives | 3a. Two staff act on the same order: the second gets a conflict and the card refreshes. |
 | Postconditions | Ready orders get a delivery plan and leave the kitchen's hands. |
@@ -126,7 +126,7 @@ flowchart LR
 
 | Field | Value |
 | --- | --- |
-| Actors | Kitchen staff, Restaurant manager |
+| Actors | Kitchen staff, Stall owner |
 | Preconditions | Order is Placed. |
 | Main flow | 1. Staff choose Reject and a reason from the fixed list. 2. Order becomes Rejected and the customer sees the reason. |
 | Alternatives | 1a. No reason chosen: not possible. |
@@ -135,7 +135,7 @@ flowchart LR
 
 | Field | Value |
 | --- | --- |
-| Actors | Restaurant manager |
+| Actors | Stall owner |
 | Main flow | Add, edit and remove sections, items and option groups; change prices; toggle sold out. Open customer menus update without reload. |
 | Alternatives | Price outside RM 0.00 to RM 999.99: refused. Deleting a section that still has items: refused. |
 | Postconditions | Orders already placed keep their prices. |
@@ -144,17 +144,17 @@ flowchart LR
 
 | Field | Value |
 | --- | --- |
-| Actors | Restaurant manager |
+| Actors | Stall owner |
 | Main flow | Set weekly hours, pause or resume new orders, set average preparation time. |
-| Postconditions | List shows the restaurant closed when outside hours or paused; new estimates use the new prep time; existing orders are unaffected. |
+| Postconditions | List shows the stall closed when outside hours or paused; new estimates use the new prep time; existing orders are unaffected. |
 
-### UC-19 Administer restaurants (FR18)
+### UC-19 Administer stalls (FR18)
 
 | Field | Value |
 | --- | --- |
-| Actors | Platform administrator |
-| Main flow | Create a restaurant with name, cuisine, delivery fee, delivery time and its manager account; suspend or reinstate a restaurant. |
-| Postconditions | A suspended restaurant disappears from customer views at once and takes no new orders; its manager can still sign in and see past orders. |
+| Actors | Hawker centre administrator |
+| Main flow | Create a stall with name, cuisine, delivery fee, delivery time and its owner account; suspend or reinstate a stall. |
+| Postconditions | A suspended stall disappears from customer views at once and takes no new orders; its owner can still sign in and see past orders. |
 
 ### UC-20 Advance delivery (FR06)
 

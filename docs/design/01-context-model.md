@@ -4,7 +4,7 @@
 
 ## 1.1 System boundary
 
-The **Food Ordering System (FOS)** lets students and staff around Albukhary International University order from several nearby restaurants for delivery, lets each restaurant's kitchen run its queue live, lets a restaurant manager keep the menu and hours up to date, and lets a platform administrator add and suspend restaurants.
+The **Food Ordering System (FOS)** lets students and staff around Albukhary International University order from the stalls of one hawker centre for delivery to a single delivery zone, lets each stall's kitchen run its queue live, lets a stall owner keep the menu and hours up to date, and lets a hawker centre administrator add and suspend stalls.
 
 The whole system runs in the browser and is served as static files from GitHub Pages (NFR09). Everything inside the box is built in this repository. Everything outside it is an actor or an external system the design interfaces with but does not control.
 
@@ -12,8 +12,8 @@ The whole system runs in the browser and is served as static files from GitHub P
 flowchart LR
     customer(["Customer"])
     kitchen(["Kitchen staff"])
-    manager(["Restaurant manager"])
-    admin(["Platform administrator"])
+    owner(["Stall owner"])
+    admin(["Hawker centre administrator"])
 
     subgraph fos["Food Ordering System (in the browser)"]
         direction TB
@@ -32,8 +32,8 @@ flowchart LR
 
     customer -- "browse, search, customise,<br/>order, track, rate" --> views
     kitchen -- "accept or reject,<br/>prepare, mark ready" --> views
-    manager -- "menu, prices, availability,<br/>hours, prep time" --> views
-    admin -- "create, suspend,<br/>reinstate restaurants" --> views
+    owner -- "menu, availability, hours,<br/>prep time, staff accounts" --> views
+    admin -- "create, suspend, reinstate stalls;<br/>service fee, travel time" --> views
 
     pages -- "HTML, JS, WASM, seed data" --> fos
     engine -- "ready order, plan" --> delivery
@@ -45,10 +45,10 @@ flowchart LR
 
 | Actor or system | Kind | Goals | Interface | Requirements |
 | --- | --- | --- | --- | --- |
-| Customer | Person | Find a restaurant quickly, customise dishes, pay, know when food arrives | Phone browser | FR01-FR13, FR19 |
+| Customer | Person | Find a stall quickly, customise dishes, pay, know when food arrives | Phone browser | FR01-FR13, FR19 |
 | Kitchen staff | Person | See new orders at once, accept or reject, mark progress | Kitchen view on a tablet or laptop | FR14, FR15 |
-| Restaurant manager | Person | Keep menu, prices, availability, hours and prep time right | Manager view | FR16, FR17 |
-| Platform administrator | Person | Add restaurants and their managers; suspend or reinstate them | Admin view | FR18 |
+| Stall owner | Person | Keep menu, prices, availability, hours and prep time right; manage kitchen staff accounts | Owner view | FR16, FR17, FR20 |
+| Hawker centre administrator | Person | Add stalls and their owners; suspend or reinstate them; set the service fee and travel time | Admin view | FR05, FR18 |
 | DeliveryProvider | External system | Move a ready order through picked up, on the way and delivered | `DeliveryProvider` port; a simulated provider in release 1 | FR06 |
 | GitHub Pages | External system | Serve the built site at no cost | Static files over HTTPS | NFR09, NFR13 |
 | Browser platform | External system | Storage, cryptography, cross-tab messaging, offline cache | IndexedDB, Web Crypto, BroadcastChannel, Service Worker | NFR04, NFR06, NFR11, NFR13 |
@@ -56,9 +56,9 @@ flowchart LR
 ## 1.3 Out of scope
 
 - Real payment processing. Card payment is simulated and no card data leaves the form (FR09).
-- Real couriers and route planning. Delivery steps come from the simulated provider (FR06).
+- Real couriers, route planning and more than one delivery zone. Delivery steps come from the simulated provider, with one travel time for the zone (FR05, FR06).
 - A shared server or database. Data lives on the device, so a customer and a kitchen see each other's events when they use the same browser profile, for example two tabs side by side (NFR11). [06-architecture.md](06-architecture.md) section 6.6 shows how a server could be added later without changing the views.
-- Restaurant payouts, commission, promotions and loyalty schemes.
+- Stall payouts, commission, promotions and loyalty schemes.
 
 These limits are recorded so later change requests can be checked against them (Sommerville §4.6).
 
@@ -68,7 +68,7 @@ The context diagram shows structure. This activity diagram, in the style of Somm
 
 ```mermaid
 flowchart TD
-    A([Customer opens the app]) --> B[Pick a restaurant from the rated list or search]
+    A([Customer opens the app]) --> B[Pick a stall from the rated list or search]
     B --> C[Customise dishes and fill the cart]
     C --> D{Signed in with an address?}
     D -- no --> D1[Sign in or register, add an address] --> E
