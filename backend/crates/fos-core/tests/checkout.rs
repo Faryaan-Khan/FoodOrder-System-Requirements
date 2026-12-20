@@ -30,7 +30,7 @@ fn ut_core_04_total_is_subtotal_plus_delivery_plus_service_fee() {
     assert_eq!(p.service_fee_sen, Sen::rm(0, 50));
     assert_eq!(p.total_sen, Sen::rm(25, 30));
     assert!(p.can_checkout);
-    assert!(p.blockers.is_empty());
+    assert_eq!(p.blockers, Vec::new());
 }
 
 /// UT-CORE-04

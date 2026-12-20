@@ -165,7 +165,7 @@ fn ut_core_03_edit_quantity_note_remove_and_clear() {
     let cart = cart_set_quantity(&cart, "l1", 0, later).unwrap();
     assert_eq!(cart.lines.len(), 1);
     let cart = cart_remove(&cart, "l2", later).unwrap();
-    assert!(cart.lines.is_empty());
+    assert_eq!(cart.lines, Vec::new());
     assert_eq!(cart.stall_id, None);
     assert_eq!(cart_clear(later), Cart::empty(later));
 }

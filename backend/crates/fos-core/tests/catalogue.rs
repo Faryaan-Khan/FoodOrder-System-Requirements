@@ -105,7 +105,10 @@ fn ut_core_07_text_matches_names_cuisines_and_dishes_without_accents() {
         ["ah-seng"]
     );
     // Sold-out dishes don't count.
-    assert!(search_catalogue(all.clone(), &menus, &q("roti")).is_empty());
+    assert_eq!(
+        search_catalogue(all.clone(), &menus, &q("roti")),
+        Vec::new()
+    );
     // Blank text keeps everything, in the order given.
     assert_eq!(
         names(search_catalogue(all.clone(), &menus, &q("   "))),

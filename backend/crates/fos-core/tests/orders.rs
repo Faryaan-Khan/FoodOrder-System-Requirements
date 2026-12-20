@@ -218,7 +218,10 @@ fn ut_core_06_ready_writes_the_delivery_plan_and_steps_come_due_in_order() {
     assert_eq!(plan.delivered_at, noon().plus_minutes(15));
     assert_eq!(ready.estimated_delivery_at, plan.delivered_at);
 
-    assert!(due_delivery_steps(&ready, noon().plus_minutes(2)).is_empty());
+    assert_eq!(
+        due_delivery_steps(&ready, noon().plus_minutes(2)),
+        Vec::new()
+    );
     assert_eq!(
         due_delivery_steps(&ready, noon().plus_minutes(3)),
         [T::PickUp]
@@ -237,8 +240,14 @@ fn ut_core_06_ready_writes_the_delivery_plan_and_steps_come_due_in_order() {
         due_delivery_steps(&picked, noon().plus_minutes(60)),
         [T::Depart, T::Deliver]
     );
-    assert!(due_delivery_steps(&placed_order(), noon().plus_minutes(60)).is_empty());
-    assert!(due_delivery_steps(&delivered_order(), noon().plus_minutes(60)).is_empty());
+    assert_eq!(
+        due_delivery_steps(&placed_order(), noon().plus_minutes(60)),
+        Vec::new()
+    );
+    assert_eq!(
+        due_delivery_steps(&delivered_order(), noon().plus_minutes(60)),
+        Vec::new()
+    );
 }
 
 /// UT-CORE-06
@@ -442,8 +451,11 @@ fn allowed_actions_drive_the_buttons() {
         allowed_actions(&placed, &customer(), noon()),
         [OrderAction::Cancel]
     );
-    assert!(allowed_actions(&placed, &other_customer(), noon()).is_empty());
-    assert!(allowed_actions(&placed, &admin(), noon()).is_empty());
+    assert_eq!(
+        allowed_actions(&placed, &other_customer(), noon()),
+        Vec::new()
+    );
+    assert_eq!(allowed_actions(&placed, &admin(), noon()), Vec::new());
     let delivered = delivered_order();
     assert_eq!(
         allowed_actions(&delivered, &customer(), noon().plus_minutes(20)),
@@ -538,7 +550,7 @@ fn reorder_fills_the_cart_and_lists_what_was_skipped() {
     let new_ids = ["n1".to_owned(), "n2".to_owned()];
     let r = reorder(&order, &menu, &Cart::empty(noon()), &new_ids, noon());
     assert_eq!(r.added_lines, 2);
-    assert!(r.skipped.is_empty());
+    assert_eq!(r.skipped, Vec::new());
     assert_eq!(r.cart.lines[0].line_id, "n1");
     assert_eq!(r.cart.lines[0].option_ids, ["egg", "pedas"]);
 
