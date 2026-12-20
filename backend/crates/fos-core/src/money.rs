@@ -116,6 +116,7 @@ impl fmt::Display for Sen {
 mod tests {
     use super::*;
 
+    /// UT-CORE-09
     #[test]
     fn displays_as_ringgit() {
         assert_eq!(Sen::rm(8, 50).to_string(), "RM 8.50");
@@ -124,6 +125,7 @@ mod tests {
         assert_eq!(Sen::MAX.to_string(), "RM 1,000,000.00");
     }
 
+    /// UT-CORE-09
     #[test]
     fn rejects_above_max() {
         assert_eq!(Sen::new(100_000_001), Err(Overflow));
@@ -132,6 +134,7 @@ mod tests {
         assert!(serde_json::from_str::<Sen>("100000001").is_err());
     }
 
+    /// UT-CORE-09
     #[test]
     fn sums_and_multiplies() {
         let total = Sen::sum([Sen::rm(1, 0), Sen::rm(2, 50), Sen::new(5).unwrap()]).unwrap();
@@ -139,6 +142,7 @@ mod tests {
         assert_eq!(Sen::rm(8, 50).checked_mul(3).unwrap(), Sen::rm(25, 50));
     }
 
+    /// UT-CORE-09
     #[test]
     fn saturating_arithmetic_stops_at_max() {
         assert_eq!(Sen::MAX.saturating_add(Sen::rm(1, 0)), Sen::MAX);
@@ -147,6 +151,7 @@ mod tests {
         assert_eq!(format_myr(Sen::rm(12, 90)), "RM 12.90");
     }
 
+    /// UT-CORE-09
     #[test]
     fn serialises_as_plain_integer() {
         assert_eq!(serde_json::to_string(&Sen::rm(8, 50)).unwrap(), "850");

@@ -89,6 +89,7 @@ pub type EngineResult<T> = Result<T, EngineError>;
 mod tests {
     use super::*;
 
+    /// Engine contract section 7 (error shape and codes)
     #[test]
     fn serialises_to_the_contract_shape() {
         let err = EngineError::new(ErrorCode::ValidationFailed, "Check the form.")
@@ -98,6 +99,7 @@ mod tests {
         assert_eq!(json["field_errors"][0]["field"], "email");
     }
 
+    /// Engine contract section 7 (error shape and codes)
     #[test]
     fn check_fields_passes_when_empty() {
         assert!(EngineError::check_fields(vec![], "x").is_ok());
@@ -106,6 +108,7 @@ mod tests {
         assert_eq!(err.to_string(), "bad");
     }
 
+    /// Engine contract section 7 (error shape and codes)
     #[test]
     fn every_code_has_the_contract_spelling() {
         let codes = [

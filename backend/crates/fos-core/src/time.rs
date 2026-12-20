@@ -216,6 +216,7 @@ mod tests {
         s.parse().unwrap()
     }
 
+    /// UT-CORE-12
     #[test]
     fn parses_and_formats_round_trip() {
         let t = ts("2026-12-20T03:56:00Z");
@@ -226,12 +227,14 @@ mod tests {
         assert_eq!(ts("2026-12-20T03:56:07.123456Z").millis() % 1_000, 123);
     }
 
+    /// UT-CORE-12
     #[test]
     fn applies_offsets() {
         assert_eq!(ts("2026-12-20T11:56+08:00"), ts("2026-12-20T03:56:00Z"));
         assert_eq!(ts("2026-12-19T22:56:00-05:00"), ts("2026-12-20T03:56:00Z"));
     }
 
+    /// UT-CORE-12
     #[test]
     fn rejects_malformed_text() {
         for bad in [
@@ -250,6 +253,7 @@ mod tests {
         assert!("2024-02-29T00:00Z".parse::<Timestamp>().is_ok());
     }
 
+    /// UT-CORE-12
     #[test]
     fn handles_dates_before_the_epoch_and_leap_centuries() {
         let t = ts("1969-12-31T23:59:59.999Z");
@@ -262,6 +266,7 @@ mod tests {
         assert!("1900-02-29T00:00Z".parse::<Timestamp>().is_err());
     }
 
+    /// UT-CORE-12
     #[test]
     fn local_week_position_uses_malaysia_time() {
         // Sunday 11:56 in Kuala Lumpur.
@@ -274,12 +279,14 @@ mod tests {
         assert_eq!(Timestamp::from_millis(0).myt_week_position(), (3, 8 * 60));
     }
 
+    /// UT-CORE-12
     #[test]
     fn local_year_month() {
         assert_eq!(ts("2026-12-31T15:59:59Z").myt_year_month(), (2026, 12));
         assert_eq!(ts("2026-12-31T16:00:00Z").myt_year_month(), (2027, 1));
     }
 
+    /// UT-CORE-12
     #[test]
     fn local_midnight() {
         assert_eq!(
@@ -292,6 +299,7 @@ mod tests {
         );
     }
 
+    /// UT-CORE-12
     #[test]
     fn serde_uses_iso_strings() {
         let t = ts("2026-12-20T03:56:00Z");
@@ -302,6 +310,7 @@ mod tests {
         assert!(serde_json::from_str::<Timestamp>("\"nope\"").is_err());
     }
 
+    /// UT-CORE-12
     #[test]
     fn arithmetic() {
         let t = ts("2026-12-20T03:56:00Z");
