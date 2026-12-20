@@ -2,7 +2,7 @@
 
 > Sommerville §4.4: traceability links each requirement to the parts of the design that realise it, so the impact of a change can be found and every requirement can be shown to be addressed.
 
-The requirements catalogue (`docs/requirements/requirements.yml`, v1.5.0) lists, for each requirement, the design elements that realise it. This page shows where each of those elements is defined in the design, and adds the design-only elements that the catalogue does not name.
+The requirements catalogue (`docs/requirements/requirements.yml`, v1.6.0) lists, for each requirement, the design elements that realise it. This page shows where each of those elements is defined in the design, and adds the design-only elements that the catalogue does not name.
 
 ## 8.1 Requirement to design
 
@@ -21,7 +21,7 @@ The requirements catalogue (`docs/requirements/requirements.yml`, v1.5.0) lists,
 | FR11 | **AddressBook**, **AddressForm**; `validate_address`, `next_default_address` | 06 §6.4.2, api §3 |
 | FR12 | **OrderStateMachine**, **TrackingView**; transitions T4, T5; `allowed_actions` | 05 §5.2, 03 §3.4 |
 | FR13 | **OptionGroup**, **price_line**, **ItemCustomiserSheet**; `validate_option_selection` | 04 §4.1, api §6 |
-| FR14 | **KitchenQueueView**, **OrderStateMachine**, **OrderEventBus**; `RejectionReason`; `getKitchenQueue` | 05 §5.4, 03 §3.2, ADR-0008 |
+| FR14 | **KitchenQueueView**, **OrderStateMachine**, **OrderEventBus**; `RejectionReason`; `getKitchenQueue` with four groups (CR-04) | 05 §5.4, 03 §3.2, ADR-0008 |
 | FR15 | **KitchenQueueView**, **OrderStateMachine**, **OrderEventBus**; transitions T6, T7 | 05 §5.2, 03 §3.2 |
 | FR16 | **MenuEditorView**, **CatalogService**; `validate_menu_item`, `build_menu_item`; line snapshots | api §3, 07 §7.3 |
 | FR17 | **StallSettingsView**, **eta_minutes**; `open_state`, `validate_stall_settings` | api §5, 05 |
