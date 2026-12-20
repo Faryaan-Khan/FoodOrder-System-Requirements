@@ -17,6 +17,7 @@ classDiagram
         +String email
         +Id? stall_id
         +DateTime created_at
+        +bool must_change_password
     }
     class Credential {
         +Id account_id

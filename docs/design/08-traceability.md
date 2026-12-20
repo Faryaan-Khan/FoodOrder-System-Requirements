@@ -25,7 +25,7 @@ The requirements catalogue (`docs/requirements/requirements.yml`, v1.7.0) lists,
 | FR15 | **KitchenQueueView**, **OrderStateMachine**, **OrderEventBus**; transitions T6, T7 | 05 §5.2, 03 §3.2 |
 | FR16 | **MenuEditorView**, **CatalogService**; `validate_menu_item`, `build_menu_item`; line snapshots | api §3, 07 §7.3 |
 | FR17 | **StallSettingsView**, **eta_minutes**; `open_state`, `validate_stall_settings` | api §5, 05 |
-| FR18 | **AdminStallsView**, **CatalogService**; `createStall`, `setStallSuspended`, `assignStallOwner`; temporary password with `must_change_password` and `changePassword` | api §3, 06 §6.4.3 |
+| FR18 | **AdminStallsView**, **CatalogService**; `createStall`, `setStallSuspended`, `assignStallOwner`; temporary password: `Account.must_change_password`, `changePassword` | api §3, 06 §6.4.3 |
 | FR19 | **RatingPrompt**, **rank_stalls**; `rate`; `rating_total`, `rating_count` | api §3, 04 §4.1 |
 | FR20 | **StaffAccountsView**, **AuthService**, **Permission**; staff account operations; session re-check | api §2, 03 §3.6, ADR-0006 |
 | FR21 | **SetupView**, **SampleCentreSeed**; `getCentreStatus`, `setUpCentre`, `loadSampleCentre`, `getSampleLogins`; `validate_centre_setup`, `can_load_sample` | api §3 first run, 03 §3.7, 07 §7.4 |

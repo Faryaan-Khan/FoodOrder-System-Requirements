@@ -37,17 +37,18 @@ export interface Account {
   /** Set for kitchen and owner accounts; null for customer and admin (NFR12). */
   stall_id: Id | null;
   created_at: IsoDateTime;
+  /**
+   * True for accounts made by `createStall`, `createStaffAccount` and `assignStallOwner`,
+   * which start with a temporary password (FR18 fit 5, FR20). While true, every call except
+   * `changePassword`, `signOut` and `currentSession` fails with `forbidden` and the message
+   * "Please choose a new password first."
+   */
+  must_change_password: boolean;
 }
 
 export interface Session {
   account: Account;
   expires_at: IsoDateTime;
-  /**
-   * True after signing in with a temporary password (owners, FR18; kitchen staff, FR20).
-   * Until `changePassword` succeeds, every other call except `signOut` and
-   * `currentSession` fails with `password_change_required`.
-   */
-  must_change_password: boolean;
 }
 
 export interface RegisterInput {
@@ -445,7 +446,6 @@ export type Unsubscribe = () => void;
 
 export type EngineErrorCode =
   | 'unauthenticated'
-  | 'password_change_required'
   | 'forbidden'
   | 'not_found'
   | 'validation_failed'
@@ -502,8 +502,11 @@ export interface OrderEngine {
   signOut(): Promise<void>;
   currentSession(): Promise<Session | null>;
   deleteAccount(password: string): Promise<void>;
-  /** New password follows the FR01 rules and must differ from the current one; clears `must_change_password`. */
-  changePassword(currentPassword: string, newPassword: string): Promise<Session>;
+  /**
+   * Any signed-in role. `next` follows the FR01 rules (at least 8 characters) and must
+   * differ from `current`. Clears `must_change_password` and ends the account's other sessions.
+   */
+  changePassword(current: string, next: string): Promise<Session>;
 
   // Addresses (FR11), customer only
   listAddresses(): Promise<Address[]>;

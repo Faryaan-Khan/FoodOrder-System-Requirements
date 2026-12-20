@@ -29,6 +29,7 @@ erDiagram
         string name
         string email UK "lower-cased"
         Id stall_id FK "owner and kitchen only"
+        bool must_change_password "temporary password (FR18, FR20)"
         datetime created_at
     }
     CREDENTIAL {
@@ -36,7 +37,6 @@ erDiagram
         bytes salt "16 bytes"
         bytes hash "32 bytes"
         int iterations "310000"
-        bool must_change "temporary password (FR18)"
     }
     SESSION {
         string token PK "random 256-bit, base64url"
