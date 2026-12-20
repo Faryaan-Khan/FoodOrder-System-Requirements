@@ -1,8 +1,9 @@
-//! Settings the administrator changes (FR05).
+//! Settings the administrator and stall owners change (FR05, FR17).
 
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    catalogue::{OpeningPeriod, validate_opening_hours},
     error::{EngineError, EngineResult, FieldError},
     money::Sen,
     time::Timestamp,
@@ -60,4 +61,32 @@ pub fn validate_platform_settings(input: &PlatformSettingsInput) -> EngineResult
         ));
     }
     EngineError::check_fields(errors, "Check the platform settings.")
+}
+
+/// A change to a stall's own settings (FR17); absent fields stay as they are.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct StallSettingsInput {
+    #[serde(default)]
+    pub opening_hours: Option<Vec<OpeningPeriod>>,
+    #[serde(default)]
+    pub prep_minutes: Option<u32>,
+    #[serde(default)]
+    pub paused: Option<bool>,
+}
+
+/// Opening hours in `HH:MM` and preparation time 1 to 120 minutes (FR17).
+pub fn validate_stall_settings(input: &StallSettingsInput) -> EngineResult<()> {
+    let mut errors = Vec::new();
+    if let Some(hours) = &input.opening_hours
+        && let Err(e) = validate_opening_hours(hours)
+    {
+        errors.extend(e.field_errors);
+    }
+    if input.prep_minutes.is_some_and(|m| !(1..=120).contains(&m)) {
+        errors.push(FieldError::new(
+            "prep_minutes",
+            "must be between 1 and 120 minutes",
+        ));
+    }
+    EngineError::check_fields(errors, "Check the stall settings.")
 }

@@ -100,6 +100,9 @@ for (const action of due) {
 }
 assert.equal(order.status, 'delivered');
 
+const rated = engine.rate(order, stall, 5, customer, later);
+assert.equal(rated.ok, true, JSON.stringify(rated.error));
+assert.equal(rated.value.stall.rating_avg_x100, 500);
 assert.equal(engine.eta_minutes('ready', stall, settings), 15);
 
 console.log('fos-engine smoke test passed');

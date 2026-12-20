@@ -389,6 +389,20 @@ pub fn eta_minutes(status: JsValue, stall: JsValue, settings: JsValue) -> Result
     })())
 }
 
+/// `rate(order, stall, stars, actor, now): CoreResult<{ order, stall, event }>` (FR19).
+#[wasm_bindgen]
+pub fn rate(order: JsValue, stall: JsValue, stars: JsValue, actor: JsValue, now: &str) -> JsValue {
+    wrap((|| {
+        order::rate(
+            &arg(order, "order")?,
+            &arg(stall, "stall")?,
+            arg(stars, "stars")?,
+            &arg(actor, "actor")?,
+            time(now)?,
+        )
+    })())
+}
+
 /// `reorder(order, menu, cart, new_line_ids, now): ReorderResult` (FR10).
 #[wasm_bindgen]
 pub fn reorder(
@@ -411,6 +425,41 @@ pub fn reorder(
 }
 
 /* ----------------------------------------------------------- Management */
+
+/// `validate_menu_item(input): CoreResult<null>` (FR16).
+#[wasm_bindgen]
+pub fn validate_menu_item(input: JsValue) -> JsValue {
+    wrap((|| menu::validate_menu_item(&arg(input, "input")?))())
+}
+
+/// `ids_needed_for_item(input): number` (FR16).
+#[wasm_bindgen]
+pub fn ids_needed_for_item(input: JsValue) -> Result<JsValue, JsError> {
+    plain((|| Ok(menu::ids_needed_for_item(&arg(input, "input")?)))())
+}
+
+/// `build_menu_item(input, stall_id, id_pool, existing | null): CoreResult<MenuItem>` (FR16).
+#[wasm_bindgen]
+pub fn build_menu_item(
+    input: JsValue,
+    stall_id: &str,
+    id_pool: JsValue,
+    existing: JsValue,
+) -> JsValue {
+    wrap((|| {
+        let pool: Vec<String> = arg(id_pool, "id_pool")?;
+        let existing: Option<menu::MenuItem> = opt_arg(existing, "existing")?;
+        menu::build_menu_item(&arg(input, "input")?, stall_id, &pool, existing.as_ref())
+    })())
+}
+
+/// `validate_stall_settings(input): CoreResult<null>` (FR17).
+#[wasm_bindgen]
+pub fn validate_stall_settings(input: JsValue) -> JsValue {
+    wrap((|| {
+        settings::validate_stall_settings(&arg(input, "input")?)
+    })())
+}
 
 /// `validate_platform_settings(input): CoreResult<null>` (FR05).
 #[wasm_bindgen]

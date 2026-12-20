@@ -1,6 +1,6 @@
 //! Orders: placing, the state machine with role checks, the simulated
-//! delivery plan, estimates and reorder
-//! (FR05, FR06, FR09, FR10, FR12, FR14, FR15, NFR05, NFR12).
+//! delivery plan, estimates, rating and reorder
+//! (FR05, FR06, FR09, FR10, FR12, FR14, FR15, FR17, FR19, NFR05, NFR12).
 //!
 //! ```text
 //!          kitchen         kitchen          kitchen        delivery        delivery         delivery
@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     auth::{Account, Actor, ActorRole, Address, CoreAction, Resource, authorize},
     cart::{AddToCartInput, Cart, cart_add},
-    catalogue::{Stall, open_state},
+    catalogue::{Stall, open_state, rating_avg_x100},
     error::{EngineError, EngineResult, ErrorCode, FieldError},
     menu::{Menu, validate_option_selection},
     money::Sen,
@@ -698,10 +698,10 @@ pub enum OrderAction {
 }
 
 /// The actions `actor` may take on `order` now, for showing buttons (FR12
-/// shows Cancel only while it is allowed). The engine checks again before
-/// committing.
+/// shows Cancel only while it is allowed, FR19 shows Rate only inside the
+/// window). The engine checks again before committing.
 #[must_use]
-pub fn allowed_actions(order: &Order, actor: &Actor, _now: Timestamp) -> Vec<OrderAction> {
+pub fn allowed_actions(order: &Order, actor: &Actor, now: Timestamp) -> Vec<OrderAction> {
     let moves = [
         (OrderAction::Accept, TransitionAction::Accept),
         (OrderAction::Reject, TransitionAction::Reject),
@@ -712,14 +712,95 @@ pub fn allowed_actions(order: &Order, actor: &Actor, _now: Timestamp) -> Vec<Ord
         (OrderAction::MarkReady, TransitionAction::MarkReady),
         (OrderAction::Cancel, TransitionAction::Cancel),
     ];
-    moves
+    let mut out: Vec<OrderAction> = moves
         .into_iter()
         .filter(|(_, action)| {
             let (from, _, permission) = action.rule();
             from.contains(&order.status) && authorize(actor, permission, &order.resource()).is_ok()
         })
         .map(|(view, _)| view)
-        .collect()
+        .collect();
+    if check_rating(order, actor, now).is_ok() {
+        out.push(OrderAction::Rate);
+    }
+    out
+}
+
+/* ---------------------------------------------------------------- Rating */
+
+/// Rating stays open for exactly this long after delivery, inclusive (FR19).
+pub const RATING_WINDOW_MS: i64 = 604_800_000;
+
+fn check_rating(order: &Order, actor: &Actor, now: Timestamp) -> EngineResult<Timestamp> {
+    authorize(actor, CoreAction::Rate, &order.resource())?;
+    let (OrderStatus::Delivered, Some(delivered_at)) = (order.status, order.delivered_at()) else {
+        return Err(EngineError::new(
+            ErrorCode::InvalidTransition,
+            "Only delivered orders can be rated.",
+        ));
+    };
+    if order.rating.is_some() {
+        return Err(EngineError::new(
+            ErrorCode::AlreadyRated,
+            "You've already rated this order.",
+        ));
+    }
+    if now.millis() - delivered_at.millis() > RATING_WINDOW_MS {
+        return Err(EngineError::new(
+            ErrorCode::RatingWindowClosed,
+            "Orders can be rated for 7 days after delivery.",
+        ));
+    }
+    Ok(delivered_at)
+}
+
+/// The rated order, the stall with its new average, and the event.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Rated {
+    pub order: Order,
+    pub stall: Stall,
+    pub event: EngineEvent,
+}
+
+/// Records 1 to 5 stars on a delivered order, once, within 7 days, and
+/// updates the stall's exact average (FR19).
+pub fn rate(
+    order: &Order,
+    stall: &Stall,
+    stars: u32,
+    actor: &Actor,
+    now: Timestamp,
+) -> EngineResult<Rated> {
+    check_rating(order, actor, now)?;
+    if stall.summary.id != order.stall_id {
+        return Err(EngineError::new(
+            ErrorCode::ValidationFailed,
+            "That order belongs to another stall.",
+        ));
+    }
+    let Some(stars_u8) = u8::try_from(stars).ok().filter(|s| (1..=5).contains(s)) else {
+        return Err(
+            EngineError::new(ErrorCode::ValidationFailed, "Choose 1 to 5 stars.")
+                .with_fields(vec![FieldError::new("stars", "must be between 1 and 5")]),
+        );
+    };
+    let mut next = order.clone();
+    next.rating = Some(stars_u8);
+    next.version = order.version.saturating_add(1);
+
+    let mut stall = stall.clone();
+    stall.summary.rating_total = stall.summary.rating_total.saturating_add(stars);
+    stall.summary.rating_count = stall.summary.rating_count.saturating_add(1);
+    stall.summary.rating_avg_x100 =
+        rating_avg_x100(stall.summary.rating_total, stall.summary.rating_count);
+
+    Ok(Rated {
+        event: EngineEvent::OrderRated {
+            order: Box::new(next.clone()),
+        },
+        order: next,
+        stall,
+    })
 }
 
 /* --------------------------------------------------------------- Reorder */

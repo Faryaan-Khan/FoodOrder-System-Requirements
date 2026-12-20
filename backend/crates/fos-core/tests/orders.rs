@@ -1,6 +1,7 @@
 //! Order moves (UT-CORE-05, FR06, FR12, FR15), delivery simulation
 //! (UT-CORE-06, FR06), kitchen rejection (UT-CORE-11, FR14), permissions
-//! (UT-AUTH-03, NFR12), reorder (FR10) and anonymising (NFR05).
+//! (UT-AUTH-03, NFR12), rating (UT-CORE-13, FR19), reorder (FR10) and
+//! anonymising (NFR05).
 
 mod common;
 use common::*;
@@ -12,7 +13,7 @@ use fos_core::{
     order::{
         EngineEvent, Order, OrderAction, OrderStatus, RejectionReason, SkipReason,
         TransitionAction as T, TransitionOptions, allowed_actions, anonymise_order,
-        due_delivery_steps, eta_minutes, reorder, transition,
+        due_delivery_steps, eta_minutes, rate, reorder, transition,
     },
 };
 
@@ -443,7 +444,90 @@ fn allowed_actions_drive_the_buttons() {
     );
     assert!(allowed_actions(&placed, &other_customer(), noon()).is_empty());
     assert!(allowed_actions(&placed, &admin(), noon()).is_empty());
-    assert!(allowed_actions(&delivered_order(), &customer(), noon()).is_empty());
+    let delivered = delivered_order();
+    assert_eq!(
+        allowed_actions(&delivered, &customer(), noon().plus_minutes(20)),
+        [OrderAction::Rate]
+    );
+}
+
+/// UT-CORE-13
+#[test]
+fn ut_core_13_rating_once_within_seven_days_updates_the_average() {
+    let delivered = delivered_order();
+    let delivered_at = delivered.delivered_at().unwrap();
+    let mut stall = mak_cik();
+    stall.summary.rating_total = 8;
+    stall.summary.rating_count = 2;
+
+    // Exactly 604 800 s after delivery is still allowed.
+    let last_moment = Timestamp::from_millis(delivered_at.millis() + 604_800_000);
+    let rated = rate(&delivered, &stall, 5, &customer(), last_moment).unwrap();
+    assert_eq!(rated.order.rating, Some(5));
+    assert_eq!(rated.order.version, delivered.version + 1);
+    assert_eq!(rated.stall.summary.rating_count, 3);
+    assert_eq!(rated.stall.summary.rating_total, 13);
+    assert_eq!(rated.stall.summary.rating_avg_x100, Some(433));
+    assert_eq!(
+        serde_json::to_value(&rated.event).unwrap()["type"],
+        "order.rated"
+    );
+
+    // One second later is too late.
+    let too_late = Timestamp::from_millis(last_moment.millis() + 1_000);
+    assert_eq!(
+        rate(&delivered, &stall, 5, &customer(), too_late)
+            .unwrap_err()
+            .code,
+        ErrorCode::RatingWindowClosed
+    );
+    // Only once.
+    assert_eq!(
+        rate(&rated.order, &stall, 4, &customer(), last_moment)
+            .unwrap_err()
+            .code,
+        ErrorCode::AlreadyRated
+    );
+    // Only 1 to 5 stars.
+    for stars in [0, 6] {
+        assert_eq!(
+            rate(&delivered, &stall, stars, &customer(), last_moment)
+                .unwrap_err()
+                .code,
+            ErrorCode::ValidationFailed
+        );
+    }
+    // Only delivered orders, only by their customer.
+    assert_eq!(
+        rate(&placed_order(), &stall, 5, &customer(), noon())
+            .unwrap_err()
+            .code,
+        ErrorCode::InvalidTransition
+    );
+    assert_eq!(
+        rate(&delivered, &stall, 5, &other_customer(), last_moment)
+            .unwrap_err()
+            .code,
+        ErrorCode::NotFound
+    );
+    assert_eq!(
+        rate(&delivered, &stall, 5, &kitchen(), last_moment)
+            .unwrap_err()
+            .code,
+        ErrorCode::Forbidden
+    );
+    assert_eq!(
+        rate(
+            &delivered,
+            &ah_seng_menu().stall,
+            5,
+            &customer(),
+            last_moment
+        )
+        .unwrap_err()
+        .code,
+        ErrorCode::ValidationFailed
+    );
 }
 
 /// FR10 (no test case ID yet)
