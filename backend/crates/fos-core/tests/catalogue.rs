@@ -4,11 +4,12 @@
 mod common;
 use common::*;
 use fos_core::{
+    Sen,
     catalogue::{
         CatalogueQuery, OpenState, OpeningPeriod, Weekday, fold, open_state, rank_stalls,
         rating_avg_x100, search_catalogue, stall_summary, visible_to_customers,
     },
-    menu::DietaryTag,
+    menu::{DietaryTag, Menu, MenuSection},
 };
 
 fn summary_with(
@@ -43,6 +44,18 @@ fn ut_core_01_highest_rating_first_then_count_then_name() {
     ]);
     let ids: Vec<_> = ranked.iter().map(|s| s.id.as_str()).collect();
     assert_eq!(ids, ["b", "a", "d", "c", "e", "f"]);
+}
+
+/// UT-CORE-01
+#[test]
+fn ut_core_01_exact_averages_rank_apart_even_when_they_round_the_same() {
+    // 4.244 and 4.236 both show as 4.24, but 4.244 is higher.
+    let lower = summary_with("lower", "Alpha", 4236, 1000, true);
+    let higher = summary_with("higher", "Zulu", 4244, 1000, true);
+    assert_eq!(lower.rating_avg_x100, higher.rating_avg_x100);
+    let ranked = rank_stalls(vec![lower, higher]);
+    let ids: Vec<_> = ranked.iter().map(|s| s.id.as_str()).collect();
+    assert_eq!(ids, ["higher", "lower"]);
 }
 
 /// UT-CORE-01
@@ -100,8 +113,13 @@ fn ut_core_07_text_matches_names_cuisines_and_dishes_without_accents() {
         ["cafe"]
     );
     assert_eq!(
-        names(search_catalogue(all.clone(), &menus, &q("chinese kway"))),
+        names(search_catalogue(all.clone(), &menus, &q("kway teow"))),
         ["ah-seng"]
+    );
+    // All the words have to be in one field: cuisine and name don't add up.
+    assert_eq!(
+        search_catalogue(all.clone(), &menus, &q("chinese kway")),
+        Vec::new()
     );
     // Sold-out dishes don't count.
     assert_eq!(
@@ -113,6 +131,35 @@ fn ut_core_07_text_matches_names_cuisines_and_dishes_without_accents() {
         names(search_catalogue(all.clone(), &menus, &q("   "))),
         ["mak-cik", "ah-seng", "cafe"]
     );
+}
+
+/// UT-CORE-07
+#[test]
+fn ut_core_07_words_spread_over_two_dishes_do_not_match() {
+    let warung = stall("warung", "Warung Pak Ali", "Malay");
+    let warung_menu = Menu {
+        stall: warung.clone(),
+        sections: vec![MenuSection {
+            id: "mains".into(),
+            stall_id: "warung".into(),
+            name: "Mains".into(),
+            sort_order: 0,
+            items: vec![
+                item("goreng", "warung", "Nasi goreng", Sen::rm(7, 0)),
+                item("kuih", "warung", "Kuih lemak", Sen::rm(1, 50)),
+            ],
+        }],
+        updated_at: ts("2026-12-01T00:00:00Z"),
+    };
+    let mak = stall("mak-cik", "Mak Cik Nasi Lemak", "Malay").summary;
+    let menus = [mak_cik_menu(), warung_menu];
+    let query = CatalogueQuery {
+        text: Some("nasi lemak".into()),
+        ..CatalogueQuery::default()
+    };
+    let found = search_catalogue(vec![warung.summary, mak], &menus, &query);
+    let ids: Vec<_> = found.iter().map(|s| s.id.as_str()).collect();
+    assert_eq!(ids, ["mak-cik"]);
 }
 
 /// UT-CORE-07
