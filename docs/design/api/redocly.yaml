@@ -1,6 +1,0 @@
-# Lint rules for the API contract: `npx @redocly/cli lint --config docs/design/api/redocly.yaml docs/design/api/openapi.yaml`
-extends:
-  - recommended
-rules:
-  # Conditional `required` inside if/then refers to properties declared on the parent schema.
-  no-required-schema-properties-undefined: off
