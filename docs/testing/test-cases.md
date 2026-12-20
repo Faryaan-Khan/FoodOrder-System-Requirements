@@ -2,7 +2,7 @@
 
 # Test Case Specification
 
-Generated from `test-cases.yml` against requirements catalogue version 1.5.0. Part of the [Master Test Plan](test-plan.md); the reverse view is the [traceability matrix](traceability.md).
+Generated from `test-cases.yml` against requirements catalogue version 1.6.0. Part of the [Master Test Plan](test-plan.md); the reverse view is the [traceability matrix](traceability.md).
 
 | Prefix | Level |
 |---|---|
@@ -54,9 +54,9 @@ Generated from `test-cases.yml` against requirements catalogue version 1.5.0. Pa
 | [CT-TRACK-01](#ct-track-01) | Tracking view shows history, estimate and rejection reason | component | FR06 (1, 4), FR14 (4) | v0.6.0 |
 | [CT-TRACK-02](#ct-track-02) | Order history and reorder | component | FR10 (1, 2) | v0.6.0 |
 | [CT-TRACK-03](#ct-track-03) | Cancel is offered only while allowed | component | FR12 (1, 2) | v0.6.0 |
-| [UT-CORE-11](#ut-core-11) | Kitchen queue grouping, ordering and rejection rules | unit | FR14 (2, 3) | v0.6.0 |
+| [UT-CORE-11](#ut-core-11) | Kitchen queue grouping, ordering and rejection rules | unit | FR14 (2, 3, 5) | v0.6.0 |
 | [CT-KITCHEN-01](#ct-kitchen-01) | Kitchen queue view alerts and accept or reject | component | FR14 (3) | v0.6.0 |
-| [CT-KITCHEN-02](#ct-kitchen-02) | One action per kitchen status change | component | FR15 (1) | v0.6.0 |
+| [CT-KITCHEN-02](#ct-kitchen-02) | One action per kitchen status change | component | FR15 (1), FR14 (5) | v0.6.0 |
 | [ST-04](#st-04) | A customer follows an order from Placed to Delivered | system | FR06 (1, 3) | v0.6.0 |
 | [ST-05](#st-05) | A customer reorders a past order | system | FR10 (2) | v0.6.0 |
 | [ST-09](#st-09) | Customer and kitchen tabs stay in step | system | FR14 (1, 2), FR15 (3), NFR11 (1) | v0.6.0 |
@@ -607,9 +607,9 @@ Generated from `test-cases.yml` against requirements catalogue version 1.5.0. Pa
 |---|---|
 | Level | unit |
 | Technique | partition |
-| Verifies | FR14 fit 2, 3 |
-| Steps and data | Orders from two stalls in mixed statuses and times; reject with no reason, with a listed reason and with free text. |
-| Expected result | Only the staff member's stall appears, grouped New, Preparing, Ready, oldest first; rejection needs a reason from the fixed list. |
+| Verifies | FR14 fit 2, 3, 5 |
+| Steps and data | Orders from two stalls in mixed statuses and times; accept one order and read the queue before and after starting it; reject with no reason, with a listed reason and with free text. |
+| Expected result | Only the staff member's stall appears, grouped New, Accepted, Preparing, Ready, oldest first; an accepted order stays in Accepted until it is started, then moves to Preparing; rejection needs a reason from the fixed list. |
 | Automated in | `core/src/kitchen.rs (tests module)` |
 | First release | v0.6.0 |
 
@@ -635,9 +635,9 @@ Generated from `test-cases.yml` against requirements catalogue version 1.5.0. Pa
 |---|---|
 | Level | component |
 | Technique | scenario |
-| Verifies | FR15 fit 1 |
-| Steps and data | Move an Accepted order to Preparing and to Ready with the pointer, then with the keyboard. |
-| Expected result | Each change takes exactly one tap or one key press and records its time. |
+| Verifies | FR15 fit 1; FR14 fit 5 |
+| Steps and data | Accept a New order, then move it to Preparing and to Ready with the pointer, then repeat with the keyboard. |
+| Expected result | Accepting and starting are separate actions; the order shows in the Accepted group between them; each change takes exactly one tap or one key press and records its time. |
 | Automated in | `frontend/src/features/kitchen/Queue.test.tsx` |
 | First release | v0.6.0 |
 

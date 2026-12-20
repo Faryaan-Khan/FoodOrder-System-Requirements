@@ -434,9 +434,9 @@ cases:
     title: Kitchen queue grouping, ordering and rejection rules
     level: unit
     technique: partition
-    verifies: {FR14: [2, 3]}
-    steps: Orders from two stalls in mixed statuses and times; reject with no reason, with a listed reason and with free text.
-    expected: Only the staff member's stall appears, grouped New, Preparing, Ready, oldest first; rejection needs a reason from the fixed list.
+    verifies: {FR14: [2, 3, 5]}
+    steps: Orders from two stalls in mixed statuses and times; accept one order and read the queue before and after starting it; reject with no reason, with a listed reason and with free text.
+    expected: Only the staff member's stall appears, grouped New, Accepted, Preparing, Ready, oldest first; an accepted order stays in Accepted until it is started, then moves to Preparing; rejection needs a reason from the fixed list.
     where: core/src/kitchen.rs (tests module)
     release: v0.6.0
 
@@ -454,9 +454,9 @@ cases:
     title: One action per kitchen status change
     level: component
     technique: scenario
-    verifies: {FR15: [1]}
-    steps: Move an Accepted order to Preparing and to Ready with the pointer, then with the keyboard.
-    expected: Each change takes exactly one tap or one key press and records its time.
+    verifies: {FR15: [1], FR14: [5]}
+    steps: Accept a New order, then move it to Preparing and to Ready with the pointer, then repeat with the keyboard.
+    expected: Accepting and starting are separate actions; the order shows in the Accepted group between them; each change takes exactly one tap or one key press and records its time.
     where: frontend/src/features/kitchen/Queue.test.tsx
     release: v0.6.0
 
