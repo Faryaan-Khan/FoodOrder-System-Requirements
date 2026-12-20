@@ -1,0 +1,17 @@
+[package]
+name = "fos-core"
+description = "Domain rules for the food ordering system: money, pricing, carts, order status, search and delivery. No I/O, so it builds for native and WebAssembly."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+serde_json.workspace = true
+unicode-normalization = "0.1.26"
+
+[lints]
+workspace = true
