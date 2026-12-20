@@ -1,13 +1,288 @@
-//! Order estimates (FR05, FR06) and anonymising (NFR05).
+//! Order moves (UT-CORE-05, FR06, FR12, FR15), delivery simulation
+//! (UT-CORE-06, FR06), kitchen rejection (UT-CORE-11, FR14), permissions
+//! (UT-AUTH-03, NFR12), reorder (FR10) and anonymising (NFR05).
 
 mod common;
 use common::*;
-use fos_core::order::{OrderStatus, anonymise_order, eta_minutes};
+use fos_core::{
+    ErrorCode, Timestamp,
+    auth::{Actor, ActorRole},
+    cart::Cart,
+    catalogue::Stall,
+    order::{
+        EngineEvent, Order, OrderAction, OrderStatus, RejectionReason, SkipReason,
+        TransitionAction as T, TransitionOptions, allowed_actions, anonymise_order,
+        due_delivery_steps, eta_minutes, reorder, transition,
+    },
+};
+
+fn mak_cik() -> Stall {
+    mak_cik_menu().stall
+}
+
+fn kitchen() -> Actor {
+    staff(ActorRole::Kitchen, "mak-cik")
+}
+
+fn step(order: &Order, action: T, actor: &Actor, at: Timestamp) -> Order {
+    transition(
+        order,
+        action,
+        actor,
+        &mak_cik(),
+        &settings(),
+        at,
+        &TransitionOptions::default(),
+    )
+    .unwrap()
+    .order
+}
+
+fn with_version(order: &Order) -> TransitionOptions {
+    TransitionOptions {
+        expected_version: Some(order.version),
+        ..TransitionOptions::default()
+    }
+}
+
+fn delivered_order() -> Order {
+    let k = kitchen();
+    let o = step(&placed_order(), T::Accept, &k, noon());
+    let o = step(&o, T::StartPreparing, &k, noon());
+    let o = step(&o, T::MarkReady, &k, noon());
+    let o = step(&o, T::PickUp, &provider(), noon().plus_minutes(3));
+    let o = step(&o, T::Depart, &provider(), noon().plus_minutes(5));
+    step(&o, T::Deliver, &provider(), noon().plus_minutes(15))
+}
+
+/// UT-CORE-05
+#[test]
+fn ut_core_05_happy_path_moves_forward_with_history_and_versions() {
+    let o = delivered_order();
+    assert_eq!(o.status, OrderStatus::Delivered);
+    assert_eq!(o.version, 7);
+    let path: Vec<_> = o.history.iter().map(|e| e.to).collect();
+    assert_eq!(
+        path,
+        [
+            OrderStatus::Placed,
+            OrderStatus::Accepted,
+            OrderStatus::Preparing,
+            OrderStatus::Ready,
+            OrderStatus::PickedUp,
+            OrderStatus::OnTheWay,
+            OrderStatus::Delivered
+        ]
+    );
+    assert_eq!(o.history[4].actor, ActorRole::DeliveryProvider);
+    assert_eq!(o.estimated_delivery_at, noon().plus_minutes(15));
+    assert_eq!(o.delivered_at(), Some(noon().plus_minutes(15)));
+}
+
+/// UT-CORE-05
+#[test]
+fn ut_core_05_skipping_or_going_back_is_rejected() {
+    let placed = placed_order();
+    let k = kitchen();
+    let err = transition(
+        &placed,
+        T::MarkReady,
+        &k,
+        &mak_cik(),
+        &settings(),
+        noon(),
+        &with_version(&placed),
+    )
+    .unwrap_err();
+    assert_eq!(err.code, ErrorCode::InvalidTransition);
+    assert_eq!(err.current.unwrap().version, 1);
+    let delivered = delivered_order();
+    for action in [T::Accept, T::Cancel, T::Deliver] {
+        let actor = match action {
+            T::Cancel => customer(),
+            T::Deliver => provider(),
+            _ => k.clone(),
+        };
+        let err = transition(
+            &delivered,
+            action,
+            &actor,
+            &mak_cik(),
+            &settings(),
+            noon(),
+            &TransitionOptions::default(),
+        )
+        .unwrap_err();
+        assert_eq!(err.code, ErrorCode::InvalidTransition, "{action:?}");
+    }
+}
+
+/// UT-CORE-05
+#[test]
+fn ut_core_05_customer_cancels_only_before_preparing() {
+    let placed = placed_order();
+    let cancelled = step(&placed, T::Cancel, &customer(), noon());
+    assert_eq!(cancelled.status, OrderStatus::Cancelled);
+    assert_eq!(
+        cancelled.estimated_delivery_at,
+        placed.estimated_delivery_at
+    );
+
+    let accepted = step(&placed, T::Accept, &kitchen(), noon());
+    assert_eq!(
+        step(&accepted, T::Cancel, &customer(), noon()).status,
+        OrderStatus::Cancelled
+    );
+
+    let preparing = step(&accepted, T::StartPreparing, &kitchen(), noon());
+    let err = transition(
+        &preparing,
+        T::Cancel,
+        &customer(),
+        &mak_cik(),
+        &settings(),
+        noon(),
+        &TransitionOptions::default(),
+    )
+    .unwrap_err();
+    assert_eq!(err.code, ErrorCode::InvalidTransition);
+    assert!(err.message.contains("can no longer be cancelled"));
+}
+
+/// UT-CORE-05
+#[test]
+fn ut_core_05_stale_version_conflicts_and_returns_the_current_order() {
+    let placed = placed_order();
+    let accepted = step(&placed, T::Accept, &kitchen(), noon());
+    let err = transition(
+        &accepted,
+        T::StartPreparing,
+        &kitchen(),
+        &mak_cik(),
+        &settings(),
+        noon(),
+        &with_version(&placed),
+    )
+    .unwrap_err();
+    assert_eq!(err.code, ErrorCode::VersionConflict);
+    assert_eq!(err.current.unwrap().status, OrderStatus::Accepted);
+}
+
+/// UT-CORE-05
+#[test]
+fn ut_core_05_events_and_estimates_follow_each_move() {
+    let placed = placed_order();
+    let moved = transition(
+        &placed,
+        T::Accept,
+        &kitchen(),
+        &mak_cik(),
+        &settings(),
+        noon().plus_minutes(2),
+        &with_version(&placed),
+    )
+    .unwrap();
+    assert!(matches!(
+        moved.event,
+        EngineEvent::OrderStatusChanged {
+            from: OrderStatus::Placed,
+            to: OrderStatus::Accepted,
+            ..
+        }
+    ));
+    assert_eq!(moved.order.estimated_delivery_at, noon().plus_minutes(27));
+    let json = serde_json::to_value(&moved.event).unwrap();
+    assert_eq!(json["type"], "order.status_changed");
+    assert_eq!(json["from"], "placed");
+}
+
+/// UT-CORE-06
+#[test]
+fn ut_core_06_ready_writes_the_delivery_plan_and_steps_come_due_in_order() {
+    let k = kitchen();
+    let o = step(
+        &step(&placed_order(), T::Accept, &k, noon()),
+        T::StartPreparing,
+        &k,
+        noon(),
+    );
+    let ready = step(&o, T::MarkReady, &k, noon());
+    let plan = ready.delivery_plan.unwrap();
+    // 15 minutes travel: pick up at 20%, depart at 30%, deliver at 100%.
+    assert_eq!(plan.picked_up_at, noon().plus_minutes(3));
+    assert_eq!(
+        plan.on_the_way_at,
+        Timestamp::from_millis(noon().millis() + 270_000)
+    );
+    assert_eq!(plan.delivered_at, noon().plus_minutes(15));
+    assert_eq!(ready.estimated_delivery_at, plan.delivered_at);
+
+    assert!(due_delivery_steps(&ready, noon().plus_minutes(2)).is_empty());
+    assert_eq!(
+        due_delivery_steps(&ready, noon().plus_minutes(3)),
+        [T::PickUp]
+    );
+    assert_eq!(
+        due_delivery_steps(&ready, noon().plus_minutes(5)),
+        [T::PickUp, T::Depart]
+    );
+    // Caught up in order after every tab was closed.
+    assert_eq!(
+        due_delivery_steps(&ready, noon().plus_minutes(60)),
+        [T::PickUp, T::Depart, T::Deliver]
+    );
+    let picked = step(&ready, T::PickUp, &provider(), noon().plus_minutes(3));
+    assert_eq!(
+        due_delivery_steps(&picked, noon().plus_minutes(60)),
+        [T::Depart, T::Deliver]
+    );
+    assert!(due_delivery_steps(&placed_order(), noon().plus_minutes(60)).is_empty());
+    assert!(due_delivery_steps(&delivered_order(), noon().plus_minutes(60)).is_empty());
+}
+
+/// UT-CORE-06
+#[test]
+fn ut_core_06_demo_speed_shortens_plan_and_estimate_together() {
+    let k = kitchen();
+    let o = step(
+        &step(&placed_order(), T::Accept, &k, noon()),
+        T::StartPreparing,
+        &k,
+        noon(),
+    );
+    let fast = TransitionOptions {
+        speed: Some(10.0),
+        ..TransitionOptions::default()
+    };
+    let ready = transition(&o, T::MarkReady, &k, &mak_cik(), &settings(), noon(), &fast)
+        .unwrap()
+        .order;
+    let plan = ready.delivery_plan.unwrap();
+    assert_eq!(
+        plan.delivered_at,
+        Timestamp::from_millis(noon().millis() + 90_000)
+    );
+    assert_eq!(ready.estimated_delivery_at, plan.delivered_at);
+    // Nonsense speeds fall back to real time.
+    for speed in [0.0, -2.0, f64::NAN, f64::INFINITY] {
+        let opts = TransitionOptions {
+            speed: Some(speed),
+            ..TransitionOptions::default()
+        };
+        let r = transition(&o, T::MarkReady, &k, &mak_cik(), &settings(), noon(), &opts)
+            .unwrap()
+            .order;
+        assert_eq!(
+            r.delivery_plan.unwrap().delivered_at,
+            noon().plus_minutes(15)
+        );
+    }
+}
 
 /// UT-CORE-06
 #[test]
 fn ut_core_06_eta_minutes_by_status() {
-    let s = mak_cik_menu().stall;
+    let s = mak_cik();
     let set = settings();
     assert_eq!(eta_minutes(OrderStatus::Placed, &s, &set), 25);
     assert_eq!(eta_minutes(OrderStatus::Preparing, &s, &set), 25);
@@ -22,6 +297,230 @@ fn ut_core_06_eta_minutes_by_status() {
         assert_eq!(eta_minutes(done, &s, &set), 0);
         assert!(done.is_final());
     }
+}
+
+/// UT-CORE-11
+#[test]
+fn ut_core_11_reject_needs_a_reason_from_the_fixed_list() {
+    let placed = placed_order();
+    let err = transition(
+        &placed,
+        T::Reject,
+        &kitchen(),
+        &mak_cik(),
+        &settings(),
+        noon(),
+        &TransitionOptions::default(),
+    )
+    .unwrap_err();
+    assert_eq!(err.code, ErrorCode::ValidationFailed);
+    let with_reason = TransitionOptions {
+        reason: Some(RejectionReason::TooBusy),
+        ..TransitionOptions::default()
+    };
+    let rejected = transition(
+        &placed,
+        T::Reject,
+        &kitchen(),
+        &mak_cik(),
+        &settings(),
+        noon(),
+        &with_reason,
+    )
+    .unwrap()
+    .order;
+    assert_eq!(rejected.status, OrderStatus::Rejected);
+    assert_eq!(
+        rejected.history.last().unwrap().reason.as_deref(),
+        Some("too_busy")
+    );
+    // A reason on any other move is refused.
+    let err = transition(
+        &placed,
+        T::Accept,
+        &kitchen(),
+        &mak_cik(),
+        &settings(),
+        noon(),
+        &with_reason,
+    )
+    .unwrap_err();
+    assert_eq!(err.code, ErrorCode::ValidationFailed);
+    let reasons: Vec<_> = [
+        RejectionReason::SoldOut,
+        RejectionReason::TooBusy,
+        RejectionReason::ClosingSoon,
+        RejectionReason::CannotDeliverToAddress,
+    ]
+    .iter()
+    .map(|r| serde_json::to_value(r).unwrap())
+    .collect();
+    assert_eq!(
+        reasons,
+        [
+            "sold_out",
+            "too_busy",
+            "closing_soon",
+            "cannot_deliver_to_address"
+        ]
+    );
+}
+
+/// UT-AUTH-03
+#[test]
+fn ut_auth_03_roles_and_stalls_are_enforced_by_the_engine() {
+    let placed = placed_order();
+    let try_move = |action: T, actor: &Actor| {
+        transition(
+            &placed,
+            action,
+            actor,
+            &mak_cik(),
+            &settings(),
+            noon(),
+            &TransitionOptions::default(),
+        )
+        .map(|_| ())
+        .map_err(|e| e.code)
+    };
+    // The owner can work the kitchen too.
+    assert!(try_move(T::Accept, &staff(ActorRole::Owner, "mak-cik")).is_ok());
+    // Another stall's kitchen can't even see the order.
+    assert_eq!(
+        try_move(T::Accept, &staff(ActorRole::Kitchen, "ah-seng")),
+        Err(ErrorCode::NotFound)
+    );
+    // Customers can't accept, kitchens can't cancel, admins can't move orders.
+    assert_eq!(try_move(T::Accept, &customer()), Err(ErrorCode::Forbidden));
+    assert_eq!(try_move(T::Cancel, &kitchen()), Err(ErrorCode::Forbidden));
+    assert_eq!(try_move(T::Accept, &admin()), Err(ErrorCode::Forbidden));
+    // Another customer's order is invisible.
+    assert_eq!(
+        try_move(T::Cancel, &other_customer()),
+        Err(ErrorCode::NotFound)
+    );
+    // Only the delivery provider or the system moves delivery steps.
+    assert_eq!(try_move(T::PickUp, &kitchen()), Err(ErrorCode::Forbidden));
+    // Suspended stalls take no kitchen moves.
+    let mut suspended = mak_cik();
+    suspended.suspended = true;
+    let err = transition(
+        &placed,
+        T::Accept,
+        &kitchen(),
+        &suspended,
+        &settings(),
+        noon(),
+        &TransitionOptions::default(),
+    )
+    .unwrap_err();
+    assert_eq!(err.code, ErrorCode::Forbidden);
+    // The stall passed in must be the order's stall.
+    let err = transition(
+        &placed,
+        T::Accept,
+        &kitchen(),
+        &ah_seng_menu().stall,
+        &settings(),
+        noon(),
+        &TransitionOptions::default(),
+    )
+    .unwrap_err();
+    assert_eq!(err.code, ErrorCode::ValidationFailed);
+}
+
+/// UT-CORE-05
+#[test]
+fn allowed_actions_drive_the_buttons() {
+    let placed = placed_order();
+    assert_eq!(
+        allowed_actions(&placed, &kitchen(), noon()),
+        [OrderAction::Accept, OrderAction::Reject]
+    );
+    assert_eq!(
+        allowed_actions(&placed, &customer(), noon()),
+        [OrderAction::Cancel]
+    );
+    assert!(allowed_actions(&placed, &other_customer(), noon()).is_empty());
+    assert!(allowed_actions(&placed, &admin(), noon()).is_empty());
+    assert!(allowed_actions(&delivered_order(), &customer(), noon()).is_empty());
+}
+
+/// FR10 (no test case ID yet)
+#[test]
+fn reorder_fills_the_cart_and_lists_what_was_skipped() {
+    let order = placed_order();
+    let menu = mak_cik_menu();
+    let new_ids = ["n1".to_owned(), "n2".to_owned()];
+    let r = reorder(&order, &menu, &Cart::empty(noon()), &new_ids, noon());
+    assert_eq!(r.added_lines, 2);
+    assert!(r.skipped.is_empty());
+    assert_eq!(r.cart.lines[0].line_id, "n1");
+    assert_eq!(r.cart.lines[0].option_ids, ["egg", "pedas"]);
+
+    // Teh tarik sold out, nasi lemak's egg option removed; another stall's cart is replaced.
+    let mut changed = menu.clone();
+    changed.sections[0].items[1].available = false;
+    changed.sections[0].items[0].option_groups[1]
+        .choices
+        .remove(0);
+    let other = fos_core::cart::cart_add(
+        &Cart::empty(noon()),
+        &ah_seng_menu(),
+        &add("ckt", &[], 1),
+        "x",
+        noon(),
+    )
+    .unwrap();
+    let r = reorder(&order, &changed, &other, &[], noon());
+    assert_eq!(r.added_lines, 0);
+    assert_eq!(r.skipped.len(), 2);
+    assert!(
+        r.skipped
+            .iter()
+            .all(|s| s.reason == SkipReason::Unavailable)
+    );
+
+    let mut removed = menu.clone();
+    removed.sections[0].items.remove(1);
+    let r = reorder(&order, &removed, &other, &new_ids, noon());
+    assert_eq!(r.added_lines, 1);
+    assert_eq!(r.cart.stall_id.as_deref(), Some("mak-cik"));
+    assert_eq!(r.skipped[0].reason, SkipReason::Removed);
+
+    let r = reorder(
+        &order,
+        &menu,
+        &Cart::empty(noon()),
+        &new_ids,
+        ts("2026-12-20T15:00:00Z"),
+    );
+    assert!(
+        r.skipped
+            .iter()
+            .all(|s| s.reason == SkipReason::StallClosed)
+    );
+    let r = reorder(
+        &order,
+        &ah_seng_menu(),
+        &Cart::empty(noon()),
+        &new_ids,
+        noon(),
+    );
+    assert!(r.skipped.iter().all(|s| s.reason == SkipReason::Removed));
+
+    // A merge past 20 skips the line instead of failing the whole reorder.
+    let full = fos_core::cart::cart_add(
+        &Cart::empty(noon()),
+        &menu,
+        &add("teh-tarik", &[], 20),
+        "t",
+        noon(),
+    )
+    .unwrap();
+    let r = reorder(&order, &menu, &full, &new_ids, noon());
+    assert_eq!(r.added_lines, 1);
+    assert_eq!(r.skipped[0].item_id, "teh-tarik");
 }
 
 /// NFR05 (no test case ID yet)

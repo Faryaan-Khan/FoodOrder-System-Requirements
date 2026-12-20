@@ -95,6 +95,18 @@ pub fn authorize(actor: JsValue, action: JsValue, resource: JsValue) -> JsValue 
     })())
 }
 
+/// `allowed_actions(order, actor, now): OrderAction[]` (FR12, FR14, FR19).
+#[wasm_bindgen]
+pub fn allowed_actions(order: JsValue, actor: JsValue, now: &str) -> Result<JsValue, JsError> {
+    plain((|| {
+        Ok(order::allowed_actions(
+            &arg(order, "order")?,
+            &arg(actor, "actor")?,
+            time(now)?,
+        ))
+    })())
+}
+
 /* ------------------------------------------------------------- Accounts */
 
 /// `validate_registration(input): CoreResult<null>` (FR01).
@@ -331,6 +343,40 @@ pub fn place_order(input: JsValue) -> JsValue {
     wrap((|| order::place_order(&arg(input, "input")?))())
 }
 
+/// `transition(order, action, actor, stall, settings, now, options?): CoreResult<Transitioned>`
+/// (FR06, FR12, FR14, FR15).
+#[wasm_bindgen]
+pub fn transition(
+    order: JsValue,
+    action: JsValue,
+    actor: JsValue,
+    stall: JsValue,
+    settings: JsValue,
+    now: &str,
+    options: JsValue,
+) -> JsValue {
+    wrap((|| {
+        let options: order::TransitionOptions = opt_arg(options, "options")?.unwrap_or_default();
+        order::transition(
+            &arg(order, "order")?,
+            arg(action, "action")?,
+            &arg(actor, "actor")?,
+            &arg(stall, "stall")?,
+            &arg(settings, "settings")?,
+            time(now)?,
+            &options,
+        )
+    })())
+}
+
+/// `due_delivery_steps(order, now): TransitionAction[]` (FR06).
+#[wasm_bindgen]
+pub fn due_delivery_steps(order: JsValue, now: &str) -> Result<JsValue, JsError> {
+    plain((|| {
+        Ok(order::due_delivery_steps(&arg(order, "order")?, time(now)?))
+    })())
+}
+
 /// `eta_minutes(status, stall, settings): number` (FR06, FR17).
 #[wasm_bindgen]
 pub fn eta_minutes(status: JsValue, stall: JsValue, settings: JsValue) -> Result<JsValue, JsError> {
@@ -339,6 +385,27 @@ pub fn eta_minutes(status: JsValue, stall: JsValue, settings: JsValue) -> Result
             arg(status, "status")?,
             &arg(stall, "stall")?,
             &arg(settings, "settings")?,
+        ))
+    })())
+}
+
+/// `reorder(order, menu, cart, new_line_ids, now): ReorderResult` (FR10).
+#[wasm_bindgen]
+pub fn reorder(
+    order: JsValue,
+    menu: JsValue,
+    cart: JsValue,
+    new_line_ids: JsValue,
+    now: &str,
+) -> Result<JsValue, JsError> {
+    plain((|| {
+        let ids: Vec<String> = arg(new_line_ids, "new_line_ids")?;
+        Ok(order::reorder(
+            &arg(order, "order")?,
+            &arg(menu, "menu")?,
+            &arg(cart, "cart")?,
+            &ids,
+            time(now)?,
         ))
     })())
 }

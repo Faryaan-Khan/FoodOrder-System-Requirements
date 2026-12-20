@@ -4,7 +4,7 @@
 //   wasm-pack build crates/fos-engine --target nodejs --out-dir pkg-node
 //   node crates/fos-engine/tests/smoke.mjs crates/fos-engine/pkg-node
 //
-// It walks one order from cart to placement through the exported functions and
+// It walks one order from cart to delivery through the exported functions and
 // checks the result shapes the front end relies on.
 
 import assert from 'node:assert/strict';
@@ -32,6 +32,8 @@ const nasiLemak = {
 };
 const menu = { stall, sections: [{ id: 'mains', stall_id: 'mak-cik', name: 'Mains', sort_order: 0, items: [nasiLemak] }], updated_at: NOW };
 const customer = { account_id: 'cust-1', role: 'customer', stall_id: null };
+const kitchen = { account_id: 'k-1', role: 'kitchen', stall_id: 'mak-cik' };
+const provider = { account_id: null, role: 'delivery_provider', stall_id: null };
 
 // Formatting and card checks.
 assert.equal(engine.format_myr(1290), 'RM 12.90');
@@ -75,10 +77,29 @@ const placed = engine.place_order({
 });
 assert.equal(placed.ok, true, JSON.stringify(placed.error));
 assert.equal(placed.value.event.type, 'order.placed');
-const order = placed.value.order;
-assert.equal(order.status, 'placed');
-assert.equal(order.version, 1);
-assert.equal(order.estimated_delivery_at, '2026-12-20T04:25:00.000Z');
+let order = placed.value.order;
+assert.deepEqual(engine.allowed_actions(order, kitchen, NOW), ['accept', 'reject']);
+
+const stale = engine.transition(order, 'accept', kitchen, stall, settings, NOW, { expected_version: 0 });
+assert.equal(stale.error.code, 'version_conflict');
+assert.equal(stale.error.current.version, 1);
+
+for (const action of ['accept', 'start_preparing', 'mark_ready']) {
+  const moved = engine.transition(order, action, kitchen, stall, settings, NOW, { expected_version: order.version });
+  assert.equal(moved.ok, true, JSON.stringify(moved.error));
+  order = moved.value.order;
+}
+assert.equal(order.status, 'ready');
+assert.equal(order.delivery_plan.delivered_at, '2026-12-20T04:15:00.000Z');
+
+const later = '2026-12-20T05:00:00.000Z';
+const due = engine.due_delivery_steps(order, later);
+assert.deepEqual(due, ['pick_up', 'depart', 'deliver']);
+for (const action of due) {
+  order = engine.transition(order, action, provider, stall, settings, later).value.order;
+}
+assert.equal(order.status, 'delivered');
+
 assert.equal(engine.eta_minutes('ready', stall, settings), 15);
 
 console.log('fos-engine smoke test passed');

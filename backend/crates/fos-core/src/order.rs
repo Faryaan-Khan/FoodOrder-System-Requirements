@@ -1,17 +1,26 @@
-//! Orders: their shape, placing them and the delivery estimate
-//! (FR05, FR06, FR09, NFR05).
+//! Orders: placing, the state machine with role checks, the simulated
+//! delivery plan, estimates and reorder
+//! (FR05, FR06, FR09, FR10, FR12, FR14, FR15, NFR05, NFR12).
 //!
-//! Status names cover the whole journey so stored orders never change
-//! shape; the moves between them arrive with order tracking.
+//! ```text
+//!          kitchen         kitchen          kitchen        delivery        delivery         delivery
+//! placed ─────────▶ accepted ──────▶ preparing ──────▶ ready ──────▶ picked_up ──────▶ on_the_way ──────▶ delivered
+//!   │ │                │
+//!   │ └─ customer ─────┴──▶ cancelled
+//!   └─── kitchen ─────────▶ rejected (reason required)
+//! ```
+//!
+//! Status only moves forward, and every move is checked here, in the engine:
+//! the actor's role and stall, the order's current status and its version.
 
 use serde::{Deserialize, Serialize};
 
 use crate::{
     auth::{Account, Actor, ActorRole, Address, CoreAction, Resource, authorize},
-    cart::Cart,
+    cart::{AddToCartInput, Cart, cart_add},
     catalogue::{Stall, open_state},
     error::{EngineError, EngineResult, ErrorCode, FieldError},
-    menu::Menu,
+    menu::{Menu, validate_option_selection},
     money::Sen,
     pricing::{CartPricing, price_cart},
     settings::PlatformSettings,
@@ -185,6 +194,13 @@ impl Order {
             .find(|e| e.to == OrderStatus::Delivered)
             .map(|e| e.at)
     }
+
+    fn resource(&self) -> Resource {
+        Resource {
+            stall_id: Some(self.stall_id.clone()),
+            customer_id: Some(self.customer_id.clone()),
+        }
+    }
 }
 
 /// Published after a change is committed (NFR11).
@@ -221,6 +237,18 @@ pub enum EngineEvent {
 pub struct Transitioned {
     pub order: Order,
     pub event: EngineEvent,
+}
+
+/// Rejected unless the order is still exactly `expected`.
+fn check_version(order: &Order, expected: Option<u32>) -> EngineResult<()> {
+    match expected {
+        Some(v) if v != order.version => Err(EngineError::new(
+            ErrorCode::VersionConflict,
+            "This order changed since you last saw it.",
+        )
+        .with_current(order.clone())),
+        _ => Ok(()),
+    }
 }
 
 /* ------------------------------------------------------------- Placing */
@@ -411,6 +439,79 @@ fn check_order(input: &PlaceOrderInput) -> EngineResult<CartPricing> {
     Ok(pricing)
 }
 
+/* --------------------------------------------------------- Moving orders */
+
+/// A requested move.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TransitionAction {
+    Accept,
+    Reject,
+    StartPreparing,
+    MarkReady,
+    Cancel,
+    /// Delivery provider: ready to picked up.
+    PickUp,
+    /// Delivery provider: picked up to on the way.
+    Depart,
+    /// Delivery provider: on the way to delivered.
+    Deliver,
+}
+
+impl TransitionAction {
+    /// Statuses the move starts from, the status it ends in, and the
+    /// permission it needs.
+    const fn rule(self) -> (&'static [OrderStatus], OrderStatus, CoreAction) {
+        use OrderStatus as S;
+        match self {
+            Self::Accept => (&[S::Placed], S::Accepted, CoreAction::Accept),
+            Self::Reject => (&[S::Placed], S::Rejected, CoreAction::Reject),
+            Self::StartPreparing => (&[S::Accepted], S::Preparing, CoreAction::StartPreparing),
+            Self::MarkReady => (&[S::Preparing], S::Ready, CoreAction::MarkReady),
+            Self::Cancel => (&[S::Placed, S::Accepted], S::Cancelled, CoreAction::Cancel),
+            Self::PickUp => (&[S::Ready], S::PickedUp, CoreAction::PickUp),
+            Self::Depart => (&[S::PickedUp], S::OnTheWay, CoreAction::Depart),
+            Self::Deliver => (&[S::OnTheWay], S::Delivered, CoreAction::Deliver),
+        }
+    }
+
+    const fn is_kitchen_move(self) -> bool {
+        matches!(
+            self,
+            Self::Accept | Self::Reject | Self::StartPreparing | Self::MarkReady
+        )
+    }
+}
+
+/// Extra inputs to [`transition`].
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+pub struct TransitionOptions {
+    /// Required for `reject`, refused otherwise.
+    #[serde(default)]
+    pub reason: Option<RejectionReason>,
+    /// The version the caller last saw; a different one fails with `version_conflict`.
+    #[serde(default)]
+    pub expected_version: Option<u32>,
+    /// Demo speed (default 1). Divides the delivery plan and the estimate together.
+    #[serde(default)]
+    pub speed: Option<f64>,
+}
+
+/// A usable speed factor: finite and positive, at most 3600 (an hour per second).
+fn speed_factor(speed: Option<f64>) -> f64 {
+    match speed {
+        Some(s) if s.is_finite() && s > 0.0 => s.min(3_600.0),
+        _ => 1.0,
+    }
+}
+
+/// `minutes / speed` as an instant after `from`, rounded to the millisecond.
+fn after_scaled(from: Timestamp, minutes: f64, speed: f64) -> Timestamp {
+    #[allow(clippy::cast_possible_truncation)]
+    let ms = (minutes * 60_000.0 / speed).round() as i64;
+    Timestamp::from_millis(from.millis().saturating_add(ms))
+}
+
 /// Minutes from a status change until delivery (FR05, FR06, FR17), at
 /// normal speed: preparation time plus the centre's travel time, less what
 /// has already happened.
@@ -426,6 +527,297 @@ pub fn eta_minutes(status: OrderStatus, stall: &Stall, settings: &PlatformSettin
         OrderStatus::PickedUp => travel.saturating_mul(4).div_ceil(5),
         OrderStatus::OnTheWay => travel.saturating_mul(7).div_ceil(10),
         OrderStatus::Delivered | OrderStatus::Rejected | OrderStatus::Cancelled => 0,
+    }
+}
+
+/// The simulated provider's plan when an order becomes ready at `now`:
+/// picked up at 20%, on the way at 30% and delivered at 100% of the travel
+/// time, all divided by `speed` (FR06).
+fn delivery_plan(now: Timestamp, travel_minutes: u32, speed: f64) -> DeliveryPlan {
+    let travel = f64::from(travel_minutes);
+    DeliveryPlan {
+        picked_up_at: after_scaled(now, travel * 0.2, speed),
+        on_the_way_at: after_scaled(now, travel * 0.3, speed),
+        delivered_at: after_scaled(now, travel, speed),
+    }
+}
+
+/// Moves an order one step (FR06, FR12, FR14, FR15).
+///
+/// Checks, in order: the actor may see and make this move (NFR12), kitchen
+/// moves are refused while the stall is suspended (FR18), `expected_version`
+/// matches, the move is allowed from the current status, and `reject` has a
+/// reason. Each move appends to the history, bumps the version and
+/// recalculates the estimate; `mark_ready` also writes the delivery plan.
+pub fn transition(
+    order: &Order,
+    action: TransitionAction,
+    actor: &Actor,
+    stall: &Stall,
+    settings: &PlatformSettings,
+    now: Timestamp,
+    options: &TransitionOptions,
+) -> EngineResult<Transitioned> {
+    if stall.summary.id != order.stall_id {
+        return Err(EngineError::new(
+            ErrorCode::ValidationFailed,
+            "That order belongs to another stall.",
+        ));
+    }
+    let (from, to, permission) = action.rule();
+    authorize(actor, permission, &order.resource())?;
+    if action.is_kitchen_move() && stall.suspended {
+        return Err(EngineError::new(
+            ErrorCode::Forbidden,
+            "This stall is suspended, so it can't take orders.",
+        ));
+    }
+    check_version(order, options.expected_version)?;
+    if !from.contains(&order.status) {
+        let message = if action == TransitionAction::Cancel {
+            format!(
+                "This order is {}, so it can no longer be cancelled.",
+                order.status.label()
+            )
+        } else {
+            format!(
+                "This order is {}, so that step isn't possible.",
+                order.status.label()
+            )
+        };
+        return Err(
+            EngineError::new(ErrorCode::InvalidTransition, message).with_current(order.clone())
+        );
+    }
+    let reason = match (action, options.reason) {
+        (TransitionAction::Reject, Some(r)) => Some(r.code().to_owned()),
+        (TransitionAction::Reject, None) => {
+            return Err(EngineError::new(
+                ErrorCode::ValidationFailed,
+                "Choose a reason for rejecting.",
+            )
+            .with_fields(vec![FieldError::new("reason", "is required")]));
+        }
+        (_, Some(_)) => {
+            return Err(EngineError::new(
+                ErrorCode::ValidationFailed,
+                "A reason is only given when rejecting.",
+            )
+            .with_fields(vec![FieldError::new("reason", "must be empty")]));
+        }
+        (_, None) => None,
+    };
+
+    let speed = speed_factor(options.speed);
+    let mut next = order.clone();
+    next.status = to;
+    next.version = order.version.saturating_add(1);
+    next.history.push(StatusEvent {
+        from: Some(order.status),
+        to,
+        actor: actor.role,
+        at: now,
+        reason,
+    });
+    match to {
+        OrderStatus::Ready => {
+            let plan = delivery_plan(now, settings.travel_minutes, speed);
+            next.estimated_delivery_at = plan.delivered_at;
+            next.delivery_plan = Some(plan);
+        }
+        OrderStatus::PickedUp | OrderStatus::OnTheWay => {
+            next.estimated_delivery_at = order.delivery_plan.map_or_else(
+                || after_scaled(now, f64::from(eta_minutes(to, stall, settings)), speed),
+                |p| p.delivered_at.max(now),
+            );
+        }
+        OrderStatus::Delivered => next.estimated_delivery_at = now,
+        // Rejected and cancelled orders keep their last estimate.
+        OrderStatus::Rejected | OrderStatus::Cancelled => {}
+        OrderStatus::Placed | OrderStatus::Accepted | OrderStatus::Preparing => {
+            next.estimated_delivery_at =
+                after_scaled(now, f64::from(eta_minutes(to, stall, settings)), speed);
+        }
+    }
+    Ok(Transitioned {
+        event: EngineEvent::OrderStatusChanged {
+            order: Box::new(next.clone()),
+            from: order.status,
+            to,
+        },
+        order: next,
+    })
+}
+
+/// Delivery steps whose planned time has come, in the order to apply them
+/// (FR06). Empty when the order has no plan or is past delivery.
+#[must_use]
+pub fn due_delivery_steps(order: &Order, now: Timestamp) -> Vec<TransitionAction> {
+    let Some(plan) = order.delivery_plan else {
+        return Vec::new();
+    };
+    let steps = [
+        (
+            OrderStatus::Ready,
+            TransitionAction::PickUp,
+            plan.picked_up_at,
+        ),
+        (
+            OrderStatus::PickedUp,
+            TransitionAction::Depart,
+            plan.on_the_way_at,
+        ),
+        (
+            OrderStatus::OnTheWay,
+            TransitionAction::Deliver,
+            plan.delivered_at,
+        ),
+    ];
+    let Some(start) = steps.iter().position(|(from, _, _)| *from == order.status) else {
+        return Vec::new();
+    };
+    steps[start..]
+        .iter()
+        .take_while(|(_, _, at)| *at <= now)
+        .map(|(_, action, _)| *action)
+        .collect()
+}
+
+/* ------------------------------------------------------- Actions for views */
+
+/// What the view may offer on an order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OrderAction {
+    Accept,
+    Reject,
+    StartPreparing,
+    MarkReady,
+    Cancel,
+    Rate,
+}
+
+/// The actions `actor` may take on `order` now, for showing buttons (FR12
+/// shows Cancel only while it is allowed). The engine checks again before
+/// committing.
+#[must_use]
+pub fn allowed_actions(order: &Order, actor: &Actor, _now: Timestamp) -> Vec<OrderAction> {
+    let moves = [
+        (OrderAction::Accept, TransitionAction::Accept),
+        (OrderAction::Reject, TransitionAction::Reject),
+        (
+            OrderAction::StartPreparing,
+            TransitionAction::StartPreparing,
+        ),
+        (OrderAction::MarkReady, TransitionAction::MarkReady),
+        (OrderAction::Cancel, TransitionAction::Cancel),
+    ];
+    moves
+        .into_iter()
+        .filter(|(_, action)| {
+            let (from, _, permission) = action.rule();
+            from.contains(&order.status) && authorize(actor, permission, &order.resource()).is_ok()
+        })
+        .map(|(view, _)| view)
+        .collect()
+}
+
+/* --------------------------------------------------------------- Reorder */
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SkipReason {
+    Unavailable,
+    Removed,
+    StallClosed,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SkippedLine {
+    pub item_id: String,
+    pub name: String,
+    pub reason: SkipReason,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReorderResult {
+    pub added_lines: u32,
+    pub skipped: Vec<SkippedLine>,
+    pub cart: Cart,
+}
+
+/// Copies a past order into the cart (FR10). Items that sold out, left the
+/// menu, or whose choices no longer fit are skipped and listed; if the stall
+/// is closed nothing is added. A cart holding another stall's items is
+/// replaced, since the customer asked for this order.
+#[must_use]
+pub fn reorder(
+    order: &Order,
+    menu: &Menu,
+    cart: &Cart,
+    new_line_ids: &[String],
+    now: Timestamp,
+) -> ReorderResult {
+    let skip_all = |reason| ReorderResult {
+        added_lines: 0,
+        skipped: order
+            .lines
+            .iter()
+            .map(|l| SkippedLine {
+                item_id: l.item_id.clone(),
+                name: l.name.clone(),
+                reason,
+            })
+            .collect(),
+        cart: cart.clone(),
+    };
+    if menu.stall.summary.id != order.stall_id || menu.stall.suspended {
+        return skip_all(SkipReason::Removed);
+    }
+    if !open_state(&menu.stall, now).is_open() {
+        return skip_all(SkipReason::StallClosed);
+    }
+
+    let mut working = cart.clone();
+    let mut added = 0;
+    let mut skipped = Vec::new();
+    for (i, line) in order.lines.iter().enumerate() {
+        let skip = |reason| SkippedLine {
+            item_id: line.item_id.clone(),
+            name: line.name.clone(),
+            reason,
+        };
+        let Some(item) = menu.item(&line.item_id) else {
+            skipped.push(skip(SkipReason::Removed));
+            continue;
+        };
+        if !item.available || validate_option_selection(item, &line.option_ids).is_err() {
+            skipped.push(skip(SkipReason::Unavailable));
+            continue;
+        }
+        let fallback = format!("{}:{i}", order.id);
+        let line_id = new_line_ids
+            .get(i)
+            .map_or(fallback.as_str(), String::as_str);
+        let input = AddToCartInput {
+            item_id: line.item_id.clone(),
+            option_ids: line.option_ids.clone(),
+            quantity: line.quantity,
+            note: line.note.clone(),
+            replace_other_stall: true,
+        };
+        match cart_add(&working, menu, &input, line_id, now) {
+            Ok(next) => {
+                working = next;
+                added += 1;
+            }
+            Err(_) => skipped.push(skip(SkipReason::Unavailable)),
+        }
+    }
+    ReorderResult {
+        added_lines: added,
+        skipped,
+        cart: working,
     }
 }
 
