@@ -2,7 +2,7 @@
 
 # Requirements Traceability Matrix
 
-Forward traceability from each requirement and fit criterion to the test cases that verify it, generated against requirements catalogue version 1.5.0. Test case details are in the [test case specification](test-cases.md).
+Forward traceability from each requirement and fit criterion to the test cases that verify it, generated against requirements catalogue version 1.6.0. Test case details are in the [test case specification](test-cases.md).
 
 ## Coverage summary
 
@@ -21,7 +21,7 @@ Forward traceability from each requirement and fit criterion to the test cases t
 | FR11 | Delivery addresses | must | v0.4.0 | 3 | 3/3 | CT-ACC-01, UAT-01, UAT-10, UT-ACC-01 |
 | FR12 | Cancel order | could | v0.6.0 | 3 | 3/3 | CT-TRACK-03, UAT-06, UT-CORE-05 |
 | FR13 | Customise a menu item | must | v0.5.0 | 4 | 4/4 | CT-CART-03, ST-03, UAT-01, UT-CORE-10 |
-| FR14 | Kitchen order queue | must | v0.6.0 | 4 | 4/4 | CT-KITCHEN-01, CT-TRACK-01, ST-09, UAT-04, UT-CORE-11 |
+| FR14 | Kitchen order queue | must | v0.6.0 | 5 | 5/5 | CT-KITCHEN-01, CT-KITCHEN-02, CT-TRACK-01, ST-09, UAT-04, UT-CORE-11 |
 | FR15 | Kitchen status updates | must | v0.6.0 | 3 | 3/3 | CT-KITCHEN-02, ST-09, UAT-02, UAT-04, UT-CORE-05 |
 | FR16 | Menu and availability management | should | v1.0.0 | 3 | 3/3 | CT-REST-01, ST-10, UAT-05 |
 | FR17 | Opening hours and preparation time | should | v1.0.0 | 3 | 3/3 | CT-REST-02, UAT-05, UT-CORE-06, UT-CORE-12 |
@@ -167,6 +167,7 @@ Forward traceability from each requirement and fit criterion to the test cases t
 | 2 | Orders of other stalls never appear in the queue. | UT-CORE-11, ST-09 | unit, system |
 | 3 | Accepting moves the order to Accepted; rejecting without a reason is not possible. | UT-CORE-11, CT-KITCHEN-01, UAT-04 | unit, component, acceptance |
 | 4 | A rejected order shows the rejection reason in the customer tracking view. | CT-TRACK-01 | component |
+| 5 | An accepted order stays in the Accepted group until staff start it, then moves to Preparing; accepting and starting are separate actions. | UT-CORE-11, CT-KITCHEN-02 | unit, component |
 
 ### FR15 Kitchen status updates
 
