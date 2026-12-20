@@ -556,7 +556,7 @@ requirements:
     issue: 35
     use_cases: [UC-11]
     design: [StaffAccountsView, AuthService, Permission]
-    tests: [CT-REST-03, UT-AUTH-04]
+    tests: [CT-REST-03, UT-AUTH-04, UT-AUTH-05]
     status: changed
 
   - id: FR21
