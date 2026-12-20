@@ -72,7 +72,7 @@ Every accepted transition also:
 
 ## 5.4 Kitchen queue view state
 
-The kitchen view groups orders by status. FR14 currently names three groups (New, Preparing, Ready). This design adds an Accepted group, because accepting and starting are separate one-tap steps in FR14 and FR15 and an accepted order that has not started needs a place to wait. A change request to add the fourth group to FR14 is with the requirements.
+The kitchen view groups orders by status into the four groups FR14 names: New, Accepted, Preparing and Ready (change request CR-04). Accepted has its own group because accepting and starting are separate one-tap actions in FR14 and FR15, so an accepted order that has not started needs a place to wait.
 
 ```mermaid
 stateDiagram-v2
