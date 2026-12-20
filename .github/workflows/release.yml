@@ -66,7 +66,10 @@ jobs:
           if not m or not m.group(1).strip():
               print(f"::error::CHANGELOG.md has no '## [{v}]' section. Move the Unreleased entries under a new heading '## [{v}] - YYYY-MM-DD' in the release PR, merge it, then run this again.")
               sys.exit(1)
-          open('release-notes.md', 'w', encoding='utf-8').write(m.group(1).strip() + '\n')
+          owner = os.environ['GITHUB_REPOSITORY_OWNER'].lower()
+          repo = os.environ['GITHUB_REPOSITORY'].split('/', 1)[1]
+          live = f"https://{owner}.github.io/{repo}/"
+          open('release-notes.md', 'w', encoding='utf-8').write(f"**Live app:** {live}\n\n" + m.group(1).strip() + '\n')
           PY
 
       - name: Package the documentation
