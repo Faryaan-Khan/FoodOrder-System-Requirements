@@ -80,6 +80,14 @@ impl EngineError {
         self.field_errors = errors;
         self
     }
+
+    pub(crate) fn forbidden() -> Self {
+        Self::new(ErrorCode::Forbidden, "This account can't do that.")
+    }
+
+    pub(crate) fn not_found(what: &str) -> Self {
+        Self::new(ErrorCode::NotFound, format!("That {what} doesn't exist."))
+    }
 }
 
 /// Shorthand for engine results.

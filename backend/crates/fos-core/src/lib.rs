@@ -10,6 +10,7 @@
 //! Types serialise to exactly the shapes in `docs/design/api/engine-api.ts`.
 //! All money is an integer number of sen (1 MYR = 100 sen), see [`Sen`].
 
+pub mod auth;
 pub mod catalogue;
 pub mod error;
 pub mod menu;
