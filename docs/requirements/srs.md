@@ -16,6 +16,7 @@ Part of the [Food Ordering System requirements](README.md). The structure follow
 | 1.3.0 | 2026-12-20 | Product scope set as a hawker centre: restaurants become stalls of one centre (CR-03); rejection reasons (FR14); stall staff accounts (FR20) |
 | 1.4.0 | 2026-12-20 | Review fixes: merged cart line limit (FR04), no rounding of flat fees (FR05), next default address (FR11), 7-day rating window in seconds (FR19), anonymised orders after account deletion (NFR05) |
 | 1.5.0 | 2026-12-20 | QA review: service fee setting (FR18), frame-time criterion (NFR02), test identifiers synced with the test plan |
+| 1.6.0 | 2026-12-20 | Kitchen queue groups New, Accepted, Preparing, Ready (FR14, CR-04) |
 
 The catalogue version in `requirements.yml` always matches the latest row.
 
@@ -384,7 +385,7 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 
 **User requirement.** As kitchen staff, I want new orders to appear in a queue the moment they are placed so that I never miss one.
 
-**System requirement.** The system shall show kitchen staff of a stall a queue of that stall's orders grouped by status (New, Preparing, Ready), oldest first, with items, chosen options, notes and time since placing. A new order shall raise a visible alert and an optional sound. Staff shall accept or reject a New order; rejection requires one of the reasons sold out, too busy, closing soon or cannot deliver to the address, and moves the order to Rejected.
+**System requirement.** The system shall show kitchen staff of a stall a queue of that stall's orders grouped by status (New, Accepted, Preparing, Ready), oldest first, with items, chosen options, notes and time since placing. A new order shall raise a visible alert and an optional sound. Staff shall accept or reject a New order; rejection requires one of the reasons sold out, too busy, closing soon or cannot deliver to the address, and moves the order to Rejected.
 
 **Rationale.** A missed order is lost revenue and a cancelled customer (session K1).
 
@@ -394,10 +395,11 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 - Orders of other stalls never appear in the queue.
 - Accepting moves the order to Accepted; rejecting without a reason is not possible.
 - A rejected order shows the rejection reason in the customer tracking view.
+- An accepted order stays in the Accepted group until staff start it, then moves to Preparing; accepting and starting are separate actions.
 
 | Category | Priority | Source | Depends on | Use cases | Release | Status |
 |---|---|---|---|---|---|---|
-| kitchen | must | Assumed persona session (K1) | FR05, NFR12 | UC-10 | v0.6.0 | proposed |
+| kitchen | must | Assumed persona session (K1) | FR05, NFR12 | UC-10 | v0.6.0 | changed |
 
 <a id="fr15"></a>
 
@@ -836,6 +838,7 @@ Requirements change; Sommerville §4.7 describes managing that change through id
 | CR-02 | FR06 | Statuses extended to Placed, Accepted, Preparing, Ready, Picked up, On the way, Delivered, with Rejected and Cancelled as end states; kitchen drives the first three; updates come through the DeliveryProvider interface | Kitchen side added (FR14, FR15); cancellation rule (FR12) | UC-06, UC-07, UC-10; OrderStateMachine; UT-CORE-05, UT-CORE-06 | Accepted |
 
 | CR-03 | All | Product scope set as a hawker centre: every "restaurant" becomes a "stall" of one centre, the restaurant manager becomes the stall owner, the platform administrator becomes the hawker centre administrator; FR20 added for staff accounts | Project owner's decision on the product scope (20 Dec 2026) | Every use case and design element name with "restaurant" | Accepted |
+| CR-04 | FR14 | The kitchen queue has four groups, New, Accepted, Preparing and Ready, instead of three; a fit criterion is added at the end for the separate accept and start actions | The system models and kitchen design keep accepting and starting an order as separate actions, matching the Accepted status of the order state machine (SRS 7.2) | UC-10; KitchenQueueView; UT-CORE-11, CT-KITCHEN-01 | Accepted |
 
 **Expected evolution.** Likely future requirements, kept in mind so the design does not block them: carts and orders that combine several stalls of the centre (CF-05), several hawker centres, real payment gateway (WH-01), real courier feed and map (WH-02), several delivery zones (AS-03), push notifications (WH-06), a native mobile app sharing the order engine.
 

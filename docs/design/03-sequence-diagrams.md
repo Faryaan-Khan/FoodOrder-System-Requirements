@@ -4,7 +4,7 @@
 
 Participants are the objects in [04-structural-model.md](04-structural-model.md). "Host" is the engine host running in each tab's Web Worker; "Core" is the Rust `fos-core` compiled to WASM. Each tab has its own host, and tabs share IndexedDB and the `fos-events` BroadcastChannel.
 
-## 3.1 Place order (UC-07: FR05, FR09)
+## 3.1 Place order (UC-05: FR05, FR09)
 
 ```mermaid
 sequenceDiagram
@@ -46,7 +46,7 @@ sequenceDiagram
     end
 ```
 
-## 3.2 Kitchen accepts and moves an order (UC-14: FR14, FR15, NFR11)
+## 3.2 Kitchen accepts and moves an order (UC-10: FR14, FR15, NFR11)
 
 Two tabs on one device: a kitchen tab and the customer's tracking tab.
 
@@ -82,7 +82,7 @@ sequenceDiagram
     Note over HK,TV: Start preparing and Mark ready repeat the same steps.<br/>Mark ready also writes the delivery plan.
 ```
 
-## 3.3 Simulated delivery (UC-20: FR06)
+## 3.3 Simulated delivery (UC-06: FR06)
 
 No tab owns a timer. Any open tab applies steps that are due, and the version check makes sure each step happens once.
 
@@ -111,7 +111,7 @@ sequenceDiagram
     end
 ```
 
-## 3.4 Customer cancels while the kitchen starts (UC-10: FR12)
+## 3.4 Customer cancels while the kitchen starts (UC-07: FR12)
 
 ```mermaid
 sequenceDiagram
@@ -173,4 +173,27 @@ sequenceDiagram
             H-->>V: invalid_credentials
         end
     end
+```
+
+## 3.6 Owner removes a staff account (UC-11: FR20)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor O as Stall owner
+    participant HO as Host (owner tab)
+    participant K as Core (WASM)
+    participant DB as IndexedDB
+    participant BUS as OrderEventBus
+    participant HS as Host (staff tab)
+
+    O->>HO: removeStaffAccount(staffId)
+    HO->>K: authorize(owner of stall A, manage_staff, {stall_id: A})
+    K-->>HO: ok
+    HO->>DB: tx: delete account, credential and all its sessions
+    DB-->>HO: committed
+    HO->>BUS: session.ended (staffId)
+    BUS-->>HS: session.ended (staffId)
+    HS->>HS: clear token, show signed-out view
+    Note over HS: Even if the message is missed, the next call<br/>re-reads the session, finds it gone and fails with unauthenticated.
 ```

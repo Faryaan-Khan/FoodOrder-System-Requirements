@@ -25,7 +25,7 @@
 #   tests       Test identifiers that verify it (see docs/testing/).
 #   status      proposed | baselined | changed | implemented | verified
 
-version: 1.5.0
+version: 1.6.0
 baseline_date: 2026-12-20
 
 requirements:
@@ -378,25 +378,26 @@ requirements:
     user: As kitchen staff, I want new orders to appear in a queue the moment they are placed so that I never miss one.
     system: >-
       The system shall show kitchen staff of a stall a queue of that stall's
-      orders grouped by status (New, Preparing, Ready), oldest first, with
-      items, chosen options, notes and time since placing. A new order shall
-      raise a visible alert and an optional sound. Staff shall accept or
-      reject a New order; rejection requires one of the reasons sold out, too
-      busy, closing soon or cannot deliver to the address, and moves the order
-      to Rejected.
+      orders grouped by status (New, Accepted, Preparing, Ready), oldest
+      first, with items, chosen options, notes and time since placing. A new
+      order shall raise a visible alert and an optional sound. Staff shall
+      accept or reject a New order; rejection requires one of the reasons sold
+      out, too busy, closing soon or cannot deliver to the address, and moves
+      the order to Rejected.
     rationale: A missed order is lost revenue and a cancelled customer (session K1).
     fit:
       - An order placed in the customer view appears in the kitchen queue of the same stall without a manual refresh (timing in NFR11).
       - Orders of other stalls never appear in the queue.
       - Accepting moves the order to Accepted; rejecting without a reason is not possible.
       - A rejected order shows the rejection reason in the customer tracking view.
+      - An accepted order stays in the Accepted group until staff start it, then moves to Preparing; accepting and starting are separate actions.
     depends: [FR05, NFR12]
     release: v0.6.0
     issue: 25
     use_cases: [UC-10]
     design: [KitchenQueueView, OrderStateMachine, OrderEventBus]
-    tests: [UT-CORE-11, CT-KITCHEN-01, ST-09, CT-TRACK-01, UAT-04]
-    status: proposed
+    tests: [UT-CORE-11, CT-KITCHEN-01, ST-09, CT-TRACK-01, UAT-04, CT-KITCHEN-02]
+    status: changed
 
   - id: FR15
     title: Kitchen status updates

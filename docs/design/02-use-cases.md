@@ -1,179 +1,79 @@
 # 2. Interaction model: use cases
 
-> Sommerville §5.2.1: use case modelling shows the tasks each actor carries out with the system. Each main use case has a tabular description in the format of Sommerville Fig. 5.4, and the key ones are detailed as sequence diagrams in [03-sequence-diagrams.md](03-sequence-diagrams.md).
+> Sommerville §5.2.1: use case modelling shows the tasks each actor carries out with the system.
 
-Use case IDs here are design-level. The requirement each one realises is named in every description and collected in [08-traceability.md](08-traceability.md).
+The use cases themselves, with their flows and acceptance criteria, are specified once in the requirements (`docs/requirements/use-cases.md`, UC-01 to UC-14). This page does not repeat them. It shows how the design realises each one: which engine operations carry it, which sequence diagram details it, and which system actors take part that the requirements view leaves implicit.
 
-## 2.1 Use case diagram
+## 2.1 Use case diagram (design view)
 
-Mermaid has no UML use case notation, so actors are rounded nodes and use cases are stadium shapes inside the system boundary. Dotted arrows carry UML `«include»` and `«extend»`.
+Mermaid has no UML use case notation, so actors are rounded nodes and use cases are stadium shapes inside the system boundary. Dotted arrows carry UML `«include»` and `«extend»`. Compared with the requirements diagram, this one adds the two system actors the design depends on: the simulated `DeliveryProvider` and the `OrderEventBus` that links tabs on one device (NFR11).
 
 ```mermaid
 flowchart LR
+    visitor(["Visitor"])
     customer(["Customer"])
     kitchen(["Kitchen staff"])
     owner(["Stall owner"])
     admin(["Hawker centre administrator"])
-    delivery[["DeliveryProvider"]]
+    delivery[["DeliveryProvider (simulated)"]]
+    bus[["OrderEventBus"]]
 
     subgraph sys["Food Ordering System"]
         direction TB
         UC01(["UC-01 Register and sign in"])
-        UC02(["UC-02 Manage delivery addresses"])
-        UC03(["UC-03 Browse and search stalls"])
-        UC04(["UC-04 View menu"])
-        UC05(["UC-05 Customise item and add to cart"])
-        UC06(["UC-06 Edit cart"])
-        UC07(["UC-07 Place order"])
-        UC08(["UC-08 Pay (simulated)"])
-        UC09(["UC-09 Track order"])
-        UC10(["UC-10 Cancel order"])
-        UC11(["UC-11 View history and reorder"])
-        UC12(["UC-12 Rate delivered order"])
-        UC13(["UC-13 Delete account"])
-        UC14(["UC-14 Work kitchen queue"])
-        UC15(["UC-15 Reject order"])
-        UC16(["UC-16 Manage menu and availability"])
-        UC17(["UC-17 Set hours, pause, prep time"])
-        UC18(["UC-18 Add kitchen staff"])
-        UC19(["UC-19 Administer stalls"])
-        UC20(["UC-20 Advance delivery"])
+        UC02(["UC-02 Browse and search stalls"])
+        UC03(["UC-03 View menu and customise item"])
+        UC04(["UC-04 Manage cart"])
+        UC05(["UC-05 Check out and pay"])
+        UC06(["UC-06 Track order"])
+        UC07(["UC-07 Cancel order"])
+        UC08(["UC-08 View history and reorder"])
+        UC09(["UC-09 Manage delivery addresses"])
+        UC10(["UC-10 Process incoming orders"])
+        UC11(["UC-11 Manage menu, hours and staff"])
+        UC12(["UC-12 Manage stalls"])
+        UC13(["UC-13 Rate delivered order"])
+        UC14(["UC-14 Delete account"])
     end
 
-    customer --- UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC09 & UC10 & UC11 & UC12 & UC13
-    kitchen --- UC14 & UC15
-    owner --- UC14 & UC16 & UC17 & UC18
-    admin --- UC19
-    delivery --- UC20
+    visitor --- UC01 & UC02 & UC03 & UC04
+    customer --- UC05 & UC06 & UC07 & UC08 & UC09 & UC13 & UC14
+    kitchen --- UC10
+    owner --- UC10 & UC11
+    admin --- UC12
+    delivery --- UC06
+    bus --- UC06 & UC10
 
-    UC07 -. "«include»" .-> UC08
-    UC07 -. "«include»" .-> UC01
-    UC04 -. "«extend»" .-> UC05
-    UC14 -. "«extend»" .-> UC15
-    UC20 -. "«include»" .-> UC09
+    UC05 -. "«include»" .-> UC01
+    UC05 -. "«include»" .-> UC09
+    UC03 -. "«extend»" .-> UC04
+    UC08 -. "«include»" .-> UC04
+    UC07 -. "«extend»" .-> UC06
+    UC13 -. "«extend»" .-> UC06
 ```
 
-## 2.2 Use case descriptions
+## 2.2 How each use case is realised
 
-### UC-01 Register and sign in (FR01, NFR04)
+| Use case | Requirements | Engine operations (`OrderEngine`) | Core functions (`FosCore`) | Detailed in |
+| --- | --- | --- | --- | --- |
+| UC-01 Register and sign in | FR01, NFR04, NFR05 | `register`, `signIn`, `signOut`, `currentSession` | `validate_registration` | [3.5](03-sequence-diagrams.md#35-sign-in-per-tab-uc-01-fr01-nfr12) |
+| UC-02 Browse and search stalls | FR02, FR07, NFR13 | `listStalls` | `open_state`, `stall_summary`, `rank_stalls`, `search_catalogue` | 4.1, ADR-0003 |
+| UC-03 View menu and customise item | FR03, FR13 | `getMenu`, `addToCart` | `validate_option_selection`, `price_line`, `cart_add` | 4.1 |
+| UC-04 Manage cart | FR04, FR08, FR13, NFR06 | `getCart`, `priceCart`, `setLineQuantity`, `setLineNote`, `removeLine`, `clearCart` | `cart_*`, `sanitize_cart`, `price_cart` | 4.1 |
+| UC-05 Check out and pay | FR05, FR09, FR11, NFR04 | `priceCart`, `placeOrder` | `luhn_valid`, `card_expiry_valid` (view), `place_order` | [3.1](03-sequence-diagrams.md#31-place-order-uc-05-fr05-fr09) |
+| UC-06 Track order | FR06, FR15, NFR11 | `getOrder`, `subscribe` | `transition`, `due_delivery_steps`, `eta_minutes` | [3.2](03-sequence-diagrams.md#32-kitchen-accepts-and-moves-an-order-uc-10-fr14-fr15-nfr11), [3.3](03-sequence-diagrams.md#33-simulated-delivery-uc-06-fr06) |
+| UC-07 Cancel order | FR12 | `cancelOrder` | `transition` (cancel), `allowed_actions` | [3.4](03-sequence-diagrams.md#34-customer-cancels-while-the-kitchen-starts-uc-07-fr12) |
+| UC-08 View history and reorder | FR10 | `listMyOrders`, `reorder` | `reorder` | 4.1 |
+| UC-09 Manage delivery addresses | FR11 | `listAddresses`, `addAddress`, `updateAddress`, `removeAddress`, `setDefaultAddress` | `validate_address`, `next_default_address` | 4.1 |
+| UC-10 Process incoming orders | FR14, FR15, NFR11, NFR12 | `getKitchenQueue`, `acceptOrder`, `rejectOrder`, `startPreparing`, `markReady`, `subscribe` | `authorize`, `transition`, `allowed_actions` | [3.2](03-sequence-diagrams.md#32-kitchen-accepts-and-moves-an-order-uc-10-fr14-fr15-nfr11), 5.4 |
+| UC-11 Manage menu, hours and staff | FR16, FR17, FR20, NFR12 | `getMyStall`, `updateStallSettings`, section and item operations, `setItemAvailability`, staff account operations | `validate_menu_item`, `build_menu_item`, `validate_stall_settings`, `authorize` | [3.6](03-sequence-diagrams.md#36-owner-removes-a-staff-account-uc-11-fr20) |
+| UC-12 Manage stalls | FR05, FR18, NFR12 | `listAllStalls`, `createStall`, `setStallSuspended`, `getPlatformSettings`, `updatePlatformSettings` | `authorize`, `validate_platform_settings` | 4.1 |
+| UC-13 Rate delivered order | FR19 | `rateOrder` | `rate` | 5.1 |
+| UC-14 Delete account | NFR05 | `deleteAccount` | `anonymise_order` | 4.1 |
 
-| Field | Value |
-| --- | --- |
-| Actors | Customer (kitchen staff, owners and admins sign in only) |
-| Preconditions | None |
-| Main flow | 1. Visitor enters name, email and password. 2. Engine validates and hashes the password (PBKDF2-SHA-256, Web Crypto). 3. Account is created with role customer and the tab is signed in. |
-| Alternatives | 2a. Email already used: refused without revealing account details. 2b. Password under 8 characters: inline message. Sign-in with wrong details: refused, no session created. |
-| Postconditions | A session for this tab only, so other tabs keep their own role. |
+## 2.3 Design decisions that shape the use cases
 
-### UC-03 Browse and search stalls (FR02, FR07, FR17, FR18)
-
-| Field | Value |
-| --- | --- |
-| Actors | Customer, anonymous visitor |
-| Main flow | 1. App lists stalls: open first, then by rating, rating count and name. 2. Visitor types a dish or stall name, or picks cuisine and diet filters. 3. List narrows within 100 ms and keeps the same order. |
-| Alternatives | 3a. Nothing matches: empty state offers to clear filters. 1a. Offline after a first visit: cached list shown with an offline banner (NFR13). |
-| Postconditions | None (read only). Suspended stalls never appear. |
-
-### UC-05 Customise item and add to cart (FR04, FR13)
-
-| Field | Value |
-| --- | --- |
-| Actors | Customer |
-| Preconditions | Item available, stall open. |
-| Main flow | 1. Customer opens an item. 2. Picks options in each group; price updates live. 3. Sets quantity and an optional note. 4. Adds to cart. |
-| Alternatives | 2a. A required group is empty or a maximum is exceeded: add is disabled and the engine would refuse it. 4a. Cart holds another stall: customer confirms replacing it or cancels. 4b. Same item with same options already in cart: quantity increases. |
-| Postconditions | Cart saved on the device (NFR06). |
-
-### UC-07 Place order (FR05, FR09, FR11)
-
-| Field | Value |
-| --- | --- |
-| Actors | Customer |
-| Preconditions | Signed in, cart not empty, an address chosen, online (NFR13). |
-| Data | Address, payment method, total shown on screen, idempotency key. |
-| Main flow | 1. Customer reviews totals (subtotal, delivery fee, service fee). 2. Chooses cash on delivery or simulated card; card form checks Luhn and expiry locally. 3. Taps Place order. 4. Engine re-prices, checks availability and opening hours, saves the order as Placed with line snapshots, empties the cart and publishes `order.placed`. 5. App shows order number and estimated delivery time. |
-| Alternatives | 4a. Total changed: shown the new total to accept. 4b. Item sold out or stall closed meanwhile: told which, order not placed. 3a. Double tap or retry: the same key returns the same order. |
-| Postconditions | Order is Placed and appears in the kitchen queue and in history. No card data is stored. |
-
-### UC-09 Track order (FR06, NFR11)
-
-| Field | Value |
-| --- | --- |
-| Actors | Customer |
-| Main flow | 1. Customer opens the order. 2. View shows the status timeline with times and the estimated delivery time. 3. Each change from the kitchen or the delivery provider appears within 1 s without refresh. |
-| Alternatives | 3a. Rejected: reason shown. 3b. Tab was hidden: on return it re-reads the order and shows the latest status. |
-
-### UC-10 Cancel order (FR12)
-
-| Field | Value |
-| --- | --- |
-| Actors | Customer |
-| Preconditions | Order is Placed or Accepted. |
-| Main flow | 1. Customer taps Cancel and confirms. 2. Engine checks the state machine and version. 3. Order becomes Cancelled; kitchen view removes it. |
-| Alternatives | 2a. Kitchen started preparing in the meantime: refused, view refreshes to Preparing. |
-
-### UC-14 Work kitchen queue (FR14, FR15)
-
-| Field | Value |
-| --- | --- |
-| Actors | Kitchen staff, Stall owner |
-| Preconditions | Signed in to a kitchen or owner account of this stall. |
-| Main flow | 1. Queue shows New, Accepted, Preparing and Ready columns, oldest first, with items, options, notes and time since placing. 2. A new order raises an alert and optional sound. 3. Staff accept (one tap), then start preparing, then mark ready. 4. Each change appears on the customer's tracking view. |
-| Alternatives | 3a. Two staff act on the same order: the second gets a conflict and the card refreshes. |
-| Postconditions | Ready orders get a delivery plan and leave the kitchen's hands. |
-
-### UC-15 Reject order (FR14)
-
-| Field | Value |
-| --- | --- |
-| Actors | Kitchen staff, Stall owner |
-| Preconditions | Order is Placed. |
-| Main flow | 1. Staff choose Reject and a reason from the fixed list. 2. Order becomes Rejected and the customer sees the reason. |
-| Alternatives | 1a. No reason chosen: not possible. |
-
-### UC-16 Manage menu and availability (FR16)
-
-| Field | Value |
-| --- | --- |
-| Actors | Stall owner |
-| Main flow | Add, edit and remove sections, items and option groups; change prices; toggle sold out. Open customer menus update without reload. |
-| Alternatives | Price outside RM 0.00 to RM 999.99: refused. Deleting a section that still has items: refused. |
-| Postconditions | Orders already placed keep their prices. |
-
-### UC-17 Set hours, pause and prep time (FR17)
-
-| Field | Value |
-| --- | --- |
-| Actors | Stall owner |
-| Main flow | Set weekly hours, pause or resume new orders, set average preparation time. |
-| Postconditions | List shows the stall closed when outside hours or paused; new estimates use the new prep time; existing orders are unaffected. |
-
-### UC-19 Administer stalls (FR18)
-
-| Field | Value |
-| --- | --- |
-| Actors | Hawker centre administrator |
-| Main flow | Create a stall with name, cuisine, delivery fee, delivery time and its owner account; suspend or reinstate a stall. |
-| Postconditions | A suspended stall disappears from customer views at once and takes no new orders; its owner can still sign in and see past orders. |
-
-### UC-20 Advance delivery (FR06)
-
-| Field | Value |
-| --- | --- |
-| Actors | DeliveryProvider (simulated) |
-| Preconditions | Order is Ready and has a delivery plan. |
-| Main flow | At each planned time the provider moves the order to Picked up, On the way and Delivered. The estimate is recalculated each time. |
-| Alternatives | All tabs were closed: the overdue steps are applied in order the next time any tab opens. |
-
-### Simpler use cases
-
-| Use case | Requirement | Engine operations |
-| --- | --- | --- |
-| UC-02 Manage delivery addresses | FR11 | `listAddresses`, `addAddress`, `updateAddress`, `removeAddress`, `setDefaultAddress` |
-| UC-04 View menu | FR03 | `getMenu` |
-| UC-06 Edit cart | FR08, NFR06 | `setLineQuantity`, `setLineNote`, `removeLine`, `clearCart`, `priceCart` |
-| UC-08 Pay (simulated) | FR09, NFR04 | Card checks with `luhn_valid` and `card_expiry_valid` in the view; only the method reaches `placeOrder` |
-| UC-11 View history and reorder | FR10 | `listMyOrders`, `reorder` |
-| UC-12 Rate delivered order | FR19 | `rateOrder` |
-| UC-13 Delete account | NFR05 | `deleteAccount` |
-| UC-18 Add kitchen staff | Supports FR14 (assumption, see engine contract) | `createKitchenStaff` |
+- **Sessions are per tab.** A visitor can be a customer in one tab and kitchen staff in another on the same device, which is how UC-06 and UC-10 are demonstrated together (assumption AS-02).
+- **The cart works signed out.** UC-03 and UC-04 belong to the visitor; signing in is needed only at UC-05.
+- **The system actors act through the same rules.** The simulated delivery provider moves orders with `transition`, so it cannot skip a status any more than kitchen staff can (FR06).
+- **Views ask the core what is allowed.** Buttons for UC-07, UC-10 and UC-13 come from `allowed_actions`, so the view and the engine cannot disagree (NFR12).

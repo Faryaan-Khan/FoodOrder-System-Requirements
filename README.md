@@ -29,7 +29,7 @@ The order engine (pricing, cart rules, the order state machine and kitchen
 queue) is written in Rust and compiled to WebAssembly, where it runs in a Web
 Worker behind a typed `OrderEngine` interface. The client is React and
 TypeScript. The reasons are recorded in the architecture decision records in
-[`docs/design/`](docs/design/).
+[`docs/design/adr/`](docs/design/adr/).
 
 ## Process
 

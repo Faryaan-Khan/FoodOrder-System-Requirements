@@ -372,8 +372,8 @@ Each description follows the tabular form Sommerville uses (Figure 5.4): actors,
 
 1. The system adds the order to the New column of the queue and raises an alert.
 2. Kitchen staff open the order and see items, options, notes and time since placing.
-3. Staff accept it; the order moves to Accepted.
-4. Staff move it to Preparing, then to Ready, with one action each.
+3. Staff accept it; the order moves to the Accepted group.
+4. Staff start it, moving it to Preparing, then mark it Ready, with one action each.
 5. The system time-stamps each change and sends it to the customer (UC-06).
 
 **Alternative flows**
@@ -387,6 +387,7 @@ Each description follows the tabular form Sommerville uses (Figure 5.4): actors,
 - [ ] AC-10.2 Only orders for the staff member's stall appear (FR14, NFR12).
 - [ ] AC-10.3 Rejection cannot be submitted without a reason (FR14).
 - [ ] AC-10.4 Each status change takes one action and cannot skip a status (FR15).
+- [ ] AC-10.5 The queue shows four groups, New, Accepted, Preparing and Ready; an accepted order waits in Accepted until started (FR14).
 
 ### UC-11 Manage menu, hours and staff
 
