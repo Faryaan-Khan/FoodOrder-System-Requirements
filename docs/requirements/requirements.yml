@@ -546,6 +546,7 @@ requirements:
       - After removal, the staff account can no longer sign in and any open session is signed out.
     depends: [FR18, NFR12]
     release: v1.0.0
+    issue: 35
     use_cases: [UC-11]
     design: [StaffAccountsView, AuthService, Permission]
     tests: [CT-REST-03, UT-AUTH-04]

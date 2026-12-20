@@ -36,7 +36,7 @@ IDs are never reused. A deleted requirement keeps its ID with status recorded in
 
 ## Changing a requirement
 
-1. Edit [`requirements.yml`](requirements.yml). For a requirement that is already baselined, add a change request to [SRS section 9](srs.md#9-system-evolution-and-change-log) and set its status to `changed`.
+1. Edit [`requirements.yml`](requirements.yml). Add new fit criteria at the end of a requirement's list, never in the middle, because test cases refer to them by position. For a requirement that is already baselined, add a change request to [SRS section 9](srs.md#9-system-evolution-and-change-log) and set its status to `changed`.
 2. Regenerate the SRS requirement sections and the traceability matrix:
 
    ```bash
