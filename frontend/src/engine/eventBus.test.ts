@@ -33,7 +33,7 @@ describe('version gate', () => {
 
   it('always passes events that are not about an order', () => {
     const gate = createVersionGate();
-    const event: EngineEvent = { type: 'menu.changed', restaurant_id: 's1', updated_at: '2026-12-20T00:00:00Z' };
+    const event: EngineEvent = { type: 'menu.changed', stall_id: 's1', updated_at: '2026-12-20T00:00:00Z' };
     expect(gate.accept(event)).toBe(true);
     expect(gate.accept(event)).toBe(true);
   });

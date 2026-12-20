@@ -101,7 +101,8 @@ const EVENT_TYPES = new Set([
   'order.status_changed',
   'order.rated',
   'menu.changed',
-  'restaurant.changed',
+  'stall.changed',
+  'settings.changed',
   'session.ended',
 ]);
 

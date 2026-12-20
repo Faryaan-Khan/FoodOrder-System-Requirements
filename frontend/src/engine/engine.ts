@@ -12,19 +12,27 @@ export const ENGINE_SCHEMA: DbSchema = {
   version: 1,
   stores: [
     { name: 'meta', keyPath: 'key' },
-    { name: 'accounts', keyPath: 'id', indexes: [{ name: 'by_email', keyPath: 'email', unique: true }] },
+    {
+      name: 'accounts',
+      keyPath: 'id',
+      indexes: [
+        { name: 'by_email', keyPath: 'email', unique: true },
+        { name: 'by_stall', keyPath: 'stall_id' },
+      ],
+    },
     { name: 'credentials', keyPath: 'account_id' },
-    { name: 'sessions', keyPath: 'token' },
+    { name: 'sessions', keyPath: 'token', indexes: [{ name: 'by_account', keyPath: 'account_id' }] },
     { name: 'addresses', keyPath: 'id', indexes: [{ name: 'by_account', keyPath: 'account_id' }] },
     { name: 'stalls', keyPath: 'id' },
-    { name: 'menus', keyPath: 'restaurant_id' },
+    { name: 'menus', keyPath: 'stall_id' },
+    { name: 'settings', keyPath: 'key' },
     { name: 'carts', keyPath: 'device' },
     {
       name: 'orders',
       keyPath: 'id',
       indexes: [
         { name: 'by_customer', keyPath: 'customer_id' },
-        { name: 'by_stall_status', keyPath: ['restaurant_id', 'status'] },
+        { name: 'by_stall_status', keyPath: ['stall_id', 'status'] },
       ],
     },
     { name: 'idempotency', keyPath: 'key' },
