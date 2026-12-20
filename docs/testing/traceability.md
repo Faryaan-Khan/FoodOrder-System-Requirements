@@ -2,7 +2,7 @@
 
 # Requirements Traceability Matrix
 
-Forward traceability from each requirement and fit criterion to the test cases that verify it, generated against requirements catalogue version 1.7.0. Test case details are in the [test case specification](test-cases.md).
+Forward traceability from each requirement and fit criterion to the test cases that verify it, generated against requirements catalogue version 1.8.0. Test case details are in the [test case specification](test-cases.md).
 
 ## Coverage summary
 
@@ -37,7 +37,7 @@ Forward traceability from each requirement and fit criterion to the test cases t
 | NFR06 | Reliability of the cart | should | v0.5.0 | 2 | 2/2 | UAT-08, UT-WEB-01 |
 | NFR07 | Portability and responsive layout | must | v1.0.0 | 2 | 2/2 | AT-10, AT-13, ST-07, VT-01 |
 | NFR08 | Maintainability | must | v0.2.0 | 2 | 2/2 | CI-01, CI-02 |
-| NFR09 | Free, static hosting | must | v0.2.0 | 1 | 1/1 | ST-08 |
+| NFR09 | Free, static hosting | must | v0.2.0 | 2 | 2/2 | ST-08 |
 | NFR10 | Localisation for Malaysia | should | v0.3.0 | 2 | 2/2 | UT-CORE-04, UT-CORE-09 |
 | NFR11 | Timeliness of order events | must | v0.6.0 | 2 | 2/2 | CT-ENG-01, PT-04, ST-09, UAT-02, UT-CORE-14 |
 | NFR12 | Role-based access control | must | v0.6.0 | 4 | 4/4 | CT-AUTH-02, CT-ENG-02, ST-06, UAT-04, UT-AUTH-03, UT-AUTH-04 |
@@ -300,7 +300,8 @@ Forward traceability from each requirement and fit criterion to the test cases t
 
 | # | Fit criterion | Test cases | Levels |
 |---|---|---|---|
-| 1 | The deploy workflow publishes the build to GitHub Pages and the site works with no other service. | ST-08 | system |
+| 1 | The deployed build runs on the free static host and the site works with no other service. | ST-08 | system |
+| 2 | Hosting the site uses only the host's free plan, with no paid add-on and no server-side function. | ST-08 | system |
 
 ### NFR10 Localisation for Malaysia
 

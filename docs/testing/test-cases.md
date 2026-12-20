@@ -2,7 +2,7 @@
 
 # Test Case Specification
 
-Generated from `test-cases.yml` against requirements catalogue version 1.7.0. Part of the [Master Test Plan](test-plan.md); the reverse view is the [traceability matrix](traceability.md).
+Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Part of the [Master Test Plan](test-plan.md); the reverse view is the [traceability matrix](traceability.md).
 
 | Prefix | Level |
 |---|---|
@@ -74,7 +74,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.7.0. Pa
 | [UT-AUTH-04](#ut-auth-04) | Who may create owner and staff accounts | unit | NFR12 (4), FR20 (1) | v1.0.0 |
 | [CT-REST-03](#ct-rest-03) | Stall staff accounts can be created, limited and removed | component | FR20 (1, 2, 3, 4) | v1.0.0 |
 | [ST-07](#st-07) | Works across browsers and viewports | system | NFR07 (1, 2) | v1.0.0 |
-| [ST-08](#st-08) | Deployed site works with no other service | system | NFR09 (1) | v0.2.0 |
+| [ST-08](#st-08) | Deployed site works on the free static host alone | system | NFR09 (1, 2) | v0.2.0 |
 | [ST-11](#st-11) | Offline start after the first visit | system | NFR13 (1, 2) | v1.0.0 |
 | [CT-ENG-01](#ct-eng-01) | The engine host conforms to the OrderEngine interface | component | FR05 (2), FR06 (2), NFR11 (2) | v0.2.0 |
 | [CT-ENG-02](#ct-eng-02) | The engine host enforces roles and ownership | component | NFR12 (2, 3) | v0.6.0 |
@@ -571,7 +571,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.7.0. Pa
 | Technique | guideline |
 | Verifies | NFR04 fit 1, 2, 3; NFR12 fit 2 |
 | Steps and data | Register, pay by card, then dump localStorage, IndexedDB and Cache Storage and search for the password and card number. Read the deployed page's Content Security Policy. As a customer, call a kitchen engine action from the page context. |
-| Expected result | Neither secret is found; the policy (a meta tag, since GitHub Pages cannot send headers) has no unsafe-inline in script-src, allows WebAssembly only through wasm-unsafe-eval, and allows no third-party script origin; the engine call returns an authorisation error. |
+| Expected result | Neither secret is found; the Content-Security-Policy response header from the host has no unsafe-inline in script-src, allows WebAssembly only through wasm-unsafe-eval, allows no third-party script origin and sets frame-ancestors 'none'; any meta policy left in the page is identical or absent; the engine call returns an authorisation error. |
 | Automated in | `frontend/e2e/security.spec.ts` |
 | First release | v0.5.0 |
 
@@ -885,15 +885,15 @@ Generated from `test-cases.yml` against requirements catalogue version 1.7.0. Pa
 
 ### ST-08
 
-**Deployed site works with no other service**
+**Deployed site works on the free static host alone**
 
 | Field | Value |
 |---|---|
 | Level | system |
-| Technique | scenario |
-| Verifies | NFR09 fit 1 |
-| Steps and data | Open the GitHub Pages URL with every request to another origin blocked, and complete a browse-to-order journey. |
-| Expected result | The journey completes; no request leaves the Pages origin (fonts, images and the WebAssembly file are served from the site itself). |
+| Technique | scenario, inspection |
+| Verifies | NFR09 fit 1, 2 |
+| Steps and data | Open the pull request's preview deployment, and after release the production URL, with every request to another origin blocked, and complete a browse-to-order journey. Inspect the deployment: vercel.json, the deployed file list and the project's plan in the Vercel dashboard. |
+| Expected result | The journey completes and no request leaves the site's own origin (fonts, images and the WebAssembly file are served from the site itself); the deployment holds only the static files of frontend/dist, with no functions, middleware, database or other server feature; the Vercel project is on the free Hobby plan with no paid add-on. |
 | Automated in | `frontend/e2e/deploy-smoke.spec.ts (runs after the deploy workflow)` |
 | First release | v0.2.0 |
 
