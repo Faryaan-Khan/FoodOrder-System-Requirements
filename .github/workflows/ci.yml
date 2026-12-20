@@ -22,6 +22,7 @@ jobs:
       backend: ${{ steps.parts.outputs.backend }}
       docs: ${{ steps.parts.outputs.docs }}
       wasm: ${{ steps.parts.outputs.wasm }}
+      engine: ${{ steps.parts.outputs.engine }}
     steps:
       - uses: actions/checkout@v4
       - id: parts
@@ -30,6 +31,7 @@ jobs:
           [ -f frontend/package.json ] && echo "frontend=true" >> "$GITHUB_OUTPUT" || echo "frontend=false" >> "$GITHUB_OUTPUT"
           [ -f backend/Cargo.toml ] && echo "backend=true" >> "$GITHUB_OUTPUT" || echo "backend=false" >> "$GITHUB_OUTPUT"
           [ -f backend/Cargo.toml ] && echo "wasm=true" >> "$GITHUB_OUTPUT" || echo "wasm=false" >> "$GITHUB_OUTPUT"
+          [ -f backend/crates/fos-engine/Cargo.toml ] && echo "engine=true" >> "$GITHUB_OUTPUT" || echo "engine=false" >> "$GITHUB_OUTPUT"
           [ -d docs ] && echo "docs=true" >> "$GITHUB_OUTPUT" || echo "docs=false" >> "$GITHUB_OUTPUT"
           echo "### Parts found" >> "$GITHUB_STEP_SUMMARY"
           for p in frontend/package.json backend/Cargo.toml docs; do
@@ -127,14 +129,22 @@ jobs:
         if: needs.detect.outputs.wasm == 'true'
         run: cargo install wasm-pack --version 0.13.1 --locked
       - run: npm ci
-      - name: Build the Rust core for the tests (if the front end has a wasm script)
-        if: needs.detect.outputs.backend == 'true'
+      - name: Build the Rust core for the tests
+        if: needs.detect.outputs.engine == 'true'
         run: npm run wasm --if-present
       - name: Lint
         run: npm run lint --if-present
       - name: Type check
         run: npm run typecheck --if-present
+      - name: Unit and component tests (against the real Rust core)
+        if: needs.detect.outputs.engine == 'true'
+        env:
+          # Set only when the engine exists: the host suite then fails instead of
+          # falling back to the TypeScript test double if the core does not load.
+          FOS_ENGINE_PKG: ${{ github.workspace }}/backend/crates/fos-engine/pkg
+        run: npm test --if-present
       - name: Unit and component tests
+        if: needs.detect.outputs.engine != 'true'
         run: npm test --if-present
       - name: Build
         run: npm run build
