@@ -169,10 +169,47 @@ jobs:
           rustup component add llvm-tools-preview
           cargo llvm-cov -p fos-core --fail-under-lines 85 --summary-only
 
+  wasm-smoke:
+    name: WebAssembly engine smoke test
+    needs: detect
+    if: needs.detect.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - id: smoke
+        name: Skip until the smoke test exists
+        run: |
+          if [ -f crates/fos-engine/tests/smoke.mjs ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "No backend/crates/fos-engine/tests/smoke.mjs yet, smoke test skipped." >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.smoke.outputs.present == 'true'
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        if: steps.smoke.outputs.present == 'true'
+        with:
+          workspaces: backend
+      - uses: actions/setup-node@v4
+        if: steps.smoke.outputs.present == 'true'
+        with:
+          node-version: 22
+      - name: Install wasm-pack
+        if: steps.smoke.outputs.present == 'true'
+        run: cargo install wasm-pack --version 0.13.1 --locked
+      - name: Build the engine for Node
+        if: steps.smoke.outputs.present == 'true'
+        run: wasm-pack build crates/fos-engine --target nodejs --out-dir pkg-node
+      - name: Run the smoke test
+        if: steps.smoke.outputs.present == 'true'
+        run: node crates/fos-engine/tests/smoke.mjs crates/fos-engine/pkg-node
+
   ci-ok:
     name: CI passed
     if: always()
-    needs: [detect, docs, frontend, backend]
+    needs: [detect, docs, frontend, backend, wasm-smoke]
     runs-on: ubuntu-latest
     steps:
       - name: Fail if any required job failed
