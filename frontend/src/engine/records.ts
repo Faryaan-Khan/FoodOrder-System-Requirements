@@ -13,7 +13,7 @@ export type SessionRecord = {
 
 export type AddressRecord = Address & { account_id: string; created_at: string };
 
-/** `must_change_password` is set on accounts made with a temporary password (FR18 fit 6). */
+/** `must_change_password` is set on accounts made with a temporary password (FR18 fit 5, FR20 fit 4). */
 export type AccountRecord = Account & { email_key: string; must_change_password?: boolean };
 
 /** Menu without the stall (stored separately), plus soft-deleted items for reorder. */

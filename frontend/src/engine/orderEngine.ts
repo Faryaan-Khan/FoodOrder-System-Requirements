@@ -81,7 +81,7 @@ export interface FirstRunOperations {
    * when the sample centre was loaded.
    */
   removeSampleCentre(): Promise<void>;
-  /** Replaces the password; required before anything else for temporary passwords (FR18 fit 6). */
+  /** Replaces the password; required before anything else for temporary passwords (FR18 fit 5, FR20 fit 4). */
   changePassword(current: string, next: string): Promise<Session>;
 }
 
@@ -189,7 +189,7 @@ export function createHostEngine(deps: HostDeps): HostEngine {
       if (ended) deps.publish({ type: 'session.ended', account_id: ended });
       fail('unauthenticated');
     }
-    // An account made with a temporary password must choose its own first (FR18 fit 6).
+    // An account made with a temporary password must choose its own first (FR18 fit 5, FR20 fit 4).
     if (account.must_change_password && !options.duringPasswordChange) {
       fail('forbidden', 'Please choose a new password first.');
     }
