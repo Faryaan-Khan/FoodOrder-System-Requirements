@@ -45,7 +45,7 @@ flowchart TB
     user(["Customer, kitchen staff, stall owner, administrator"])
 
     subgraph gh["GitHub"]
-        pages["GitHub Pages<br/>static files: index.html, JS chunks,<br/>fos_engine_bg.wasm, seed.json"]
+        pages["GitHub Pages<br/>static files: index.html, JS chunks<br/>(sample centre in its own chunk),<br/>fos_engine_bg.wasm"]
         actions["GitHub Actions<br/>CI and deploy"]
     end
 
@@ -124,7 +124,7 @@ The `fos-engine` crate is a thin wrapper: it converts JSON to Rust types, calls 
 | `WebCryptoPbkdf2` | Hash and verify passwords | `PasswordHasher` |
 | `SystemClock`, `UuidV7Source` | Current time, new ids, daily order numbers | `Clock`, `IdSource` |
 | `SessionStore` | Per-tab token in `sessionStorage` (and `localStorage` when remembered) | |
-| `SeedLoader` | First run: load `seed.json` (stalls, menus, demo accounts) into IndexedDB | |
+| `SetupService` | Centre status; `setUpCentre`; `loadSampleCentre` imports the `SampleCentreSeed` module on demand and writes it with hashed passwords | |
 
 ### 6.4.3 React application
 
@@ -153,8 +153,8 @@ flowchart LR
 
 - **Base path.** The site is served from `/<repository>/`; Vite's `base` and the service worker scope use it.
 - **Content Security Policy.** GitHub Pages cannot set response headers, so the policy is a `<meta http-equiv="Content-Security-Policy">` in `index.html`: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'`. `'wasm-unsafe-eval'` is needed to compile WebAssembly and does not allow JavaScript `eval`. No inline scripts (NFR04).
-- **Caching.** Built files have content hashes. The `ServiceWorker` precaches the app shell, the WASM file and `seed.json`, and uses stale-while-revalidate for images (NFR13).
-- **Seed data.** `seed.json` holds the hawker centre's stalls, menus and demo accounts. It is versioned; a new seed version is merged into existing IndexedDB data without deleting orders.
+- **Caching.** Built files have content hashes. The `ServiceWorker` precaches the app shell and the WASM file and uses stale-while-revalidate for images (NFR13). The `SampleCentreSeed` chunk is fetched only when someone chooses to load the sample centre.
+- **First run.** There is no server to hold a shared first administrator, so each browser starts empty and offers "Set up your centre" or "Load sample centre" (engine contract, first run). The live site therefore works for anyone who opens it: a reviewer can load the sample centre and sign in with the published sample logins shown on the sign-in screen.
 
 ## 6.6 Evolution: adding a server later
 
@@ -180,7 +180,7 @@ frontend/                React + TypeScript (Vite)
   src/engine/            engine host: worker, repository, bus, provider, crypto
   src/contract/          engine-api.ts copied from docs/design/api (CI checks they match)
   src/views/             customer, kitchen, owner, admin
-  public/seed.json       hawker centre seed data
+  src/engine/SampleCentreSeed.ts  sample stalls, menus and six accounts, loaded on demand
 docs/design/             this design
 ```
 
@@ -208,7 +208,8 @@ The folder is called `backend/` because the README names it so; it holds the Rus
 
 | Risk | Effect | Mitigation |
 | --- | --- | --- |
-| Data lives on one device | Customer and kitchen must share a browser profile; clearing site data loses orders | Stated as assumption AS-02; demo seed reloads; live mode in 6.6 |
+| Data lives on one device | Customer and kitchen must share a browser profile; clearing site data loses orders | Stated as assumption AS-02; the sample centre can be reloaded; live mode in 6.6 |
+| Anyone who opens a fresh browser can become its administrator | Only that browser's data is affected, since nothing is shared | Accepted: the first-run screen appears only while no administrator exists in that browser, and the core refuses a second setup |
 | Browser evicts IndexedDB under storage pressure | Orders lost | Request persistent storage with `navigator.storage.persist()`; data is demonstration data |
 | Two tabs write the same order at once | Lost update | Version check inside one IndexedDB transaction (ADR-0007) |
 | WASM file too large for NFR01 | Slow start | `opt-level = "z"`, `wasm-opt`, no heavy dependencies in the core; WASM excluded from the JS budget as NFR01 allows |

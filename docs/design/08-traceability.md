@@ -2,7 +2,7 @@
 
 > Sommerville §4.4: traceability links each requirement to the parts of the design that realise it, so the impact of a change can be found and every requirement can be shown to be addressed.
 
-The requirements catalogue (`docs/requirements/requirements.yml`, v1.6.0) lists, for each requirement, the design elements that realise it. This page shows where each of those elements is defined in the design, and adds the design-only elements that the catalogue does not name.
+The requirements catalogue (`docs/requirements/requirements.yml`, v1.7.0) lists, for each requirement, the design elements that realise it. This page shows where each of those elements is defined in the design, and adds the design-only elements that the catalogue does not name.
 
 ## 8.1 Requirement to design
 
@@ -25,9 +25,10 @@ The requirements catalogue (`docs/requirements/requirements.yml`, v1.6.0) lists,
 | FR15 | **KitchenQueueView**, **OrderStateMachine**, **OrderEventBus**; transitions T6, T7 | 05 §5.2, 03 §3.2 |
 | FR16 | **MenuEditorView**, **CatalogService**; `validate_menu_item`, `build_menu_item`; line snapshots | api §3, 07 §7.3 |
 | FR17 | **StallSettingsView**, **eta_minutes**; `open_state`, `validate_stall_settings` | api §5, 05 |
-| FR18 | **AdminStallsView**, **CatalogService**; `createStall`, `setStallSuspended` | api §3, 06 §6.4.3 |
+| FR18 | **AdminStallsView**, **CatalogService**; `createStall`, `setStallSuspended`, `assignStallOwner`; temporary password with `must_change_password` and `changePassword` | api §3, 06 §6.4.3 |
 | FR19 | **RatingPrompt**, **rank_stalls**; `rate`; `rating_total`, `rating_count` | api §3, 04 §4.1 |
 | FR20 | **StaffAccountsView**, **AuthService**, **Permission**; staff account operations; session re-check | api §2, 03 §3.6, ADR-0006 |
+| FR21 | **SetupView**, **SampleCentreSeed**; `getCentreStatus`, `setUpCentre`, `loadSampleCentre`, `getSampleLogins`; `validate_centre_setup`, `can_load_sample` | api §3 first run, 03 §3.7, 07 §7.4 |
 | NFR01 | **ADR-0003**, **code splitting** | 06 §6.8, ADR-0003 |
 | NFR02 | **ADR-0004**, **MotionSystem**; engine in a Web Worker | ADR-0004, ADR-0006 |
 | NFR03 | **MotionSystem**, **design tokens** | ADR-0004, 06 §6.4.3 |
@@ -68,7 +69,6 @@ Where the catalogue uses a working name, the design name is given here so both c
 | Idempotency key on `placeOrder` | Prevents duplicate orders on double tap; supports FR05 |
 | `PlatformSettings.travel_minutes` | The "simulated travel time" in FR05 needs a home; one zone per AS-03 |
 | `setSimulationSpeed` | Demonstrations and end-to-end tests of FR06 without waiting real minutes |
-| Seed data | Lets every role be tried on first visit |
 
 ## 8.4 Use cases to design
 
