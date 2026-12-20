@@ -1,0 +1,109 @@
+/*
+ * Design tokens. Names are the contract components use; values are
+ * placeholders until the visual direction is chosen, then only this file
+ * changes. Components read these custom properties, never raw values.
+ */
+:root {
+  /* Colour: paper (customer) */
+  --c-paper: #f4f3ee;
+  --c-paper-shade: #e9e7df;
+  --c-ink: #16140f; /* 15.5:1 on paper */
+  --c-muted: #5e584e; /* 5.1:1 on paper */
+  --c-stool: #c8341a; /* primary; 4.6:1 on paper, white on it 5.3:1 */
+  --c-leaf: #2d6a3e; /* ready, vegetarian; 5.6:1 on paper */
+  --c-kunyit: #e5a118; /* warnings, ageing tickets, focus; ink on it 8:1 */
+  --c-on-stool: #ffffff;
+
+  /* Colour: night (kitchen, admin) */
+  --c-wok: #13110e;
+  --c-wok-raised: #1c1915;
+  --c-wok-line: #2f2a23;
+  --c-night-ink: #ece9df;
+  --c-night-muted: #a59f92;
+  --c-night-red: #eb5a3c; /* 5.2:1 on wok */
+  --c-night-leaf: #4fa35f; /* 6.0:1 on wok */
+
+  /* Semantic, overridden per surface below */
+  --bg: var(--c-paper);
+  --fg: var(--c-ink);
+  --fg-muted: var(--c-muted);
+  --accent: var(--c-stool);
+  --on-accent: var(--c-on-stool);
+  --ok: var(--c-leaf);
+  --warn: var(--c-kunyit);
+  --line: rgb(22 20 15 / 0.18);
+
+  /* Type */
+  --font-display: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  --font-mono: 'Martian Mono', ui-monospace, monospace;
+  --fs-label: 0.8125rem; /* 13 */
+  --fs-body: 1rem; /* 16 */
+  --fs-title: clamp(1.25rem, 1.1rem + 0.6vw, 1.6rem);
+  --fs-display: clamp(2.4rem, 1.6rem + 3.6vw, 4.6rem);
+  --fs-timer: 1.75rem; /* 28 */
+  --lh-body: 1.55;
+
+  /* Space: uneven steps on purpose */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 20px;
+  --sp-5: 32px;
+  --sp-6: 52px;
+  --sp-7: 84px;
+
+  /* Shape */
+  --r-tag: 3px;
+  --r-control: 6px;
+  --r-sheet: 14px;
+  --r-frame: 22px;
+  --rule: 1px solid var(--line);
+  --rule-dashed: 1px dashed var(--line);
+  --shadow-lift: 0 18px 40px -20px rgb(22 20 15 / 0.45); /* the only shadow */
+
+  /* Layout */
+  --content-max: 1240px;
+  --gutter: 16px;
+  --tap: 44px;
+  --focus: 3px solid var(--c-kunyit);
+
+  /* Motion */
+  --e-snap: cubic-bezier(0.2, 0.9, 0.1, 1);
+  --e-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --e-io: cubic-bezier(0.65, 0, 0.35, 1);
+  --e-print: steps(6);
+  --d-tap: 120ms;
+  --d-quick: 220ms;
+  --d-roll: 550ms;
+  --d-print: 600ms; /* per receipt line */
+  --d-sheet: 420ms;
+  --d-route: 650ms;
+  --d-stamp: 420ms;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: 24px;
+  }
+}
+@media (min-width: 1280px) {
+  :root {
+    --gutter: 32px;
+  }
+}
+
+/* Night surface: kitchen, admin, and anywhere marked data-surface="night" */
+[data-surface='night'] {
+  --bg: var(--c-wok);
+  --fg: var(--c-night-ink);
+  --fg-muted: var(--c-night-muted);
+  --accent: var(--c-night-red);
+  --on-accent: var(--c-wok);
+  --ok: var(--c-night-leaf);
+  --line: rgb(236 233 223 / 0.16);
+  color-scheme: dark;
+}
+
+[data-surface='paper'] {
+  color-scheme: light;
+}
