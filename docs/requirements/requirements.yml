@@ -503,7 +503,7 @@ requirements:
     issue: 29
     use_cases: [UC-12]
     design: [AdminStallsView, CatalogService]
-    tests: [CT-ADMIN-01, UAT-09]
+    tests: [CT-ADMIN-01, UAT-09, UT-AUTH-05]
     status: changed
 
   - id: FR19
@@ -588,7 +588,7 @@ requirements:
     release: v0.4.0
     use_cases: [UC-15]
     design: [SetupView, SampleCentreSeed, AuthService]
-    tests: [CT-SETUP-01, CT-SETUP-02, UT-AUTH-05]
+    tests: [CT-SETUP-01, CT-SETUP-02, UT-AUTH-05, ST-13, UAT-09]
     status: proposed
 
   # ------------------------------------------------------------ Non-functional
@@ -689,7 +689,7 @@ requirements:
     issue: 16
     use_cases: [UC-01, UC-05]
     design: [AuthService, PaymentStep, ADR-0002]
-    tests: [UT-AUTH-02, ST-06, CT-CHECKOUT-02]
+    tests: [UT-AUTH-02, ST-06, CT-CHECKOUT-02, CT-SETUP-02, ST-13, UT-AUTH-05]
     status: changed
 
   - id: NFR05
