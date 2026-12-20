@@ -106,6 +106,57 @@ cases:
     where: frontend/e2e/accounts.spec.ts
     release: v0.4.0
 
+  - id: UT-AUTH-05
+    title: Temporary and sample passwords are hashed and gate the account
+    level: unit
+    technique: guideline, state-transition
+    verifies: {NFR04: [4], FR18: [5]}
+    steps: >-
+      Assign a stall owner with a temporary password; load the sample centre;
+      read every stored credential. As the owner with the temporary password,
+      call every engine operation other than changing the password, then
+      change it and call them again.
+    expected: Every stored credential, temporary and sample ones included, is a salted PBKDF2-SHA-256 hash with no plain text anywhere in storage; while the temporary password is unchanged every other operation is refused; after the change the owner's normal permissions apply and the temporary password no longer signs in.
+    where: frontend/src/engine/host.test.ts (engine host), core/src/auth.rs (tests module)
+    release: v0.4.0
+
+  - id: CT-SETUP-01
+    title: First-run set-up creates exactly one administrator
+    level: component
+    technique: state-transition
+    verifies: {FR21: [1, 2]}
+    steps: >-
+      Open the app with empty storage; choose Set up your centre with a name,
+      email and password; reload; call the set-up operation again directly on
+      the engine, and once more from a second tab at the same moment.
+    expected: Empty storage shows the set-up screen with both choices; set-up creates one administrator and signs them in; after that the set-up screen no longer appears and every further set-up call is refused by the engine, including the concurrent one, so exactly one administrator exists.
+    where: frontend/src/features/setup/Setup.test.tsx
+    release: v0.4.0
+
+  - id: CT-SETUP-02
+    title: Sample centre loads stalls and one account per role
+    level: component
+    technique: scenario, guideline
+    verifies: {FR21: [3, 4, 5], NFR04: [5]}
+    steps: >-
+      Choose Load sample centre in one storage instance; list stalls, menus
+      and accounts; open the sign-in screen; open a second, separate storage
+      instance (a different IndexedDB factory, standing in for another
+      browser) and try each sample login there.
+    expected: At least three stalls with menus and exactly one account each for administrator, stall owner, kitchen staff and customer exist; the sign-in screen lists the sample logins; every sample name is made up and every email ends in @example.com; the second instance has no sample data and the sample logins fail there.
+    where: frontend/src/features/setup/Sample.test.tsx
+    release: v0.4.0
+
+  - id: ST-13
+    title: Sample centre stays in the browser that loaded it
+    level: system
+    technique: scenario
+    verifies: {FR21: [4], NFR04: [5]}
+    steps: Load the sample centre in one Playwright browser context, then open the site in a second, separate context and sign in with a sample login there.
+    expected: The second context shows the set-up screen, no sample stalls, and refuses the sample login.
+    where: frontend/e2e/setup.spec.ts
+    release: v0.4.0
+
   - id: UT-ACC-01
     title: Delivery address rules
     level: unit
@@ -540,9 +591,9 @@ cases:
     title: Stall administration
     level: component
     technique: scenario
-    verifies: {FR18: [1, 2, 3, 4]}
-    steps: Create a stall with no items, then add one available item; suspend it; sign in as its stall owner; open the admin screens as a stall owner; place an order, change the service fee from 50 to 80 sen, place another.
-    expected: It appears to customers only after the item is available; suspension hides it at once; the stall owner still sees past orders; non-administrators are refused; the first order keeps the 50 sen fee and the second has 80 sen.
+    verifies: {FR18: [1, 2, 3, 4, 5]}
+    steps: Create a stall with no items and an owner account with a temporary password, then add one available item; sign in as the owner with the temporary password and try to open any other screen; suspend the stall; open the admin screens as a stall owner; place an order, change the service fee from 50 to 80 sen, place another.
+    expected: It appears to customers only after the item is available; the owner with a temporary password sees only the set-new-password screen until a new password is saved; suspension hides it at once; the stall owner still sees past orders; non-administrators are refused; the first order keeps the 50 sen fee and the second has 80 sen.
     where: frontend/src/features/admin/Admin.test.tsx
     release: v1.0.0
 
@@ -960,12 +1011,12 @@ cases:
     release: v1.0.0
 
   - id: UAT-09
-    title: Onboard and suspend a stall
+    title: Set up a centre, onboard and suspend a stall
     level: acceptance
     technique: scenario
-    verifies: {FR18: [1, 2]}
+    verifies: {FR21: [1, 2], FR18: [1, 2, 5]}
     steps: See acceptance-tests.md, scenario 9.
-    expected: The administrator completes both tasks without help.
+    expected: The administrator sets up the centre and completes both tasks without help, and the new owner is made to choose a new password at first sign-in.
     where: manual, preview deployment
     release: v1.0.0
 

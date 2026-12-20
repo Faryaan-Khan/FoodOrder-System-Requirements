@@ -2,7 +2,7 @@
 
 # Test Case Specification
 
-Generated from `test-cases.yml` against requirements catalogue version 1.6.0. Part of the [Master Test Plan](test-plan.md); the reverse view is the [traceability matrix](traceability.md).
+Generated from `test-cases.yml` against requirements catalogue version 1.7.0. Part of the [Master Test Plan](test-plan.md); the reverse view is the [traceability matrix](traceability.md).
 
 | Prefix | Level |
 |---|---|
@@ -25,6 +25,10 @@ Generated from `test-cases.yml` against requirements catalogue version 1.6.0. Pa
 | [CT-AUTH-01](#ct-auth-01) | Register, sign in and sign out views behave as specified | component | FR01 (1, 2, 3, 4), NFR05 (1) | v0.4.0 |
 | [CT-AUTH-02](#ct-auth-02) | Route guards refuse roles without permission | component | NFR12 (1, 3) | v0.6.0 |
 | [ST-01](#st-01) | A visitor registers, signs out and signs back in | system | FR01 (1, 3) | v0.4.0 |
+| [UT-AUTH-05](#ut-auth-05) | Temporary and sample passwords are hashed and gate the account | unit | NFR04 (4), FR18 (5) | v0.4.0 |
+| [CT-SETUP-01](#ct-setup-01) | First-run set-up creates exactly one administrator | component | FR21 (1, 2) | v0.4.0 |
+| [CT-SETUP-02](#ct-setup-02) | Sample centre loads stalls and one account per role | component | FR21 (3, 4, 5), NFR04 (5) | v0.4.0 |
+| [ST-13](#st-13) | Sample centre stays in the browser that loaded it | system | FR21 (4), NFR04 (5) | v0.4.0 |
 | [UT-ACC-01](#ut-acc-01) | Delivery address rules | unit | FR11 (1, 3) | v0.4.0 |
 | [CT-ACC-01](#ct-acc-01) | Address book and checkout preselection | component | FR11 (2) | v0.4.0 |
 | [CT-ACC-02](#ct-acc-02) | Account deletion removes the customer's data | component | NFR05 (1, 2, 3) | v0.4.0 |
@@ -64,7 +68,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.6.0. Pa
 | [CT-REST-01](#ct-rest-01) | Menu and availability management | component | FR16 (1, 3) | v1.0.0 |
 | [CT-REST-02](#ct-rest-02) | Opening hours, pause and preparation time settings | component | FR17 (1, 2, 3) | v1.0.0 |
 | [ST-10](#st-10) | Stall owner changes are live for customers and safe for past orders | system | FR16 (1, 2) | v1.0.0 |
-| [CT-ADMIN-01](#ct-admin-01) | Stall administration | component | FR18 (1, 2, 3, 4) | v1.0.0 |
+| [CT-ADMIN-01](#ct-admin-01) | Stall administration | component | FR18 (1, 2, 3, 4, 5) | v1.0.0 |
 | [UT-CORE-13](#ut-core-13) | Rating rules | unit | FR19 (1, 2, 3, 4) | v1.0.0 |
 | [CT-TRACK-04](#ct-track-04) | Rating control appears only on delivered orders | component | FR19 (1) | v1.0.0 |
 | [UT-AUTH-04](#ut-auth-04) | Who may create owner and staff accounts | unit | NFR12 (4), FR20 (1) | v1.0.0 |
@@ -104,7 +108,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.6.0. Pa
 | [UAT-06](#uat-06) | Fix a mistake and cancel in time | acceptance | FR08 (1, 2), FR12 (1, 2) | v0.6.0 |
 | [UAT-07](#uat-07) | Repeat order and rating | acceptance | FR10 (1, 2), FR19 (1, 3) | v1.0.0 |
 | [UAT-08](#uat-08) | Poor connection | acceptance | NFR06 (1), NFR13 (1, 2) | v1.0.0 |
-| [UAT-09](#uat-09) | Onboard and suspend a stall | acceptance | FR18 (1, 2) | v1.0.0 |
+| [UAT-09](#uat-09) | Set up a centre, onboard and suspend a stall | acceptance | FR21 (1, 2), FR18 (1, 2, 5) | v1.0.0 |
 | [UAT-10](#uat-10) | Manage my account and delete my data | acceptance | FR01 (1), FR11 (1, 2), NFR05 (1, 2, 3) | v0.4.0 |
 
 ## Test cases
@@ -191,6 +195,62 @@ Generated from `test-cases.yml` against requirements catalogue version 1.6.0. Pa
 | Steps and data | Register, reload, sign out, sign in with the right password, then with a wrong one. |
 | Expected result | The session survives a reload; sign out ends it; the right password signs in; the wrong one is refused. |
 | Automated in | `frontend/e2e/accounts.spec.ts` |
+| First release | v0.4.0 |
+
+### UT-AUTH-05
+
+**Temporary and sample passwords are hashed and gate the account**
+
+| Field | Value |
+|---|---|
+| Level | unit |
+| Technique | guideline, state-transition |
+| Verifies | NFR04 fit 4; FR18 fit 5 |
+| Steps and data | Assign a stall owner with a temporary password; load the sample centre; read every stored credential. As the owner with the temporary password, call every engine operation other than changing the password, then change it and call them again. |
+| Expected result | Every stored credential, temporary and sample ones included, is a salted PBKDF2-SHA-256 hash with no plain text anywhere in storage; while the temporary password is unchanged every other operation is refused; after the change the owner's normal permissions apply and the temporary password no longer signs in. |
+| Automated in | `frontend/src/engine/host.test.ts (engine host), core/src/auth.rs (tests module)` |
+| First release | v0.4.0 |
+
+### CT-SETUP-01
+
+**First-run set-up creates exactly one administrator**
+
+| Field | Value |
+|---|---|
+| Level | component |
+| Technique | state-transition |
+| Verifies | FR21 fit 1, 2 |
+| Steps and data | Open the app with empty storage; choose Set up your centre with a name, email and password; reload; call the set-up operation again directly on the engine, and once more from a second tab at the same moment. |
+| Expected result | Empty storage shows the set-up screen with both choices; set-up creates one administrator and signs them in; after that the set-up screen no longer appears and every further set-up call is refused by the engine, including the concurrent one, so exactly one administrator exists. |
+| Automated in | `frontend/src/features/setup/Setup.test.tsx` |
+| First release | v0.4.0 |
+
+### CT-SETUP-02
+
+**Sample centre loads stalls and one account per role**
+
+| Field | Value |
+|---|---|
+| Level | component |
+| Technique | scenario, guideline |
+| Verifies | FR21 fit 3, 4, 5; NFR04 fit 5 |
+| Steps and data | Choose Load sample centre in one storage instance; list stalls, menus and accounts; open the sign-in screen; open a second, separate storage instance (a different IndexedDB factory, standing in for another browser) and try each sample login there. |
+| Expected result | At least three stalls with menus and exactly one account each for administrator, stall owner, kitchen staff and customer exist; the sign-in screen lists the sample logins; every sample name is made up and every email ends in @example.com; the second instance has no sample data and the sample logins fail there. |
+| Automated in | `frontend/src/features/setup/Sample.test.tsx` |
+| First release | v0.4.0 |
+
+### ST-13
+
+**Sample centre stays in the browser that loaded it**
+
+| Field | Value |
+|---|---|
+| Level | system |
+| Technique | scenario |
+| Verifies | FR21 fit 4; NFR04 fit 5 |
+| Steps and data | Load the sample centre in one Playwright browser context, then open the site in a second, separate context and sign in with a sample login there. |
+| Expected result | The second context shows the set-up screen, no sample stalls, and refuses the sample login. |
+| Automated in | `frontend/e2e/setup.spec.ts` |
 | First release | v0.4.0 |
 
 ### UT-ACC-01
@@ -747,9 +807,9 @@ Generated from `test-cases.yml` against requirements catalogue version 1.6.0. Pa
 |---|---|
 | Level | component |
 | Technique | scenario |
-| Verifies | FR18 fit 1, 2, 3, 4 |
-| Steps and data | Create a stall with no items, then add one available item; suspend it; sign in as its stall owner; open the admin screens as a stall owner; place an order, change the service fee from 50 to 80 sen, place another. |
-| Expected result | It appears to customers only after the item is available; suspension hides it at once; the stall owner still sees past orders; non-administrators are refused; the first order keeps the 50 sen fee and the second has 80 sen. |
+| Verifies | FR18 fit 1, 2, 3, 4, 5 |
+| Steps and data | Create a stall with no items and an owner account with a temporary password, then add one available item; sign in as the owner with the temporary password and try to open any other screen; suspend the stall; open the admin screens as a stall owner; place an order, change the service fee from 50 to 80 sen, place another. |
+| Expected result | It appears to customers only after the item is available; the owner with a temporary password sees only the set-new-password screen until a new password is saved; suspension hides it at once; the stall owner still sees past orders; non-administrators are refused; the first order keeps the 50 sen fee and the second has 80 sen. |
 | Automated in | `frontend/src/features/admin/Admin.test.tsx` |
 | First release | v1.0.0 |
 
@@ -1301,15 +1361,15 @@ Generated from `test-cases.yml` against requirements catalogue version 1.6.0. Pa
 
 ### UAT-09
 
-**Onboard and suspend a stall**
+**Set up a centre, onboard and suspend a stall**
 
 | Field | Value |
 |---|---|
 | Level | acceptance |
 | Technique | scenario |
-| Verifies | FR18 fit 1, 2 |
+| Verifies | FR21 fit 1, 2; FR18 fit 1, 2, 5 |
 | Steps and data | See acceptance-tests.md, scenario 9. |
-| Expected result | The administrator completes both tasks without help. |
+| Expected result | The administrator sets up the centre and completes both tasks without help, and the new owner is made to choose a new password at first sign-in. |
 | Automated in | manual, preview deployment |
 | First release | v1.0.0 |
 
