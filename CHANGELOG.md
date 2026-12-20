@@ -6,6 +6,11 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-20
+
+Requirements baseline. No application code yet: this release fixes what the
+system must do, how it is designed and how it will be verified.
+
 ### Added
 
 - Issue forms for functional and non-functional requirements, user stories, change requests, bug reports and engineering tasks.
@@ -19,9 +24,14 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Dependabot updates for GitHub Actions, npm and Cargo.
 - `CONTRIBUTING.md` with the branch, commit, pull request, versioning, release and change control rules, and `SECURITY.md`.
 - Requirements engineering documents in `docs/requirements/`: stakeholders and personas, elicitation record, SRS, 14 use cases, validation record and a traceability matrix generated from the requirements catalogue.
+- Requirements catalogue `docs/requirements/requirements.yml` with 20 functional and 13 non-functional requirements, each tracked by an issue (#1 to #33, #35).
+- System models and architecture in `docs/design/`: context, use case, sequence, structural, state machine and data models, the architecture description, 12 architecture decision records and the TypeScript engine contract.
+- Test plan in `docs/testing/`: test strategy for the Rust core and the front end, 87 test cases covering every acceptance criterion, acceptance tests, the release gate and a review checklist.
+- README with the process, documentation map and release plan, and `RELEASING.md` with the merge order and release steps.
 
 ### Changed
 
 - FR14: the kitchen queue groups orders as New, Accepted, Preparing and Ready (change request CR-04).
 
-[Unreleased]: https://github.com/faryaan-khan/foodorder-system-requirements/commits/main
+[Unreleased]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/releases/tag/v0.1.0
