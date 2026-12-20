@@ -18,6 +18,7 @@ Part of the [Food Ordering System requirements](README.md). The structure follow
 | 1.5.0 | 2026-12-20 | QA review: service fee setting (FR18), frame-time criterion (NFR02), test identifiers synced with the test plan |
 | 1.6.0 | 2026-12-20 | Kitchen queue groups New, Accepted, Preparing, Ready (FR14, CR-04) |
 | 1.7.0 | 2026-12-20 | First-run set-up and sample centre (FR21, CR-05); temporary owner and staff passwords (FR18, FR20); password storage for temporary and sample accounts (NFR04); assumption AS-05 |
+| 1.8.0 | 2026-12-20 | Hosting moved from GitHub Pages to a free static host, Vercel (NFR09, NFR13, CR-06) |
 
 The catalogue version in `requirements.yml` always matches the latest row.
 
@@ -95,7 +96,7 @@ User requirements are written in natural language for customers, stall staff and
 
 This section gives only what the requirements depend on; the architecture itself is specified in `docs/design/` (ADR-0002).
 
-- **Client.** A single-page web app served as static files from GitHub Pages (NFR09).
+- **Client.** A single-page web app served as static files from a free static host, Vercel (NFR09, ADR-0013).
 - **Order engine.** A Rust library compiled to WebAssembly that prices carts in sen, validates options and quantities, enforces the order state machine and checks role permissions (FR04, FR05, FR06, FR13, NFR10, NFR12).
 - **Storage.** Browser storage (IndexedDB) for accounts, carts, addresses and orders; passwords hashed with the Web Crypto API (NFR04, NFR05).
 - **Order events.** An event bus shared between the customer, kitchen and manager views on the same device, behind the `DeliveryProvider` interface (FR06, FR14, NFR11, conflict CF-04).
@@ -716,17 +717,18 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 
 **User requirement.** Running the system should cost nothing.
 
-**System requirement.** The system shall be deployable as static files to GitHub Pages with no server and no paid service.
+**System requirement.** The system shall be deployable as static files to a free static host (Vercel) with no server and no paid service.
 
 **Rationale.** Zero budget; also removes server operations from release 1.
 
 **Fit criteria.**
 
-- The deploy workflow publishes the build to GitHub Pages and the site works with no other service.
+- The deployed build runs on the free static host and the site works with no other service.
+- Hosting the site uses only the host's free plan, with no paid add-on and no server-side function.
 
 | Category | Priority | Source | Depends on | Use cases | Release | Status |
 |---|---|---|---|---|---|---|
-| organisational / operational | must | Project constraint (zero budget); assumed workshop (W1) | - | none (deployment) | v0.2.0 | baselined |
+| organisational / operational | must | Project constraint (zero budget); assumed workshop (W1) | - | none (deployment) | v0.2.0 | changed |
 
 <a id="nfr10"></a>
 
@@ -793,7 +795,7 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 
 **User requirement.** The app should still open when my mobile data is weak.
 
-**System requirement.** After the first visit, the client shall start and show the cached stall list and menus with no network connection, and shall tell the customer clearly that ordering needs a connection. The hosted site shall rely only on GitHub Pages for availability.
+**System requirement.** After the first visit, the client shall start and show the cached stall list and menus with no network connection, and shall tell the customer clearly that ordering needs a connection. The hosted site shall rely only on the free static host (NFR09) for availability.
 
 **Rationale.** Persona P-C1 orders on patchy hostel mobile data; a blank screen loses the customer.
 
@@ -871,6 +873,7 @@ Requirements change; Sommerville §4.7 describes managing that change through id
 | CR-03 | All | Product scope set as a hawker centre: every "restaurant" becomes a "stall" of one centre, the restaurant manager becomes the stall owner, the platform administrator becomes the hawker centre administrator; FR20 added for staff accounts | Project owner's decision on the product scope (20 Dec 2026) | Every use case and design element name with "restaurant" | Accepted |
 | CR-04 | FR14 | The kitchen queue has four groups, New, Accepted, Preparing and Ready, instead of three; a fit criterion is added at the end for the separate accept and start actions | The system models and kitchen design keep accepting and starting an order as separate actions, matching the Accepted status of the order state machine (SRS 7.2) | UC-10; KitchenQueueView; UT-CORE-11, CT-KITCHEN-01 | Accepted |
 | CR-05 | FR18, FR20, NFR04, new FR21 | With no server, accounts first exist through a set-up screen: the first visitor in a browser with no administrator either creates the administrator or loads a sample centre with one account per role; the administrator assigns stall owners with temporary passwords; owners create kitchen staff with temporary passwords (FR20); every temporary password must be changed at first sign-in, while sample accounts are exempt. Fit criteria appended at the end of FR18, FR20 and NFR04 | Static hosting has no server to create accounts, and the project owner wants a live link anyone can try (CF-06) | UC-12, UC-15; SetupView, SampleCentreSeed, AuthService; CT-SETUP-01, CT-SETUP-02, UT-AUTH-05 | Accepted |
+| CR-06 | NFR09, NFR13 | Hosting moves from GitHub Pages to a free static host (Vercel); the app stays fully static. NFR09 fit 1 reworded for the new host without changing its meaning; fit 2 appended (free plan only, no server-side function) | Project owner's choice of host (20 Dec 2026), recorded in ADR-0013 | Deploy workflow; ST-08 | Accepted |
 
 **Expected evolution.** Likely future requirements, kept in mind so the design does not block them: carts and orders that combine several stalls of the centre (CF-05), several hawker centres, real payment gateway (WH-01), real courier feed and map (WH-02), several delivery zones (AS-03), push notifications (WH-06), a native mobile app sharing the order engine.
 
