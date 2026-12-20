@@ -9,7 +9,6 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 ### Added
 
 - Web front end skeleton in `frontend/`: React app shell with routes for stalls, cart, checkout, orders, kitchen and stall management; motion that follows the device's reduced-motion setting with an in-app override; and the engine host plumbing for the in-browser order engine (Web Worker, IndexedDB with version checks, live updates between tabs, PBKDF2 password hashing).
-- FR21: first-run set-up screen and a sample hawker centre for the static live site (change request CR-05).
 
 ### Changed
 
@@ -29,7 +28,7 @@ system must do, how it is designed and how it will be verified.
 - CI for documentation, the React front end and the Rust code, which runs each part once its folder exists.
 - Pull request checks for Conventional Commits titles, branch names and area labels.
 - GitHub Pages deployment of the front end from `main`.
-- A manual **Release** workflow that tags `main`, publishes notes from this changelog with built files attached, and closes the milestone.
+- A manual **Release** workflow that tags `main`, publishes notes from this changelog with a link to the live app and built files attached, and closes the milestone.
 - Dependabot updates for GitHub Actions, npm and Cargo.
 - `CONTRIBUTING.md` with the branch, commit, pull request, versioning, release and change control rules, and `SECURITY.md`.
 - Requirements engineering documents in `docs/requirements/`: stakeholders and personas, elicitation record, SRS, 14 use cases, validation record and a traceability matrix generated from the requirements catalogue.
