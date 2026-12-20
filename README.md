@@ -1,8 +1,10 @@
 # Food Ordering System
 
-A food ordering system for students and staff around Albukhary International
-University, built as a complete software engineering project: from
-requirements elicitation to a released, tested and deployed application.
+A food ordering system for a hawker centre: customers browse many stalls,
+order from one stall at a time and follow their order from the kitchen to
+their door, while stall staff run their orders from a kitchen screen. It is
+built as a complete software engineering project, from requirements
+elicitation to a released, tested and deployed application.
 
 The project follows the process described in Ian Sommerville's
 *Software Engineering* (10th edition). Requirements are elicited, specified,
@@ -12,12 +14,22 @@ increment is delivered as a tested, versioned release.
 
 ## Contents
 
+- [How it is built](#how-it-is-built)
 - [Process](#process)
 - [Documentation](#documentation)
 - [Releases](#releases)
 - [Requirements at a glance](#requirements-at-a-glance)
 - [Repository layout](#repository-layout)
 - [Working on the project](#working-on-the-project)
+
+## How it is built
+
+The release runs entirely in the browser and is hosted free on GitHub Pages.
+The order engine (pricing, cart rules, the order state machine and kitchen
+queue) is written in Rust and compiled to WebAssembly, where it runs in a Web
+Worker behind a typed `OrderEngine` interface. The client is React and
+TypeScript. The reasons are recorded in the architecture decision records in
+[`docs/design/`](docs/design/).
 
 ## Process
 
@@ -65,17 +77,17 @@ its own milestone, branch (`release/vX.Y.Z`) and pull request.
 | v0.2.0 | Architecture skeleton | NFR08, NFR09 |
 | v0.3.0 | Browse | FR02, FR03, FR07, NFR10 |
 | v0.4.0 | Accounts | FR01, FR11, NFR05 |
-| v0.5.0 | Cart and checkout | FR04, FR05, FR08, FR09, NFR04, NFR06 |
-| v0.6.0 | Tracking | FR06, FR10, FR12 |
-| v1.0.0 | Release | NFR01, NFR02, NFR03, NFR07, release and user testing |
+| v0.5.0 | Cart and checkout | FR04, FR05, FR08, FR09, FR13, NFR04, NFR06 |
+| v0.6.0 | Tracking and kitchen | FR06, FR10, FR12, FR14, FR15, NFR11, NFR12 |
+| v1.0.0 | Release | FR16, FR17, FR18, FR19, FR20, NFR01, NFR02, NFR03, NFR07, NFR13, release and user testing |
 
 ## Requirements at a glance
 
 | ID | Requirement | Priority | Release |
 |---|---|---|---|
 | [FR01](../../issues/1) | User registration and sign in | Must | v0.4.0 |
-| [FR02](../../issues/2) | Restaurant list ordered by rating | Must | v0.3.0 |
-| [FR03](../../issues/3) | View restaurant menu | Must | v0.3.0 |
+| [FR02](../../issues/2) | Stall list ordered by rating | Must | v0.3.0 |
+| [FR03](../../issues/3) | View stall menu | Must | v0.3.0 |
 | [FR04](../../issues/4) | Add items to cart | Must | v0.5.0 |
 | [FR05](../../issues/5) | Place order | Must | v0.5.0 |
 | [FR06](../../issues/6) | Track order status | Must | v0.6.0 |
@@ -85,16 +97,27 @@ its own milestone, branch (`release/vX.Y.Z`) and pull request.
 | [FR10](../../issues/10) | Order history and reorder | Should | v0.6.0 |
 | [FR11](../../issues/11) | Delivery addresses | Must | v0.4.0 |
 | [FR12](../../issues/12) | Cancel order | Could | v0.6.0 |
+| [FR13](../../issues/24) | Customise a menu item | Must | v0.5.0 |
+| [FR14](../../issues/25) | Kitchen order queue | Must | v0.6.0 |
+| [FR15](../../issues/26) | Kitchen status updates | Must | v0.6.0 |
+| [FR16](../../issues/27) | Menu and availability management | Should | v1.0.0 |
+| [FR17](../../issues/28) | Opening hours and preparation time | Should | v1.0.0 |
+| [FR18](../../issues/29) | Stall administration | Could | v1.0.0 |
+| [FR19](../../issues/30) | Rate a delivered order | Should | v1.0.0 |
+| FR20 | Stall staff accounts | Should | v1.0.0 |
 | [NFR01](../../issues/13) | Load performance | Must | v1.0.0 |
 | [NFR02](../../issues/14) | Responsiveness and smooth motion | Must | v1.0.0 |
-| [NFR03](../../issues/15) | Accessibility (WCAG 2.2 AA) | Must | v1.0.0 |
+| [NFR03](../../issues/15) | Accessibility | Must | v1.0.0 |
 | [NFR04](../../issues/16) | Security of credentials and payment data | Must | v0.5.0 |
-| [NFR05](../../issues/17) | Personal data protection (PDPA 2010) | Must | v0.4.0 |
+| [NFR05](../../issues/17) | Personal data protection | Must | v0.4.0 |
 | [NFR06](../../issues/18) | Reliability of the cart | Should | v0.5.0 |
 | [NFR07](../../issues/19) | Portability and responsive layout | Must | v1.0.0 |
 | [NFR08](../../issues/20) | Maintainability | Must | v0.2.0 |
-| [NFR09](../../issues/21) | Free hosting | Must | v0.2.0 |
+| [NFR09](../../issues/21) | Free, static hosting | Must | v0.2.0 |
 | [NFR10](../../issues/22) | Localisation for Malaysia | Should | v0.3.0 |
+| [NFR11](../../issues/31) | Timeliness of order events | Must | v0.6.0 |
+| [NFR12](../../issues/32) | Role-based access control | Must | v0.6.0 |
+| [NFR13](../../issues/33) | Availability and offline start | Should | v1.0.0 |
 
 ## Repository layout
 
@@ -104,7 +127,7 @@ its own milestone, branch (`release/vX.Y.Z`) and pull request.
 │   ├── requirements/   requirements engineering documents and catalogue
 │   ├── design/         system models, architecture, API contract
 │   └── testing/        test plan and reports
-├── backend/            Rust service (from v0.2.0)
+├── backend/            Rust order engine, compiled to WebAssembly (from v0.2.0)
 ├── frontend/           React and TypeScript client (from v0.2.0)
 └── .github/            issue and pull request templates, workflows
 ```
