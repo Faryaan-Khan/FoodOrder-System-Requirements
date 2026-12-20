@@ -6,7 +6,7 @@ The design realises the requirements catalogue in `docs/requirements/requirement
 
 ## At a glance
 
-The whole system runs in the browser and is served from GitHub Pages (NFR09). React views call an order engine through one typed interface. The engine's rules are a pure Rust library compiled to WebAssembly; a TypeScript host in a Web Worker stores data in IndexedDB and tells other tabs about changes over a BroadcastChannel.
+The whole system runs in the browser and is served as static files from Vercel (NFR09, ADR-0013). React views call an order engine through one typed interface. The engine's rules are a pure Rust library compiled to WebAssembly; a TypeScript host in a Web Worker stores data in IndexedDB and tells other tabs about changes over a BroadcastChannel.
 
 ```mermaid
 flowchart LR
@@ -30,7 +30,7 @@ flowchart LR
 | 7 | [Data model](07-data-model.md) | §5.3, §7.1 | ER diagram, IndexedDB stores, transactions, seed data |
 | 8 | [Traceability](08-traceability.md) | §4.4 | Requirement to design element |
 | | [Engine contract](api/engine-api.md) and [`engine-api.ts`](api/engine-api.ts) | §7.1 (interface design) | The interface views and engine build against |
-| | [Architecture decision records](adr/README.md) | ch. 6 | ADR-0001 to ADR-0012 |
+| | [Architecture decision records](adr/README.md) | ch. 6 | ADR-0001 to ADR-0013 |
 
 ## Changing the design
 

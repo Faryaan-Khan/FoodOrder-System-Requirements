@@ -19,7 +19,7 @@ NFR01 limits initial JavaScript to 250 KB compressed and requires Largest Conten
 
 - Kitchen, owner and admin code never reaches a customer's phone.
 - Lazy chunks need loading states that match the design.
-- Vite's `base` must be set to the repository path for GitHub Pages.
+- Vite's `base` is `/`, because the site is served from the domain root (ADR-0013).
 
 ## Alternatives considered
 

@@ -44,8 +44,8 @@ C4 level 2: the deployable and runtime units.
 flowchart TB
     user(["Customer, kitchen staff, stall owner, administrator"])
 
-    subgraph gh["GitHub"]
-        pages["GitHub Pages<br/>static files: index.html, JS chunks<br/>(sample centre in its own chunk),<br/>fos_engine_bg.wasm"]
+    subgraph gh["GitHub and Vercel"]
+        pages["Vercel (static only)<br/>static files: index.html, JS chunks<br/>(sample centre in its own chunk),<br/>fos_engine_bg.wasm"]
         actions["GitHub Actions<br/>CI and deploy"]
     end
 
@@ -70,7 +70,7 @@ flowchart TB
     end
 
     user --> ui1 & ui2
-    actions -- "cargo test, wasm-pack, vite build, deploy" --> pages
+    actions -- "cargo test, wasm-pack, vite build,<br/>vercel deploy --prebuilt" --> pages
     pages -- "HTTPS (first visit and updates)" --> sw
     sw --> tab1 & tab2
 ```
@@ -148,11 +148,14 @@ flowchart LR
     fe --> e2e["Playwright: Chromium, Firefox, WebKit;<br/>axe; two-tab NFR11 test"]
     e2e --> ok{{"All green"}}
     ok --> merge["Owner merges into release branch"]
-    merge --> deploy["deploy workflow on main:<br/>upload dist/ to GitHub Pages"]
+    ok --> preview["Preview deployment on Vercel,<br/>URL posted on the PR"]
+    merge --> deploy["deploy workflow on main:<br/>vercel deploy --prebuilt --prod"]
 ```
 
-- **Base path.** The site is served from `/<repository>/`; Vite's `base` and the service worker scope use it.
-- **Content Security Policy.** GitHub Pages cannot set response headers, so the policy is a `<meta http-equiv="Content-Security-Policy">` in `index.html`: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'`. `'wasm-unsafe-eval'` is needed to compile WebAssembly and does not allow JavaScript `eval`. No inline scripts (NFR04).
+- **Hosting.** Static files on Vercel (ADR-0013): a preview deployment for every pull request and production from `main`. CI builds the WebAssembly and the client, then deploys the prebuilt output; Vercel runs no build and no server code.
+- **Base path.** The site is served from the domain root, so Vite's `base` and the service worker scope are `/`.
+- **Security headers.** `frontend/vercel.json` sends the Content Security Policy as a real header: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'`, plus `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy`. `'wasm-unsafe-eval'` is needed to compile WebAssembly and does not allow JavaScript `eval`. No inline scripts (NFR04).
+- **Routing.** `vercel.json` rewrites every path that is not a file to `/index.html`, so client-side routes survive a refresh.
 - **Caching.** Built files have content hashes. The `ServiceWorker` precaches the app shell and the WASM file and uses stale-while-revalidate for images (NFR13). The `SampleCentreSeed` chunk is fetched only when someone chooses to load the sample centre.
 - **First run.** There is no server to hold a shared first administrator, so each browser starts empty and offers "Set up your centre" or "Load sample centre" (engine contract, first run). The live site therefore works for anyone who opens it: a reviewer can load the sample centre and sign in with the published sample logins shown on the sign-in screen.
 
@@ -193,12 +196,12 @@ The folder is called `backend/` because the README names it so; it holds the Rus
 | NFR01 Load performance | Route-level code splitting; WASM fetched in parallel and compiled with `WebAssembly.instantiateStreaming`; initial JS budget enforced in CI | ADR-0003 |
 | NFR02 Smooth motion | Engine in a Web Worker keeps the main thread free; animations use transform and opacity only | ADR-0004, ADR-0006 |
 | NFR03 Accessibility | `MotionSystem` honours `prefers-reduced-motion`; semantic components; axe in CI | ADR-0004 |
-| NFR04 Security | PBKDF2-SHA-256 (310 000 iterations) via Web Crypto; card data never leaves the view; strict CSP | ADR-0002 |
+| NFR04 Security | PBKDF2-SHA-256 (310 000 iterations) via Web Crypto; card data never leaves the view; strict CSP sent as a header | ADR-0002, ADR-0013 |
 | NFR05 Personal data | Minimal fields; `deleteAccount` with `anonymise_order` | engine contract |
 | NFR06 Cart reliability | Cart in IndexedDB; `sanitize_cart` replaces corrupt data with an empty cart | ADR-0007 |
 | NFR07 Portability | Only widely supported APIs (IndexedDB, BroadcastChannel, dedicated workers, Web Crypto); no SharedWorker, which Chrome on Android lacks | ADR-0006 |
 | NFR08 Maintainability | Pure core with native tests; CI gates; ADRs | ADR-0001, ADR-0005 |
-| NFR09 Static hosting | Everything in the browser; GitHub Pages | ADR-0002 |
+| NFR09 Static hosting | Everything in the browser; static files on Vercel's free plan | ADR-0002, ADR-0013 |
 | NFR10 Localisation | `Sen` newtype, `format_myr`, times rendered in Asia/Kuala_Lumpur | ADR-0009 |
 | NFR11 Event timeliness | BroadcastChannel after commit; per-order version ordering | ADR-0008 |
 | NFR12 Access control | `authorize` in the core on every call; session re-read on every call | ADR-0005, ADR-0006 |
