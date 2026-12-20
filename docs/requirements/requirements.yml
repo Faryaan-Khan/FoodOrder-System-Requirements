@@ -396,7 +396,7 @@ requirements:
     issue: 25
     use_cases: [UC-10]
     design: [KitchenQueueView, OrderStateMachine, OrderEventBus]
-    tests: [UT-CORE-11, CT-KITCHEN-01, ST-09, CT-TRACK-01, UAT-04]
+    tests: [UT-CORE-11, CT-KITCHEN-01, ST-09, CT-TRACK-01, UAT-04, CT-KITCHEN-02]
     status: changed
 
   - id: FR15
