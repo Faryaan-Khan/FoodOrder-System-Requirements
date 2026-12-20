@@ -1,0 +1,103 @@
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
+import { describe, expect, it } from 'vitest';
+import type { EngineClient } from '../engine/host';
+import { MotionProvider, setMotionSetting } from '../motion';
+import { axeViolations } from '../test/axe';
+import { EngineProvider } from './EngineProvider';
+import { routes } from './routes';
+
+const fakeEngine: EngineClient = {
+  health: async () => ({ ready: true, schemaVersion: 1, startedAt: 0, now: 0 }),
+  dispose: () => {},
+};
+
+function renderAt(path: string, engine: EngineClient | 'fail' = fakeEngine) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  const provider =
+    engine === 'fail' ? (
+      <EngineProvider start={() => Promise.reject(new Error('IndexedDB blocked'))}>
+        <RouterProvider router={router} />
+      </EngineProvider>
+    ) : (
+      <EngineProvider engine={engine}>
+        <RouterProvider router={router} />
+      </EngineProvider>
+    );
+  const view = render(<MotionProvider>{provider}</MotionProvider>);
+  return { ...view, router };
+}
+
+describe('app shell', () => {
+  it('renders the stall list at the root with one main landmark', async () => {
+    renderAt('/');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Stalls' })).toBeInTheDocument();
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(document.title).toBe('Stalls · Food Order');
+  });
+
+  it('offers a skip link to the main content', async () => {
+    renderAt('/');
+    const skip = await screen.findByRole('link', { name: 'Skip to content' });
+    expect(skip).toHaveAttribute('href', '#main');
+  });
+
+  it('marks the current page in the navigation', async () => {
+    renderAt('/cart');
+    await screen.findByRole('heading', { name: 'Cart' });
+    expect(screen.getByRole('link', { name: 'Cart' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Stalls' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('navigates between screens', async () => {
+    setMotionSetting('reduced');
+    renderAt('/');
+    await screen.findByRole('heading', { name: 'Stalls' });
+    await userEvent.click(screen.getByRole('link', { name: 'Orders' }));
+    expect(await screen.findByRole('heading', { name: 'Your orders' })).toBeInTheDocument();
+    setMotionSetting('system');
+  });
+
+  it('routes nested stall and dish paths', async () => {
+    const { router } = renderAt('/stalls/kak-nor/items/nasi-lemak');
+    expect(await screen.findByRole('heading', { name: 'Dish' })).toBeInTheDocument();
+    expect(router.state.matches.at(-1)?.params).toEqual({ stallId: 'kak-nor', itemId: 'nasi-lemak' });
+  });
+
+  it('shows a not found page for unknown paths', async () => {
+    renderAt('/nowhere');
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to the stalls' })).toBeInTheDocument();
+  });
+
+  it('puts kitchen and admin screens on the night surface', async () => {
+    const { container } = renderAt('/kitchen');
+    await screen.findByRole('heading', { name: 'Kitchen' });
+    expect(container.querySelector('[data-surface]')).toHaveAttribute('data-surface', 'night');
+  });
+
+  it('tells the visitor when local storage could not open', async () => {
+    renderAt('/', 'fail');
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not open local storage');
+  });
+
+  it('has no detectable accessibility problems on the shell', async () => {
+    const { container } = renderAt('/');
+    await screen.findByRole('heading', { name: 'Stalls' });
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe('settings', () => {
+  it('lets the visitor reduce motion inside the app', async () => {
+    renderAt('/settings');
+    await screen.findByRole('heading', { name: 'Settings' });
+    await userEvent.click(screen.getByRole('radio', { name: /Reduce motion/ }));
+    expect(localStorage.getItem('motion-preference')).toBe('reduced');
+    expect(document.documentElement.dataset.motion).toBe('reduced');
+    await act(async () => setMotionSetting('system'));
+    expect(screen.getByRole('radio', { name: /Match my device/ })).toBeChecked();
+  });
+});
