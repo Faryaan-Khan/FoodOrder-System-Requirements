@@ -20,13 +20,13 @@ Traceability links each requirement back to where it came from and forward to th
 | [FR10](srs.md#fr10) | Order history and reorder | should | Assumed persona session (C2) | UC-08 | [#10](https://github.com/faryaan-khan/foodorder-system-requirements/issues/10) | OrderRepository, HistoryView | CT-TRACK-02, ST-05 | v0.6.0 | baselined |
 | [FR11](srs.md#fr11) | Delivery addresses | must | Assumed persona sessions (C1, C3) | UC-09 | [#11](https://github.com/faryaan-khan/foodorder-system-requirements/issues/11) | AddressBook, AddressForm | UT-ACC-01, CT-ACC-01 | v0.4.0 | baselined |
 | [FR12](srs.md#fr12) | Cancel order | could | Assumed persona session (R1) | UC-07 | [#12](https://github.com/faryaan-khan/foodorder-system-requirements/issues/12) | OrderStateMachine, TrackingView | UT-CORE-05, CT-TRACK-03 | v0.6.0 | baselined |
-| [FR13](srs.md#fr13) | Customise a menu item | must | Assumed persona session (C2) | UC-03, UC-04 | to open | OptionGroup, price_line, ItemCustomiserSheet | UT-CORE-10, CT-CART-03, ST-03 | v0.5.0 | proposed |
-| [FR14](srs.md#fr14) | Kitchen order queue | must | Assumed persona session (K1) | UC-10 | to open | KitchenQueueView, OrderStateMachine, OrderEventBus | UT-CORE-11, CT-KITCHEN-01, ST-09 | v0.6.0 | proposed |
-| [FR15](srs.md#fr15) | Kitchen status updates | must | Assumed persona session (K1) | UC-10, UC-06 | to open | KitchenQueueView, OrderStateMachine, OrderEventBus | UT-CORE-05, CT-KITCHEN-02, ST-09 | v0.6.0 | proposed |
-| [FR16](srs.md#fr16) | Menu and availability management | should | Assumed persona session (R1) | UC-11 | to open | MenuEditorView, CatalogService | CT-REST-01, ST-10 | v1.0.0 | proposed |
-| [FR17](srs.md#fr17) | Opening hours and preparation time | should | Assumed persona session (R1) | UC-11 | to open | StallSettingsView, eta_minutes | UT-CORE-12, CT-REST-02 | v1.0.0 | proposed |
-| [FR18](srs.md#fr18) | Stall administration | could | Assumed persona session (A1) | UC-12 | to open | AdminStallsView, CatalogService | CT-ADMIN-01 | v1.0.0 | proposed |
-| [FR19](srs.md#fr19) | Rate a delivered order | should | Assumed persona session (C1) | UC-13 | to open | RatingPrompt, rank_stalls | UT-CORE-13, CT-TRACK-04 | v1.0.0 | proposed |
+| [FR13](srs.md#fr13) | Customise a menu item | must | Assumed persona session (C2) | UC-03, UC-04 | [#24](https://github.com/faryaan-khan/foodorder-system-requirements/issues/24) | OptionGroup, price_line, ItemCustomiserSheet | UT-CORE-10, CT-CART-03, ST-03 | v0.5.0 | proposed |
+| [FR14](srs.md#fr14) | Kitchen order queue | must | Assumed persona session (K1) | UC-10 | [#25](https://github.com/faryaan-khan/foodorder-system-requirements/issues/25) | KitchenQueueView, OrderStateMachine, OrderEventBus | UT-CORE-11, CT-KITCHEN-01, ST-09 | v0.6.0 | proposed |
+| [FR15](srs.md#fr15) | Kitchen status updates | must | Assumed persona session (K1) | UC-10, UC-06 | [#26](https://github.com/faryaan-khan/foodorder-system-requirements/issues/26) | KitchenQueueView, OrderStateMachine, OrderEventBus | UT-CORE-05, CT-KITCHEN-02, ST-09 | v0.6.0 | proposed |
+| [FR16](srs.md#fr16) | Menu and availability management | should | Assumed persona session (R1) | UC-11 | [#27](https://github.com/faryaan-khan/foodorder-system-requirements/issues/27) | MenuEditorView, CatalogService | CT-REST-01, ST-10 | v1.0.0 | proposed |
+| [FR17](srs.md#fr17) | Opening hours and preparation time | should | Assumed persona session (R1) | UC-11 | [#28](https://github.com/faryaan-khan/foodorder-system-requirements/issues/28) | StallSettingsView, eta_minutes | UT-CORE-12, CT-REST-02 | v1.0.0 | proposed |
+| [FR18](srs.md#fr18) | Stall administration | could | Assumed persona session (A1) | UC-12 | [#29](https://github.com/faryaan-khan/foodorder-system-requirements/issues/29) | AdminStallsView, CatalogService | CT-ADMIN-01 | v1.0.0 | proposed |
+| [FR19](srs.md#fr19) | Rate a delivered order | should | Assumed persona session (C1) | UC-13 | [#30](https://github.com/faryaan-khan/foodorder-system-requirements/issues/30) | RatingPrompt, rank_stalls | UT-CORE-13, CT-TRACK-04 | v1.0.0 | proposed |
 | [FR20](srs.md#fr20) | Stall staff accounts | should | Assumed persona sessions (R1, K1) | UC-11 | to open | StaffAccountsView, AuthService, Permission | CT-REST-03, UT-AUTH-04 | v1.0.0 | proposed |
 | [NFR01](srs.md#nfr01) | Load performance | must | Assumed workshop (W1); assumed persona session (C3, slow mobile data) | UC-02, UC-03 | [#13](https://github.com/faryaan-khan/foodorder-system-requirements/issues/13) | ADR-0003, code splitting | PT-01, PT-02 | v1.0.0 | baselined |
 | [NFR02](srs.md#nfr02) | Responsiveness and smooth motion | must | Assumed workshop (W1); design direction | UC-03, UC-04, UC-06 | [#14](https://github.com/faryaan-khan/foodorder-system-requirements/issues/14) | ADR-0004, MotionSystem | PT-03 | v1.0.0 | baselined |
@@ -38,9 +38,9 @@ Traceability links each requirement back to where it came from and forward to th
 | [NFR08](srs.md#nfr08) | Maintainability | must | Assumed workshop (W1); course brief (D1) | none (process) | [#20](https://github.com/faryaan-khan/foodorder-system-requirements/issues/20) | CI pipeline, ADR-0001 | CI | v0.2.0 | baselined |
 | [NFR09](srs.md#nfr09) | Free, static hosting | must | Project constraint (zero budget); assumed workshop (W1) | none (deployment) | [#21](https://github.com/faryaan-khan/foodorder-system-requirements/issues/21) | ADR-0002, deploy workflow | ST-08 | v0.2.0 | baselined |
 | [NFR10](srs.md#nfr10) | Localisation for Malaysia | should | Assumed persona sessions (C1, C2, C3) | UC-03, UC-04, UC-05 | [#22](https://github.com/faryaan-khan/foodorder-system-requirements/issues/22) | Money, formatMoney | UT-CORE-09 | v0.3.0 | baselined |
-| [NFR11](srs.md#nfr11) | Timeliness of order events | must | Assumed persona session (K1); conflict CF-04 | UC-06, UC-10 | to open | OrderEventBus, DeliveryProvider | ST-09, PT-04 | v0.6.0 | proposed |
-| [NFR12](srs.md#nfr12) | Role-based access control | must | Assumed persona session (A1); OWASP ASVS 4.0 level 1 (D4) | UC-10, UC-11, UC-12 | to open | AuthService, Permission, RouteGuard | UT-AUTH-03, CT-AUTH-02, ST-06 | v0.6.0 | proposed |
-| [NFR13](srs.md#nfr13) | Availability and offline start | should | Assumed persona session (C1); NFR09 | UC-02, UC-03 | to open | ServiceWorker, OfflineBanner | ST-11 | v1.0.0 | proposed |
+| [NFR11](srs.md#nfr11) | Timeliness of order events | must | Assumed persona session (K1); conflict CF-04 | UC-06, UC-10 | [#31](https://github.com/faryaan-khan/foodorder-system-requirements/issues/31) | OrderEventBus, DeliveryProvider | ST-09, PT-04 | v0.6.0 | proposed |
+| [NFR12](srs.md#nfr12) | Role-based access control | must | Assumed persona session (A1); OWASP ASVS 4.0 level 1 (D4) | UC-10, UC-11, UC-12 | [#32](https://github.com/faryaan-khan/foodorder-system-requirements/issues/32) | AuthService, Permission, RouteGuard | UT-AUTH-03, CT-AUTH-02, ST-06 | v0.6.0 | proposed |
+| [NFR13](srs.md#nfr13) | Availability and offline start | should | Assumed persona session (C1); NFR09 | UC-02, UC-03 | [#33](https://github.com/faryaan-khan/foodorder-system-requirements/issues/33) | ServiceWorker, OfflineBanner | ST-11 | v1.0.0 | proposed |
 
 ## 2. Use cases to requirements
 
@@ -100,6 +100,6 @@ A row depends on each column marked **D**. Read across to see what a requirement
 | Requirements | 33 (20 functional, 13 non-functional) |
 | MoSCoW | must 22, should 9, could 2, wont 0 |
 | Linked to a use case | 33 of 33 |
-| Linked to a GitHub issue | 22 of 33 |
+| Linked to a GitHub issue | 32 of 33 |
 | Linked to at least one test | 33 of 33 |
 | Per release | v0.2.0 2, v0.3.0 4, v0.4.0 3, v0.5.0 7, v0.6.0 7, v1.0.0 10 |

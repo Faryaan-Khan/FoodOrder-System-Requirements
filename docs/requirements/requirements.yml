@@ -360,6 +360,7 @@ requirements:
       - The same item with different options appears as separate cart lines; the same item with identical options increases quantity.
     depends: [FR03, FR04]
     release: v0.5.0
+    issue: 24
     use_cases: [UC-03, UC-04]
     design: [OptionGroup, price_line, ItemCustomiserSheet]
     tests: [UT-CORE-10, CT-CART-03, ST-03]
@@ -388,6 +389,7 @@ requirements:
       - A rejected order shows the rejection reason in the customer tracking view.
     depends: [FR05, NFR12]
     release: v0.6.0
+    issue: 25
     use_cases: [UC-10]
     design: [KitchenQueueView, OrderStateMachine, OrderEventBus]
     tests: [UT-CORE-11, CT-KITCHEN-01, ST-09]
@@ -412,6 +414,7 @@ requirements:
       - The customer tracking view shows the new status and its time (timing in NFR11).
     depends: [FR14]
     release: v0.6.0
+    issue: 26
     use_cases: [UC-10, UC-06]
     design: [KitchenQueueView, OrderStateMachine, OrderEventBus]
     tests: [UT-CORE-05, CT-KITCHEN-02, ST-09]
@@ -437,6 +440,7 @@ requirements:
       - A price below RM 0.00 or above RM 999.99 is rejected.
     depends: [FR03, FR13, NFR12]
     release: v1.0.0
+    issue: 27
     use_cases: [UC-11]
     design: [MenuEditorView, CatalogService]
     tests: [CT-REST-01, ST-10]
@@ -462,6 +466,7 @@ requirements:
       - Changing preparation time changes the estimate shown for new orders.
     depends: [FR02, NFR12]
     release: v1.0.0
+    issue: 28
     use_cases: [UC-11]
     design: [StallSettingsView, eta_minutes]
     tests: [UT-CORE-12, CT-REST-02]
@@ -486,6 +491,7 @@ requirements:
       - Only an administrator can reach these screens (NFR12).
     depends: [FR02, NFR12]
     release: v1.0.0
+    issue: 29
     use_cases: [UC-12]
     design: [AdminStallsView, CatalogService]
     tests: [CT-ADMIN-01]
@@ -509,6 +515,7 @@ requirements:
       - A rating outside 1 to 5 is rejected by the order engine.
     depends: [FR02, FR06]
     release: v1.0.0
+    issue: 30
     use_cases: [UC-13]
     design: [RatingPrompt, rank_stalls]
     tests: [UT-CORE-13, CT-TRACK-04]
@@ -790,6 +797,7 @@ requirements:
       - Events replayed out of order are rejected or reordered so the view never shows an earlier status after a later one.
     depends: [FR06, FR14, FR15]
     release: v0.6.0
+    issue: 31
     use_cases: [UC-06, UC-10]
     design: [OrderEventBus, DeliveryProvider]
     tests: [ST-09, PT-04]
@@ -815,6 +823,7 @@ requirements:
       - Only an administrator can create stall owner accounts (FR18), and only a stall owner can create kitchen staff accounts for their stall (FR20).
     depends: [FR01]
     release: v0.6.0
+    issue: 32
     use_cases: [UC-10, UC-11, UC-12]
     design: [AuthService, Permission, RouteGuard]
     tests: [UT-AUTH-03, CT-AUTH-02, ST-06]
@@ -838,6 +847,7 @@ requirements:
       - Placing an order while offline is blocked with a message; the cart is kept (NFR06).
     depends: [NFR06, NFR09]
     release: v1.0.0
+    issue: 33
     use_cases: [UC-02, UC-03]
     design: [ServiceWorker, OfflineBanner]
     tests: [ST-11]
