@@ -15,6 +15,7 @@ Part of the [Food Ordering System requirements](README.md). The structure follow
 | 1.2.0 | 2026-12-20 | Reference device defined (NFR01, NFR02); service fee rule (FR05, CR-01); single delivery zone (AS-03); full SRS, validation and traceability |
 | 1.3.0 | 2026-12-20 | Product scope set as a hawker centre: restaurants become stalls of one centre (CR-03); rejection reasons (FR14); stall staff accounts (FR20) |
 | 1.4.0 | 2026-12-20 | Review fixes: merged cart line limit (FR04), no rounding of flat fees (FR05), next default address (FR11), 7-day rating window in seconds (FR19), anonymised orders after account deletion (NFR05) |
+| 1.5.0 | 2026-12-20 | QA review: service fee setting (FR18), frame-time criterion (NFR02), test identifiers synced with the test plan |
 
 The catalogue version in `requirements.yml` always matches the latest row.
 
@@ -464,7 +465,7 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 
 **User requirement.** As a hawker centre administrator, I want to add stalls and suspend them so that the catalogue stays trustworthy.
 
-**System requirement.** The system shall let a hawker centre administrator create a stall in the hawker centre with its name, cuisine, delivery fee and owner account, and suspend or reinstate a stall. A suspended stall shall not appear to customers and shall accept no new orders.
+**System requirement.** The system shall let a hawker centre administrator create a stall in the hawker centre with its name, cuisine, delivery fee and owner account, suspend or reinstate a stall, and set the flat service fee charged on every order (FR05). A suspended stall shall not appear to customers and shall accept no new orders.
 
 **Rationale.** Someone must control which stalls customers can order from (session A1).
 
@@ -473,6 +474,7 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 - A newly created stall appears in the customer list once it has at least one available item.
 - Suspending hides the stall from customers at once; its owner can still sign in and see past orders.
 - Only an administrator can reach these screens (NFR12).
+- Changing the service fee applies to orders placed afterwards; earlier orders keep the fee they were placed with.
 
 | Category | Priority | Source | Depends on | Use cases | Release | Status |
 |---|---|---|---|---|---|---|
@@ -554,6 +556,7 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 
 - INP at or below 200 ms in the release test run.
 - No long task over 50 ms during the main animations in a performance trace.
+- At least 95% of frames during the main animations take 16.7 ms or less in a performance trace.
 
 | Category | Priority | Source | Depends on | Use cases | Release | Status |
 |---|---|---|---|---|---|---|

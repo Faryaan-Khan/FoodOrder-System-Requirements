@@ -25,7 +25,7 @@
 #   tests       Test identifiers that verify it (see docs/testing/).
 #   status      proposed | baselined | changed | implemented | verified
 
-version: 1.4.0
+version: 1.5.0
 baseline_date: 2026-12-20
 
 requirements:
@@ -53,7 +53,7 @@ requirements:
     issue: 1
     use_cases: [UC-01]
     design: [AuthService, AccountStore, SignInView, RegisterView]
-    tests: [UT-AUTH-01, UT-AUTH-02, CT-AUTH-01, ST-01]
+    tests: [UT-AUTH-01, UT-AUTH-02, CT-AUTH-01, ST-01, UAT-10]
     status: baselined
 
   - id: FR02
@@ -79,7 +79,7 @@ requirements:
     issue: 2
     use_cases: [UC-02]
     design: [CatalogService, rank_stalls, StallListView]
-    tests: [UT-CORE-01, CT-BROWSE-01, ST-02]
+    tests: [UT-CORE-01, CT-BROWSE-01, ST-02, UAT-01]
     status: baselined
 
   - id: FR03
@@ -104,7 +104,7 @@ requirements:
     issue: 3
     use_cases: [UC-03]
     design: [CatalogService, MenuView, MenuItemCard]
-    tests: [CT-BROWSE-02, ST-02]
+    tests: [CT-BROWSE-02, ST-02, UAT-01]
     status: baselined
 
   - id: FR04
@@ -164,7 +164,7 @@ requirements:
     issue: 5
     use_cases: [UC-05]
     design: [OrderService, price_cart, CheckoutView]
-    tests: [UT-CORE-04, CT-CHECKOUT-01, ST-03]
+    tests: [UT-CORE-04, CT-CHECKOUT-01, ST-03, CT-ENG-01, UAT-01]
     status: changed
 
   - id: FR06
@@ -192,7 +192,7 @@ requirements:
     issue: 6
     use_cases: [UC-06]
     design: [OrderStateMachine, DeliveryProvider, SimulatedDeliveryProvider, TrackingView]
-    tests: [UT-CORE-05, UT-CORE-06, CT-TRACK-01, ST-04]
+    tests: [UT-CORE-05, UT-CORE-06, CT-TRACK-01, ST-04, AT-14, CT-ENG-01, UAT-02]
     status: changed
 
   - id: FR07
@@ -242,7 +242,7 @@ requirements:
     issue: 8
     use_cases: [UC-04]
     design: [Cart, set_quantity, CartDrawer, CartRepository]
-    tests: [UT-CORE-03, CT-CART-02]
+    tests: [UT-CORE-03, CT-CART-02, UAT-06, UT-WEB-01]
     status: baselined
 
   - id: FR09
@@ -267,7 +267,7 @@ requirements:
     issue: 9
     use_cases: [UC-05]
     design: [PaymentMethod, luhn_valid, PaymentStep]
-    tests: [UT-CORE-08, CT-CHECKOUT-02]
+    tests: [UT-CORE-08, CT-CHECKOUT-02, ST-03, UAT-01]
     status: baselined
 
   - id: FR10
@@ -290,7 +290,7 @@ requirements:
     issue: 10
     use_cases: [UC-08]
     design: [OrderRepository, HistoryView]
-    tests: [CT-TRACK-02, ST-05]
+    tests: [CT-TRACK-02, ST-05, UAT-07]
     status: baselined
 
   - id: FR11
@@ -314,7 +314,7 @@ requirements:
     issue: 11
     use_cases: [UC-09]
     design: [AddressBook, AddressForm]
-    tests: [UT-ACC-01, CT-ACC-01]
+    tests: [UT-ACC-01, CT-ACC-01, UAT-01, UAT-10]
     status: baselined
 
   - id: FR12
@@ -338,7 +338,7 @@ requirements:
     issue: 12
     use_cases: [UC-07]
     design: [OrderStateMachine, TrackingView]
-    tests: [UT-CORE-05, CT-TRACK-03]
+    tests: [UT-CORE-05, CT-TRACK-03, UAT-06]
     status: baselined
 
   - id: FR13
@@ -366,7 +366,7 @@ requirements:
     issue: 24
     use_cases: [UC-03, UC-04]
     design: [OptionGroup, price_line, ItemCustomiserSheet]
-    tests: [UT-CORE-10, CT-CART-03, ST-03]
+    tests: [UT-CORE-10, CT-CART-03, ST-03, UAT-01]
     status: proposed
 
   - id: FR14
@@ -395,7 +395,7 @@ requirements:
     issue: 25
     use_cases: [UC-10]
     design: [KitchenQueueView, OrderStateMachine, OrderEventBus]
-    tests: [UT-CORE-11, CT-KITCHEN-01, ST-09]
+    tests: [UT-CORE-11, CT-KITCHEN-01, ST-09, CT-TRACK-01, UAT-04]
     status: proposed
 
   - id: FR15
@@ -420,7 +420,7 @@ requirements:
     issue: 26
     use_cases: [UC-10, UC-06]
     design: [KitchenQueueView, OrderStateMachine, OrderEventBus]
-    tests: [UT-CORE-05, CT-KITCHEN-02, ST-09]
+    tests: [UT-CORE-05, CT-KITCHEN-02, ST-09, UAT-02, UAT-04]
     status: proposed
 
   - id: FR16
@@ -446,7 +446,7 @@ requirements:
     issue: 27
     use_cases: [UC-11]
     design: [MenuEditorView, CatalogService]
-    tests: [CT-REST-01, ST-10]
+    tests: [CT-REST-01, ST-10, UAT-05]
     status: proposed
 
   - id: FR17
@@ -472,7 +472,7 @@ requirements:
     issue: 28
     use_cases: [UC-11]
     design: [StallSettingsView, eta_minutes]
-    tests: [UT-CORE-12, CT-REST-02]
+    tests: [UT-CORE-12, CT-REST-02, UAT-05, UT-CORE-06]
     status: proposed
 
   - id: FR18
@@ -485,19 +485,21 @@ requirements:
     system: >-
       The system shall let a hawker centre administrator create a stall in the
       hawker centre with its name, cuisine, delivery fee and owner account,
-      and suspend or reinstate a stall. A suspended stall shall not appear to
-      customers and shall accept no new orders.
+      suspend or reinstate a stall, and set the flat service fee charged on
+      every order (FR05). A suspended stall shall not appear to customers and
+      shall accept no new orders.
     rationale: Someone must control which stalls customers can order from (session A1).
     fit:
       - A newly created stall appears in the customer list once it has at least one available item.
       - Suspending hides the stall from customers at once; its owner can still sign in and see past orders.
       - Only an administrator can reach these screens (NFR12).
+      - Changing the service fee applies to orders placed afterwards; earlier orders keep the fee they were placed with.
     depends: [FR02, NFR12]
     release: v1.0.0
     issue: 29
     use_cases: [UC-12]
     design: [AdminStallsView, CatalogService]
-    tests: [CT-ADMIN-01]
+    tests: [CT-ADMIN-01, UAT-09]
     status: proposed
 
   - id: FR19
@@ -523,7 +525,7 @@ requirements:
     issue: 30
     use_cases: [UC-13]
     design: [RatingPrompt, rank_stalls]
-    tests: [UT-CORE-13, CT-TRACK-04]
+    tests: [UT-CORE-13, CT-TRACK-04, UAT-07]
     status: proposed
 
   - id: FR20
@@ -590,12 +592,13 @@ requirements:
     fit:
       - INP at or below 200 ms in the release test run.
       - No long task over 50 ms during the main animations in a performance trace.
+      - At least 95% of frames during the main animations take 16.7 ms or less in a performance trace.
     depends: []
     release: v1.0.0
     issue: 14
     use_cases: [UC-03, UC-04, UC-06]
     design: [ADR-0004, MotionSystem]
-    tests: [PT-03]
+    tests: [PT-03, AT-05, AT-09]
     status: baselined
 
   - id: NFR03
@@ -619,7 +622,7 @@ requirements:
     issue: 15
     use_cases: [all]
     design: [MotionSystem, design tokens]
-    tests: [AT-01, AT-02, UAT-03]
+    tests: [AT-01, AT-02, UAT-03, AT-03, AT-04, AT-06, AT-07, AT-08, AT-11, AT-12, AT-13, AT-14, VT-02]
     status: baselined
 
   - id: NFR04
@@ -644,7 +647,7 @@ requirements:
     issue: 16
     use_cases: [UC-01, UC-05]
     design: [AuthService, PaymentStep, ADR-0002]
-    tests: [UT-AUTH-02, ST-06]
+    tests: [UT-AUTH-02, ST-06, CT-CHECKOUT-02]
     status: baselined
 
   - id: NFR05
@@ -671,7 +674,7 @@ requirements:
     issue: 17
     use_cases: [UC-01, UC-14]
     design: [AccountStore, ProfileView]
-    tests: [CT-ACC-02]
+    tests: [CT-ACC-02, CT-AUTH-01, UAT-10]
     status: baselined
 
   - id: NFR06
@@ -694,7 +697,7 @@ requirements:
     issue: 18
     use_cases: [UC-04]
     design: [CartRepository, schema validation]
-    tests: [UT-WEB-01]
+    tests: [UT-WEB-01, UAT-08]
     status: baselined
 
   - id: NFR07
@@ -717,7 +720,7 @@ requirements:
     issue: 19
     use_cases: [all]
     design: [layout tokens]
-    tests: [ST-07]
+    tests: [ST-07, AT-10, AT-13, VT-01]
     status: baselined
 
   - id: NFR08
@@ -785,7 +788,7 @@ requirements:
     issue: 22
     use_cases: [UC-03, UC-04, UC-05]
     design: [Money, formatMoney]
-    tests: [UT-CORE-09]
+    tests: [UT-CORE-09, UT-CORE-04]
     status: baselined
 
   - id: NFR11
@@ -809,7 +812,7 @@ requirements:
     issue: 31
     use_cases: [UC-06, UC-10]
     design: [OrderEventBus, DeliveryProvider]
-    tests: [ST-09, PT-04]
+    tests: [ST-09, PT-04, CT-ENG-01, UAT-02, UT-CORE-14]
     status: proposed
 
   - id: NFR12
@@ -835,7 +838,7 @@ requirements:
     issue: 32
     use_cases: [UC-10, UC-11, UC-12]
     design: [AuthService, Permission, RouteGuard]
-    tests: [UT-AUTH-03, CT-AUTH-02, ST-06]
+    tests: [UT-AUTH-03, CT-AUTH-02, ST-06, CT-ENG-02, UAT-04, UT-AUTH-04]
     status: proposed
 
   - id: NFR13
@@ -859,5 +862,5 @@ requirements:
     issue: 33
     use_cases: [UC-02, UC-03]
     design: [ServiceWorker, OfflineBanner]
-    tests: [ST-11]
+    tests: [ST-11, UAT-08]
     status: proposed

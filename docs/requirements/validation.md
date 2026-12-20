@@ -1,6 +1,6 @@
 # Requirements validation
 
-Part of the [Food Ordering System requirements](README.md). Validation checks that the requirements define the system the stakeholders actually want, before design and code make errors expensive (Sommerville, *Software Engineering*, 10th ed., §4.6). This file holds the checklist, the techniques used, and the record of the review of catalogue version 1.4.0.
+Part of the [Food Ordering System requirements](README.md). Validation checks that the requirements define the system the stakeholders actually want, before design and code make errors expensive (Sommerville, *Software Engineering*, 10th ed., §4.6). This file holds the checklist, the techniques used, and the record of the review of catalogue version 1.5.0.
 
 ## 1. Checks
 
@@ -61,7 +61,7 @@ Use this list for every review. Tick each item for the catalogue as a whole; rec
 - [x] V-15 Every requirement links to use cases, design elements, tests and a release in the [traceability matrix](traceability.md).
 - [ ] V-16 Every requirement has a GitHub issue. Open for FR20 until its issue is opened.
 
-## 4. Review record, catalogue 1.4.0
+## 4. Review record, catalogue 1.5.0
 
 | ID | Finding | Check | Requirement | Resolution |
 |---|---|---|---|---|
@@ -83,6 +83,8 @@ Use this list for every review. Tick each item for the catalogue as a whole; rec
 | VR-16 | "Next address" was ambiguous | V-13 | FR11 | Most recently added remaining address |
 | VR-17 | Deleting all records conflicted with stalls keeping their order history | V-04 | NFR05 | Account data deleted; past orders anonymised as "Deleted customer" |
 | VR-18 | "Within 7 days" had no boundary | V-13 | FR19 | 604 800 seconds from Delivered; exactly 7 days accepted |
+| VR-19 | The service fee was said to be configurable, but no requirement covered the setting | V-09 | FR05, FR18 | FR18 now covers setting the fee, with a fit criterion |
+| VR-20 | NFR02 promised 60 fps but no fit criterion measured frame time | V-13 | NFR02 | 95% of frames at or under 16.7 ms during the main animations |
 
 ## 5. Sign-off
 
