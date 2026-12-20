@@ -1,0 +1,980 @@
+# Test case catalogue for the Food Ordering System.
+#
+# Single source of truth for test cases. test-cases.md and traceability.md are
+# generated from this file and docs/requirements/requirements.yml by
+# tools/trace.py; do not edit those two files by hand.
+#
+# ID prefixes
+#   UT   unit (Rust order engine with cargo test, client logic with Vitest)
+#   CT   component and interface (React views with the engine, API contract)
+#   ST   system and end-to-end (Playwright against the built site)
+#   PT   performance
+#   AT   accessibility and motion
+#   VT   visual regression
+#   UAT  user acceptance
+#   CI   pipeline and repository checks
+#
+# Fields
+#   id, title    Stable ID and one-line behaviour.
+#   level        unit | component | system | release | acceptance | process
+#   technique    partition, boundary, guideline, state-transition, property,
+#                scenario, contract, inspection, measurement
+#   verifies     Requirement IDs, each with the fit criteria it covers
+#                (1-based index into the requirement's fit list).
+#   steps        Short procedure or data, including partitions where relevant.
+#   expected     Observable result.
+#   where        Where it is automated, or "manual".
+#   release      First release in which the test must pass.
+#
+# Paths in "where" follow the layout in docs/design and are updated as the
+# code lands. "core" is the Rust order engine (fos-core); the client runs it
+# as WebAssembly inside a Web Worker.
+
+version: 1.0.0
+
+cases:
+  # ------------------------------------------------------------------ Accounts
+  - id: UT-AUTH-01
+    title: Registration input is validated by partition
+    level: unit
+    technique: partition, boundary
+    verifies: {FR01: [4]}
+    steps: >-
+      Password lengths 0, 7, 8, 64, 65 (if a maximum applies); email valid,
+      missing @, missing domain, leading or trailing spaces; display name
+      empty, 1 character, maximum length, maximum + 1.
+    expected: Lengths below 8 are rejected with the inline message key; every invalid partition returns its own error; valid inputs pass.
+    where: frontend/src/features/auth/validation.test.ts
+    release: v0.4.0
+
+  - id: UT-AUTH-02
+    title: Stored credential is a salted PBKDF2-SHA-256 hash
+    level: unit
+    technique: guideline
+    verifies: {FR01: [5], NFR04: [1]}
+    steps: >-
+      Register two accounts with the same password. Read both stored
+      credential records.
+    expected: Algorithm PBKDF2 with SHA-256, at least 210000 iterations, a random salt of at least 16 bytes; the two hashes differ; no field equals or contains the password.
+    where: frontend/src/features/auth/credentials.test.ts
+    release: v0.4.0
+
+  - id: UT-AUTH-03
+    title: Role permission matrix is enforced by the engine
+    level: unit
+    technique: partition
+    verifies: {NFR12: [2]}
+    steps: >-
+      Generate every pair of engine action and role (customer, kitchen staff,
+      stall owner, administrator) and call the action.
+    expected: Allowed pairs succeed; every other pair returns an authorisation error and changes no state.
+    where: core/src/auth.rs (tests module)
+    release: v0.6.0
+
+  - id: CT-AUTH-01
+    title: Register, sign in and sign out views behave as specified
+    level: component
+    technique: partition
+    verifies: {FR01: [1, 2, 3, 4], NFR05: [1]}
+    steps: >-
+      Register with a new email; register again with the same email; sign in
+      with a wrong password; register with a 7-character password; list the
+      registration form fields.
+    expected: New email creates the account and signs in; duplicate email is refused with a message that does not say whether the account exists; wrong password creates no session; short password shows the inline message; the form has only name, email and password.
+    where: frontend/src/features/auth/*.test.tsx
+    release: v0.4.0
+
+  - id: CT-AUTH-02
+    title: Route guards refuse roles without permission
+    level: component
+    technique: partition
+    verifies: {NFR12: [1, 3]}
+    steps: >-
+      Open kitchen, stall and admin routes as a customer. As the stall owner
+      of stall A, open stall B's orders and menu.
+    expected: The not-authorised view is shown in every case and no data of the other stall is rendered.
+    where: frontend/src/app/routes.test.tsx
+    release: v0.6.0
+
+  - id: ST-01
+    title: A visitor registers, signs out and signs back in
+    level: system
+    technique: scenario
+    verifies: {FR01: [1, 3]}
+    steps: Register, reload, sign out, sign in with the right password, then with a wrong one.
+    expected: The session survives a reload; sign out ends it; the right password signs in; the wrong one is refused.
+    where: frontend/e2e/accounts.spec.ts
+    release: v0.4.0
+
+  - id: UT-ACC-01
+    title: Delivery address rules
+    level: unit
+    technique: partition, boundary
+    verifies: {FR11: [1, 3]}
+    steps: >-
+      Postcodes "01000", "50450", "5045", "504500", "5O450", "" ; remove the
+      default address when it is first, middle and last in the list, and when
+      it is the only one.
+    expected: Only five-digit postcodes pass (leading zero kept); after removing the default, the most recently added remaining address becomes default (rule in the engine contract); removing the only address leaves no default.
+    where: core/src/address.rs (tests module)
+    release: v0.4.0
+
+  - id: CT-ACC-01
+    title: Address book and checkout preselection
+    level: component
+    technique: scenario
+    verifies: {FR11: [2]}
+    steps: Add two addresses, mark the second as default, open checkout.
+    expected: The default address is preselected at checkout.
+    where: frontend/src/features/account/AddressBook.test.tsx
+    release: v0.4.0
+
+  - id: CT-ACC-02
+    title: Account deletion removes the customer's data
+    level: component
+    technique: guideline
+    verifies: {NFR05: [1, 2, 3]}
+    steps: Register, add an address, place an order, delete the account, then read every storage area (localStorage, sessionStorage, IndexedDB, Cache Storage).
+    expected: No account, credential, address or cart for the customer remains; the past order is still there for the stall, marked "Deleted customer", with no name, email or address.
+    where: frontend/src/features/account/deleteAccount.test.tsx
+    release: v0.4.0
+
+  # ------------------------------------------------------------------ Browsing
+  - id: UT-CORE-01
+    title: Stalls are ranked by rating with defined tie-breaks
+    level: unit
+    technique: partition, property
+    verifies: {FR02: [1, 2, 4]}
+    steps: >-
+      Empty list; one stall; all equal ratings; equal rating and count
+      (name decides); mix of open and closed. Property test over random
+      catalogues.
+    expected: Highest average first; ties by rating count descending, then name ascending; every closed stall after every open one; output is a permutation of the input.
+    where: core/src/catalog.rs (tests module)
+    release: v0.3.0
+
+  - id: CT-BROWSE-01
+    title: Stall cards show the required fields
+    level: component
+    technique: scenario
+    verifies: {FR02: [3, 4]}
+    steps: Render the list with open and closed stalls.
+    expected: Each card shows name, cuisine, rating, delivery time and fee; closed stalls are marked and offer no way to order.
+    where: frontend/src/features/browse/StallList.test.tsx
+    release: v0.3.0
+
+  - id: CT-BROWSE-02
+    title: Menu is grouped by section with prices, tags and availability
+    level: component
+    technique: scenario
+    verifies: {FR03: [1, 2, 3, 4]}
+    steps: Render a menu with three sections, an unavailable item and items with halal, vegetarian and spicy tags.
+    expected: Items appear under their sections; prices read like RM 12.90; the unavailable item is marked and its add control is disabled; tags appear only where they apply.
+    where: frontend/src/features/browse/Menu.test.tsx
+    release: v0.3.0
+
+  - id: UT-CORE-07
+    title: Search and filters match and keep rating order
+    level: unit
+    technique: partition, measurement
+    verifies: {FR07: [1, 2, 3]}
+    steps: >-
+      Queries in mixed case and with accents ("CAFÉ", "cafe"); a dish name that
+      only one stall serves; cuisine plus diet filter together; clear all.
+      Time 1000 queries on a generated catalogue of 200 stalls.
+    expected: Matching is case and accent insensitive; only stalls serving a matching dish are returned; combined filters intersect; results keep FR02 order; each query finishes within 100 ms (p95).
+    where: core/src/search.rs (tests module, benchmark in core/benches)
+    release: v0.3.0
+
+  - id: CT-BROWSE-03
+    title: Search bar, filter chips and empty state
+    level: component
+    technique: scenario
+    verifies: {FR07: [2, 4]}
+    steps: Combine two chips with a query, clear in one action, then search for text that matches nothing.
+    expected: Chips combine; one action clears query and chips; no matches shows an empty state with a clear-filters action.
+    where: frontend/src/features/browse/Search.test.tsx
+    release: v0.3.0
+
+  - id: ST-02
+    title: A customer browses from the list into a menu
+    level: system
+    technique: scenario
+    verifies: {FR02: [1], FR03: [1]}
+    steps: Open the home view with the seed catalogue, open the first stall.
+    expected: The top-rated open stall is first; its menu opens grouped by section.
+    where: frontend/e2e/browse.spec.ts
+    release: v0.3.0
+
+  - id: UT-CORE-09
+    title: Money is integer sen and formats as ringgit
+    level: unit
+    technique: boundary, property
+    verifies: {NFR10: [1, 2]}
+    steps: >-
+      Format 0, 5, 99, 100, 1290, 99999 sen. Add and multiply money values at
+      the type's limits. Format a UTC timestamp near midnight.
+    expected: RM 0.00, RM 0.05, RM 0.99, RM 1.00, RM 12.90, RM 999.99; no floating-point type in the money API; overflow is reported, not wrapped; times show in Asia/Kuala_Lumpur.
+    where: core/src/money.rs and frontend/src/lib/format.test.ts
+    release: v0.3.0
+
+  # ------------------------------------------------------------- Cart and order
+  - id: UT-CORE-02
+    title: Adding items obeys quantity and single-stall rules
+    level: unit
+    technique: partition, boundary
+    verifies: {FR04: [2, 3, 4, 5]}
+    steps: >-
+      Quantities -1, 0, 1, 20, 21; add the same item twice; add 10 to a line
+      that already holds 15; add an item from a second stall, with and
+      without replace_other_stall.
+    expected: Only 1 to 20 are accepted (quantity_out_of_range otherwise); the repeat increases the existing line's quantity; a merge that would pass 20 (15 + 10) fails with quantity_out_of_range and leaves the cart unchanged; the second stall fails with cart_other_stall unless replacing is confirmed.
+    where: core/src/cart.rs (tests module)
+    release: v0.5.0
+
+  - id: UT-CORE-03
+    title: Editing a cart line updates totals and limits notes
+    level: unit
+    technique: partition, boundary
+    verifies: {FR04: [1], FR08: [1, 2, 3]}
+    steps: Set quantity to 0, 1 and 20; remove a line; clear the cart; notes of 0, 140 and 141 characters (including multi-byte characters).
+    expected: Quantity 0 removes the line; subtotal and total are recomputed after every change; a note of 141 characters is rejected; characters are counted, not bytes.
+    where: core/src/cart.rs (tests module)
+    release: v0.5.0
+
+  - id: UT-CORE-10
+    title: Option groups are validated and priced
+    level: unit
+    technique: partition, boundary, property
+    verifies: {FR13: [2, 3, 4]}
+    steps: >-
+      Groups with min/max 1/1, 0/3 and 2/2; choose fewer than min, exactly min,
+      max, max + 1. Add the same item twice with identical options and with
+      different options.
+    expected: Out-of-range choices are rejected by the engine; line price equals base plus the sum of price changes in sen; identical options merge into one line, different options make separate lines.
+    where: core/src/options.rs (tests module)
+    release: v0.5.0
+
+  - id: UT-CORE-04
+    title: Order total is computed once by the engine
+    level: unit
+    technique: property, boundary
+    verifies: {FR05: [2, 5], NFR10: [2]}
+    steps: >-
+      Property test over random carts and delivery fees with the pricing
+      policy in fos-core. The fee is a flat amount, so no rounding
+      step exists; a test asserts the policy returns whole sen only.
+    expected: Total equals subtotal + delivery fee + service fee in integer sen; with default settings the service fee is 50 sen on every order; the client never recomputes the total.
+    where: core/src/pricing.rs (tests module)
+    release: v0.5.0
+
+  - id: UT-CORE-08
+    title: Simulated card format checks
+    level: unit
+    technique: partition, boundary
+    verifies: {FR09: [2]}
+    steps: >-
+      Known valid test numbers (Visa, Mastercard), the same with one digit
+      changed, 12 and 20 digits, spaces and dashes; expiry last month, this
+      month, next month, month 13.
+    expected: Luhn failures and impossible lengths are rejected; spaces and dashes are ignored; an expiry in the past or an invalid month is rejected; the current month is accepted.
+    where: core/src/payment.rs (tests module)
+    release: v0.5.0
+
+  - id: CT-CART-01
+    title: Add to cart and the replace-cart confirmation
+    level: component
+    technique: scenario
+    verifies: {FR04: [1, 5]}
+    steps: Add an item; add an item from another stall and cancel; repeat and confirm.
+    expected: Count and subtotal update at once; cancelling leaves the cart as it was; confirming replaces it with the new item.
+    where: frontend/src/features/cart/CartDrawer.test.tsx
+    release: v0.5.0
+
+  - id: CT-CART-02
+    title: Cart edits and persistence in the view
+    level: component
+    technique: scenario
+    verifies: {FR08: [1, 2, 4]}
+    steps: Change a quantity to 0, edit another line, unmount and remount the app.
+    expected: The zero line disappears; totals update; the remounted app shows the same cart.
+    where: frontend/src/features/cart/CartDrawer.test.tsx
+    release: v0.5.0
+
+  - id: CT-CART-03
+    title: Item customisation sheet enforces option groups
+    level: component
+    technique: scenario
+    verifies: {FR13: [1, 2]}
+    steps: Open an item with a required size group and an add-on group with a maximum of 2.
+    expected: The add button stays disabled until a size is chosen; a third add-on cannot be selected and the reason is stated.
+    where: frontend/src/features/menu/ItemSheet.test.tsx
+    release: v0.5.0
+
+  - id: CT-CHECKOUT-01
+    title: Checkout enables ordering only when ready
+    level: component
+    technique: partition
+    verifies: {FR05: [1, 3]}
+    steps: Open checkout with an empty cart; with items but no address; with both; change an item's price in another tab, then place the order; place it again with the new total.
+    expected: The order button is disabled in the first two cases; the stale total fails with price_changed and the new total is shown; after placing, the cart is empty and an order number and estimated delivery time are shown.
+    where: frontend/src/features/checkout/Checkout.test.tsx
+    release: v0.5.0
+
+  - id: CT-CHECKOUT-02
+    title: Payment step keeps card data out of storage and logs
+    level: component
+    technique: guideline
+    verifies: {FR09: [1, 2, 3], NFR04: [2]}
+    steps: Pay cash; then pay by card with a Luhn-failing number, then a valid one, while capturing console output and reading every storage area.
+    expected: Cash shows no card form; the failing number is rejected inline; no card number, expiry or CVV appears in storage, console output or the placed order record.
+    where: frontend/src/features/checkout/Payment.test.tsx
+    release: v0.5.0
+
+  - id: UT-WEB-01
+    title: Cart repository survives reloads and corrupted data
+    level: unit
+    technique: guideline
+    verifies: {NFR06: [1, 2], FR08: [4]}
+    steps: Save a cart and load it; store invalid JSON; store valid JSON with the wrong schema version; store an empty string.
+    expected: A saved cart loads unchanged; every corrupted value yields an empty cart and no thrown error.
+    where: frontend/src/features/cart/cartRepository.test.ts
+    release: v0.5.0
+
+  - id: ST-03
+    title: A customer customises, edits and places an order
+    level: system
+    technique: scenario
+    verifies: {FR04: [1], FR05: [3, 4], FR13: [1], FR09: [1]}
+    steps: Sign in, add a customised item, edit the cart, choose the default address, pay cash, place the order, open order history.
+    expected: Confirmation shows an order number and estimate; the cart is empty; the order is first in history.
+    where: frontend/e2e/checkout.spec.ts
+    release: v0.5.0
+
+  - id: ST-06
+    title: Secrets stay out of storage and the engine enforces roles
+    level: system
+    technique: guideline
+    verifies: {NFR04: [1, 2, 3], NFR12: [2]}
+    steps: >-
+      Register, pay by card, then dump localStorage, IndexedDB and Cache
+      Storage and search for the password and card number. Read the deployed
+      page's Content Security Policy. As a customer, call a kitchen engine
+      action from the page context.
+    expected: Neither secret is found; the policy (a meta tag, since GitHub Pages cannot send headers) has no unsafe-inline in script-src, allows WebAssembly only through wasm-unsafe-eval, and allows no third-party script origin; the engine call returns an authorisation error.
+    where: frontend/e2e/security.spec.ts
+    release: v0.5.0
+
+  # ---------------------------------------------------------- Tracking and kitchen
+  - id: UT-CORE-05
+    title: Order state machine allows only forward transitions
+    level: unit
+    technique: state-transition
+    verifies: {FR06: [2], FR12: [3], FR15: [2]}
+    steps: >-
+      Table of every (state, event) pair over Placed, Accepted, Preparing,
+      Ready, Picked up, On the way, Delivered, Rejected, Cancelled.
+    expected: Each transition in the state model succeeds and records a timestamp; every other pair is rejected with no change; cancel succeeds only from Placed or Accepted; terminal states accept nothing.
+    where: core/src/order/state.rs (tests module)
+    release: v0.6.0
+
+  - id: UT-CORE-06
+    title: Estimated arrival is recalculated on each status change
+    level: unit
+    technique: partition
+    verifies: {FR06: [3], FR17: [3]}
+    steps: Advance an order through each status with fixed clock values, preparation times of 5, 15 and 45 minutes, travel times of 10 and 15 minutes, and demo speeds 1 and 10.
+    expected: Before Ready the estimate is preparation plus travel time from the status change; at Ready it equals the delivery plan's delivered time; after pick-up it counts down to that time; at demo speed both terms are divided by the speed; the estimate is never earlier than the current time and freezes at a final status.
+    where: core/src/order/eta.rs (tests module)
+    release: v0.6.0
+
+  - id: UT-CORE-14
+    title: Out-of-order events never move a view backwards
+    level: unit
+    technique: state-transition, property
+    verifies: {NFR11: [2]}
+    steps: Property test that delivers a valid event stream to a listener in random order, with duplicates and with gaps.
+    expected: The shown state always matches the highest version seen; lower or equal versions are dropped; a gap of more than one version triggers a re-read from storage.
+    where: frontend/src/engine/events.test.ts
+    release: v0.6.0
+
+  - id: CT-TRACK-01
+    title: Tracking view shows history, estimate and rejection reason
+    level: component
+    technique: scenario, contract
+    verifies: {FR06: [1, 4], FR14: [4]}
+    steps: >-
+      Render tracking for an order at each status, and for a rejected order.
+      Run the same view tests with a second DeliveryProvider test double.
+    expected: Current status and the time of every earlier status appear; a rejected order shows its reason; all view tests pass unchanged with the second provider.
+    where: frontend/src/features/tracking/Tracking.test.tsx
+    release: v0.6.0
+
+  - id: CT-TRACK-02
+    title: Order history and reorder
+    level: component
+    technique: scenario
+    verifies: {FR10: [1, 2]}
+    steps: Seed three past orders; reorder one that contains an item now sold out.
+    expected: Orders are newest first; reorder fills the cart with the available items and names the skipped one.
+    where: frontend/src/features/history/History.test.tsx
+    release: v0.6.0
+
+  - id: CT-TRACK-03
+    title: Cancel is offered only while allowed
+    level: component
+    technique: state-transition
+    verifies: {FR12: [1, 2]}
+    steps: Render tracking at every status; cancel an Accepted order.
+    expected: The cancel control appears only for Placed and Accepted; after cancelling, the status is Cancelled and no further updates arrive.
+    where: frontend/src/features/tracking/Cancel.test.tsx
+    release: v0.6.0
+
+  - id: UT-CORE-11
+    title: Kitchen queue grouping, ordering and rejection rules
+    level: unit
+    technique: partition
+    verifies: {FR14: [2, 3]}
+    steps: Orders from two stalls in mixed statuses and times; reject with no reason, with a listed reason and with free text.
+    expected: Only the staff member's stall appears, grouped New, Preparing, Ready, oldest first; rejection needs a reason from the fixed list.
+    where: core/src/kitchen.rs (tests module)
+    release: v0.6.0
+
+  - id: CT-KITCHEN-01
+    title: Kitchen queue view alerts and accept or reject
+    level: component
+    technique: scenario
+    verifies: {FR14: [3]}
+    steps: Push a new order event into the view; toggle sound; accept one order, try to reject another without a reason.
+    expected: A visible alert appears and the sound plays only when enabled; accept moves the order to Accepted; reject is blocked until a reason is chosen.
+    where: frontend/src/features/kitchen/Queue.test.tsx
+    release: v0.6.0
+
+  - id: CT-KITCHEN-02
+    title: One action per kitchen status change
+    level: component
+    technique: scenario
+    verifies: {FR15: [1]}
+    steps: Move an Accepted order to Preparing and to Ready with the pointer, then with the keyboard.
+    expected: Each change takes exactly one tap or one key press and records its time.
+    where: frontend/src/features/kitchen/Queue.test.tsx
+    release: v0.6.0
+
+  - id: ST-04
+    title: A customer follows an order from Placed to Delivered
+    level: system
+    technique: scenario
+    verifies: {FR06: [1, 3]}
+    steps: Place an order, move it through the kitchen statuses with the simulation speed raised (passed at mark ready), and let the simulated provider finish it.
+    expected: Every status appears in order with its time and the estimate updates each time.
+    where: frontend/e2e/tracking.spec.ts
+    release: v0.6.0
+
+  - id: ST-05
+    title: A customer reorders a past order
+    level: system
+    technique: scenario
+    verifies: {FR10: [2]}
+    steps: Open history and reorder.
+    expected: The cart holds the same items and the checkout total matches the engine's price for them.
+    where: frontend/e2e/history.spec.ts
+    release: v0.6.0
+
+  - id: ST-09
+    title: Customer and kitchen tabs stay in step
+    level: system
+    technique: scenario, measurement
+    verifies: {FR14: [1, 2], FR15: [3], NFR11: [1]}
+    steps: >-
+      Open a customer tab and two kitchen tabs (stall A and B). Place an
+      order at A, then accept, prepare and mark ready from A's tab.
+    expected: The order appears only in A's queue; each event appears in the other tab within 1 s; B's queue never shows it.
+    where: frontend/e2e/kitchen.spec.ts
+    release: v0.6.0
+
+  # ------------------------------------------------------ Stall and admin
+  - id: UT-CORE-12
+    title: Opening hours and pause decide whether a stall is open
+    level: unit
+    technique: boundary
+    verifies: {FR17: [1, 2]}
+    steps: >-
+      Hours 10:00-22:00 at 09:59, 10:00, 21:59, 22:00; overnight hours
+      18:00-02:00 at 01:59 and 02:00; a paused stall inside its hours;
+      clock in UTC near midnight Kuala Lumpur time.
+    expected: Open exactly inside the hours (start inclusive, end exclusive) in Asia/Kuala_Lumpur; paused means closed for new orders only.
+    where: core/src/hours.rs (tests module)
+    release: v1.0.0
+
+  - id: CT-REST-01
+    title: Menu and availability management
+    level: component
+    technique: boundary, scenario
+    verifies: {FR16: [1, 3]}
+    steps: Add, edit and remove a section, item and option group; prices RM -0.01, 0.00, 999.99, 1000.00; toggle sold out with a customer view mounted.
+    expected: Edits apply at once; -0.01 and 1000.00 are rejected, 0.00 and 999.99 accepted; the customer view disables the item without a reload.
+    where: frontend/src/features/stall/MenuEditor.test.tsx
+    release: v1.0.0
+
+  - id: CT-REST-02
+    title: Opening hours, pause and preparation time settings
+    level: component
+    technique: scenario
+    verifies: {FR17: [1, 2, 3]}
+    steps: Set hours that exclude now; pause; change preparation time from 15 to 30 minutes.
+    expected: The stall shows as closed and its items cannot be added; pausing blocks new orders but leaves placed ones untouched; new orders show the longer estimate.
+    where: frontend/src/features/stall/Settings.test.tsx
+    release: v1.0.0
+
+  - id: ST-10
+    title: Stall owner changes are live for customers and safe for past orders
+    level: system
+    technique: scenario
+    verifies: {FR16: [1, 2]}
+    steps: Place an order; as the stall owner, raise that item's price and mark another item sold out with the customer tab open.
+    expected: The placed order's total is unchanged; the customer tab shows the item sold out without a reload.
+    where: frontend/e2e/stall.spec.ts
+    release: v1.0.0
+
+  - id: CT-ADMIN-01
+    title: Stall administration
+    level: component
+    technique: scenario
+    verifies: {FR18: [1, 2, 3, 4]}
+    steps: Create a stall with no items, then add one available item; suspend it; sign in as its stall owner; open the admin screens as a stall owner; place an order, change the service fee from 50 to 80 sen, place another.
+    expected: It appears to customers only after the item is available; suspension hides it at once; the stall owner still sees past orders; non-administrators are refused; the first order keeps the 50 sen fee and the second has 80 sen.
+    where: frontend/src/features/admin/Admin.test.tsx
+    release: v1.0.0
+
+  - id: UT-CORE-13
+    title: Rating rules
+    level: unit
+    technique: partition, boundary
+    verifies: {FR19: [1, 2, 3, 4]}
+    steps: Ratings 0, 1, 5, 6; rate a Delivered order at delivery time, at exactly 7 days and at 7 days plus 1 second; rate twice; rate an order that is On the way; rate another customer's order.
+    expected: Only 1 to 5, by the owning customer, on Delivered orders no more than 7 days after delivery, once, are accepted (errors validation_failed, rating_window_closed, already_rated, invalid_transition, forbidden); average and count update exactly.
+    where: core/src/rating.rs (tests module)
+    release: v1.0.0
+
+  - id: CT-TRACK-04
+    title: Rating control appears only on delivered orders
+    level: component
+    technique: state-transition
+    verifies: {FR19: [1]}
+    steps: Render the order view at every status; rate a delivered order.
+    expected: The control appears only for Delivered and disappears after one rating.
+    where: frontend/src/features/tracking/Rating.test.tsx
+    release: v1.0.0
+
+  - id: UT-AUTH-04
+    title: Who may create owner and staff accounts
+    level: unit
+    technique: partition
+    verifies: {NFR12: [4], FR20: [1]}
+    steps: >-
+      Try to create a stall owner account as anonymous, customer, kitchen
+      staff, stall owner and administrator; try to create kitchen staff for
+      stall A as the owner of A, the owner of B, kitchen staff of A and the
+      administrator.
+    expected: Only the administrator creates owner accounts; only the owner of A creates staff for A; every staff account created has the kitchen role bound to that one stall; every other attempt fails with forbidden.
+    where: core/src/auth.rs (tests module)
+    release: v1.0.0
+
+  - id: CT-REST-03
+    title: Stall staff accounts can be created, limited and removed
+    level: component
+    technique: scenario
+    verifies: {FR20: [1, 2, 3]}
+    steps: >-
+      As the owner of stall A, create a staff account, list it, sign it in
+      in a second tab, open menu, settings and staff screens from that tab,
+      then remove the account from the owner's tab.
+    expected: The staff tab shows only stall A's queue; menu, settings and staff screens show the not-authorised view; on removal the staff tab is signed out at once (session ended event) and the account can no longer sign in.
+    where: frontend/src/features/stall/Staff.test.tsx
+    release: v1.0.0
+
+  # ---------------------------------------------------- Deployment and platform
+  - id: ST-07
+    title: Works across browsers and viewports
+    level: system
+    technique: scenario
+    verifies: {NFR07: [1, 2]}
+    steps: Run the full E2E suite in Chromium, Firefox and WebKit; visit every route at 360, 768 and 1920 px.
+    expected: All E2E tests pass in all three engines; document scroll width never exceeds the viewport width.
+    where: frontend/e2e (all projects), frontend/e2e/layout.spec.ts
+    release: v1.0.0
+
+  - id: ST-08
+    title: Deployed site works with no other service
+    level: system
+    technique: scenario
+    verifies: {NFR09: [1]}
+    steps: Open the GitHub Pages URL with every request to another origin blocked, and complete a browse-to-order journey.
+    expected: The journey completes; no request leaves the Pages origin (fonts, images and the WebAssembly file are served from the site itself).
+    where: frontend/e2e/deploy-smoke.spec.ts (runs after the deploy workflow)
+    release: v0.2.0
+
+  - id: ST-11
+    title: Offline start after the first visit
+    level: system
+    technique: scenario
+    verifies: {NFR13: [1, 2]}
+    steps: Visit once online; go offline and reload; try to place an order.
+    expected: The stall list and menus show with an offline banner; ordering is blocked with a message and the cart is kept.
+    where: frontend/e2e/offline.spec.ts
+    release: v1.0.0
+
+  # ------------------------------------------------------- Engine interface
+  - id: CT-ENG-01
+    title: The engine host conforms to the OrderEngine interface
+    level: component
+    technique: contract, property
+    verifies: {FR05: [2], FR06: [2], NFR11: [2]}
+    steps: >-
+      Run one shared suite against the Web Worker engine host (WebAssembly
+      engine, IndexedDB, BroadcastChannel) and against an in-memory host, with
+      generated command sequences.
+    expected: Both hosts return the same results and error codes for every command; every result matches its type in engine-api.ts; each order event carries a higher version than the last; a repeated idempotency key returns the first order unchanged.
+    where: frontend/src/engine/contract.test.ts
+    release: v0.2.0
+
+  - id: CT-ENG-02
+    title: The engine host enforces roles and ownership
+    level: component
+    technique: partition
+    verifies: {NFR12: [2, 3]}
+    steps: Send every order, kitchen and menu command through the worker with no session, another customer's session, the wrong stall's staff session and the right one.
+    expected: Only the right role and owner succeed; every other call returns an authorisation error and writes nothing to IndexedDB.
+    where: frontend/src/engine/authz.test.ts
+    release: v0.6.0
+
+  # ------------------------------------------------------------- Performance
+  - id: PT-01
+    title: Home view LCP on a mid-range phone
+    level: release
+    technique: measurement
+    verifies: {NFR01: [1]}
+    steps: Lighthouse CI, mobile profile (simulated 4G, 4x CPU slowdown), median of three runs on the production build.
+    expected: LCP at or below 2.5 s.
+    where: frontend/lighthouserc.json
+    release: v1.0.0
+
+  - id: PT-02
+    title: Initial JavaScript size
+    level: release
+    technique: measurement
+    verifies: {NFR01: [2]}
+    steps: Measure gzip size of the scripts loaded before first interaction, excluding WebAssembly.
+    expected: At or below 250 KB.
+    where: frontend/scripts/bundle-budget.mjs
+    release: v1.0.0
+
+  - id: PT-03
+    title: Interaction latency and animation smoothness
+    level: release
+    technique: measurement
+    verifies: {NFR02: [1, 2, 3]}
+    steps: >-
+      Reference device is the Lighthouse mobile profile with 4x CPU slowdown.
+      Record a Playwright trace of opening a menu, the item sheet, adding to
+      cart and the page transitions.
+    expected: INP at or below 200 ms; no long task over 50 ms during the animations; at least 95 percent of frames take 16.7 ms or less; animated properties are only transform and opacity.
+    where: frontend/e2e/perf/motion-trace.spec.ts
+    release: v1.0.0
+
+  - id: PT-04
+    title: Event delivery time across tabs
+    level: release
+    technique: measurement
+    verifies: {NFR11: [1]}
+    steps: Drive 50 order events between a customer tab and a kitchen tab and time each from emit to render.
+    expected: 95th percentile at or below 1 s; maximum reported.
+    where: frontend/e2e/perf/events.spec.ts
+    release: v0.6.0
+
+  # ----------------------------------------------------- Accessibility and motion
+  - id: AT-01
+    title: No serious or critical axe violations on any view
+    level: system
+    technique: inspection
+    verifies: {NFR03: [1]}
+    steps: Scan every route and every open dialog in light and dark themes.
+    expected: Zero serious or critical violations.
+    where: frontend/e2e/a11y/axe.spec.ts
+    release: v0.3.0
+
+  - id: AT-02
+    title: A full order with the keyboard only
+    level: system
+    technique: scenario
+    verifies: {NFR03: [2]}
+    steps: From the home view to the order confirmation using Tab, Shift+Tab, Enter, Space, Escape and arrow keys only.
+    expected: Every step is reachable, focus is always visible, dialogs trap and return focus, no keyboard trap.
+    where: frontend/e2e/a11y/keyboard.spec.ts
+    release: v0.5.0
+
+  - id: AT-03
+    title: Reduced motion turns movement into fades
+    level: system
+    technique: inspection
+    verifies: {NFR03: [3]}
+    steps: Emulate prefers-reduced-motion reduce; on each route read running animations and computed transition and animation durations.
+    expected: No animation of position, scale or rotation; opacity fades of 200 ms or less are allowed.
+    where: frontend/e2e/a11y/motion.spec.ts
+    release: v0.3.0
+
+  - id: AT-04
+    title: Reduced motion stops the WebAssembly and canvas effects
+    level: system
+    technique: inspection
+    verifies: {NFR03: [3]}
+    steps: With reduced motion, load views that have canvas or WebAssembly effects.
+    expected: No animation frame loop runs; a static fallback is visible.
+    where: frontend/e2e/a11y/motion.spec.ts
+    release: v0.3.0
+
+  - id: AT-05
+    title: Input during a transition is not lost
+    level: system
+    technique: scenario
+    verifies: {NFR02: [1]}
+    steps: With full motion, press the primary action in the middle of a page transition.
+    expected: The action takes effect.
+    where: frontend/e2e/a11y/motion.spec.ts
+    release: v0.3.0
+
+  - id: AT-06
+    title: No flashing above three per second
+    level: release
+    technique: inspection
+    verifies: {NFR03: [1]}
+    steps: Review every animated sequence against WCAG 2.3.1.
+    expected: Nothing flashes more than three times in one second.
+    where: manual, recorded in the PR
+    release: v0.3.0
+
+  - id: AT-07
+    title: Long auto-playing motion can be paused
+    level: system
+    technique: scenario
+    verifies: {NFR03: [1]}
+    steps: Find any motion that starts by itself and lasts over 5 s; use its control.
+    expected: A pause, stop or hide control exists and works (WCAG 2.2.2).
+    where: frontend/e2e/a11y/motion.spec.ts
+    release: v0.3.0
+
+  - id: AT-08
+    title: Scroll effects keep native scrolling
+    level: system
+    technique: scenario
+    verifies: {NFR03: [2]}
+    steps: Move through each scroll-driven view with PageDown, Space and Tab.
+    expected: Every section and control is reached; the page is never locked.
+    where: frontend/e2e/a11y/keyboard.spec.ts
+    release: v0.3.0
+
+  - id: AT-09
+    title: Animations respect the frame budget
+    level: release
+    technique: measurement
+    verifies: {NFR02: [2, 3]}
+    steps: Same trace as PT-03 for every animated route, not only the main journey.
+    expected: No long task over 50 ms during any animation.
+    where: frontend/e2e/perf/motion-trace.spec.ts
+    release: v1.0.0
+
+  - id: AT-10
+    title: Effects degrade when WebGL or WebAssembly is missing
+    level: system
+    technique: guideline
+    verifies: {NFR07: [1]}
+    steps: Launch the browser with WebGL disabled and with WebAssembly blocked.
+    expected: Every view renders and the order journey completes, with static fallbacks in place of effects. (The order engine itself needs WebAssembly; without it the page shows a clear unsupported-browser message.)
+    where: frontend/e2e/a11y/fallback.spec.ts
+    release: v0.3.0
+
+  - id: AT-11
+    title: Colour tokens meet contrast ratios
+    level: unit
+    technique: inspection
+    verifies: {NFR03: [1]}
+    steps: Compute contrast for every text and UI token pair used in both themes.
+    expected: At least 4.5:1 for body text, 3:1 for large text and UI components.
+    where: frontend/src/styles/tokens.test.ts
+    release: v0.3.0
+
+  - id: AT-12
+    title: Interactive targets are large enough
+    level: system
+    technique: inspection
+    verifies: {NFR03: [1]}
+    steps: Measure every button and link on each route.
+    expected: At least 24 by 24 CSS pixels, or enough spacing (WCAG 2.5.8).
+    where: frontend/e2e/a11y/targets.spec.ts
+    release: v0.3.0
+
+  - id: AT-13
+    title: Reflow at 320 px and 200 percent text
+    level: system
+    technique: inspection
+    verifies: {NFR03: [1], NFR07: [2]}
+    steps: Visit every route at 320 px and with text zoomed to 200 percent.
+    expected: No clipped content and no horizontal scrolling (WCAG 1.4.10).
+    where: frontend/e2e/a11y/reflow.spec.ts
+    release: v0.3.0
+
+  - id: AT-14
+    title: Status changes are announced to screen readers
+    level: system
+    technique: scenario
+    verifies: {NFR03: [1], FR06: [1]}
+    steps: Change the order status while the tracking view is open.
+    expected: A polite live region's text changes once per status change.
+    where: frontend/e2e/a11y/live-region.spec.ts
+    release: v0.6.0
+
+  # ------------------------------------------------------- Visual regression
+  - id: VT-01
+    title: Visual baselines of key screens
+    level: system
+    technique: inspection
+    verifies: {NFR07: [2]}
+    steps: >-
+      Screenshot stall list, menu, item sheet, cart, checkout, tracking,
+      kitchen queue and menu editor at 375, 768 and 1440 px in both themes with
+      reduced motion on and fonts loaded.
+    expected: Differences stay under the threshold unless the baseline is changed on purpose in the same PR.
+    where: frontend/e2e/visual/*.spec.ts
+    release: v0.3.0
+
+  - id: VT-02
+    title: Built styles match the design tokens
+    level: unit
+    technique: inspection
+    verifies: {NFR03: [1]}
+    steps: Compare CSS custom properties in the built stylesheet with the token table in the design spec.
+    expected: Every colour, type, spacing and radius token matches.
+    where: frontend/src/styles/tokens.test.ts
+    release: v0.3.0
+
+  # ----------------------------------------------------------------- Process
+  - id: CI-01
+    title: main accepts changes only through passing pull requests
+    level: process
+    technique: inspection
+    verifies: {NFR08: [1]}
+    steps: Read the ruleset for main through the API.
+    expected: A pull request and the CI passed check are required; force pushes are blocked.
+    where: manual, recorded in the release test report
+    release: v0.2.0
+
+  - id: CI-02
+    title: Coverage thresholds hold
+    level: process
+    technique: measurement
+    verifies: {NFR08: [2]}
+    steps: cargo llvm-cov on the order engine; Vitest coverage on the client.
+    expected: Order engine line coverage at or above 85 percent; client at or above 70 percent; CI fails below either.
+    where: .github/workflows/ci.yml
+    release: v0.2.0
+
+  # --------------------------------------------------------- User acceptance
+  - id: UAT-01
+    title: First order on a phone
+    level: acceptance
+    technique: scenario
+    verifies: {FR02: [1], FR03: [2], FR13: [1], FR05: [3], FR09: [1], FR11: [2]}
+    steps: See acceptance-tests.md, scenario 1.
+    expected: The tester orders a customised dish in under three minutes without help.
+    where: manual, preview deployment
+    release: v0.5.0
+
+  - id: UAT-02
+    title: Follow the order to the door
+    level: acceptance
+    technique: scenario
+    verifies: {FR06: [1, 3], FR15: [3], NFR11: [1]}
+    steps: See acceptance-tests.md, scenario 2.
+    expected: The tester always knows the current status and the estimate.
+    where: manual, preview deployment
+    release: v0.6.0
+
+  - id: UAT-03
+    title: Order with reduced motion, keyboard and screen reader
+    level: acceptance
+    technique: scenario
+    verifies: {NFR03: [2, 3]}
+    steps: See acceptance-tests.md, scenario 3.
+    expected: The order is placed with no movement animation and with every step announced.
+    where: manual, preview deployment
+    release: v1.0.0
+
+  - id: UAT-04
+    title: Lunch rush in the kitchen
+    level: acceptance
+    technique: scenario
+    verifies: {FR14: [1, 3], FR15: [1], NFR12: [1]}
+    steps: See acceptance-tests.md, scenario 4.
+    expected: No order is missed or handled twice.
+    where: manual, preview deployment
+    release: v0.6.0
+
+  - id: UAT-05
+    title: Sold out and price change mid-service
+    level: acceptance
+    technique: scenario
+    verifies: {FR16: [1, 2], FR17: [2]}
+    steps: See acceptance-tests.md, scenario 5.
+    expected: Customers cannot order the sold-out dish and earlier orders keep their price.
+    where: manual, preview deployment
+    release: v1.0.0
+
+  - id: UAT-06
+    title: Fix a mistake and cancel in time
+    level: acceptance
+    technique: scenario
+    verifies: {FR08: [1, 2], FR12: [1, 2]}
+    steps: See acceptance-tests.md, scenario 6.
+    expected: The tester corrects the cart, then cancels a placed order before preparation.
+    where: manual, preview deployment
+    release: v0.6.0
+
+  - id: UAT-07
+    title: Repeat order and rating
+    level: acceptance
+    technique: scenario
+    verifies: {FR10: [1, 2], FR19: [1, 3]}
+    steps: See acceptance-tests.md, scenario 7.
+    expected: The repeat order takes under 30 seconds and the rating shows on the stall.
+    where: manual, preview deployment
+    release: v1.0.0
+
+  - id: UAT-08
+    title: Poor connection
+    level: acceptance
+    technique: scenario
+    verifies: {NFR06: [1], NFR13: [1, 2]}
+    steps: See acceptance-tests.md, scenario 8.
+    expected: The cart is never lost and the tester understands why ordering waits for a connection.
+    where: manual, preview deployment
+    release: v1.0.0
+
+  - id: UAT-09
+    title: Onboard and suspend a stall
+    level: acceptance
+    technique: scenario
+    verifies: {FR18: [1, 2]}
+    steps: See acceptance-tests.md, scenario 9.
+    expected: The administrator completes both tasks without help.
+    where: manual, preview deployment
+    release: v1.0.0
+
+  - id: UAT-10
+    title: Manage my account and delete my data
+    level: acceptance
+    technique: scenario
+    verifies: {FR01: [1], FR11: [1, 2], NFR05: [1, 2, 3]}
+    steps: See acceptance-tests.md, scenario 10.
+    expected: The tester registers, manages addresses and deletes the account, and nothing of theirs remains.
+    where: manual, preview deployment
+    release: v0.4.0
