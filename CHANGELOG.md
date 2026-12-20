@@ -15,7 +15,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - CI for documentation, the React front end and the Rust code, which runs each part once its folder exists.
 - Pull request checks for Conventional Commits titles, branch names and area labels.
 - GitHub Pages deployment of the front end from `main`.
-- A manual **Release** workflow that tags `main`, publishes notes from this changelog with built files attached, and closes the milestone.
+- A manual **Release** workflow that tags `main`, publishes notes from this changelog with a link to the live app and built files attached, and closes the milestone.
 - Dependabot updates for GitHub Actions, npm and Cargo.
 - `CONTRIBUTING.md` with the branch, commit, pull request, versioning, release and change control rules, and `SECURITY.md`.
 
