@@ -50,7 +50,7 @@ The core checks every action against this matrix (NFR12). The view hides what a 
 | `cancelOrder` | | own, while `placed` or `accepted` | | | |
 | Kitchen queue and moves | | | own stall | own stall | |
 | Menu, stall settings, staff accounts | | | | own stall | |
-| Stall administration, platform settings | | | | | ✓ |
+| Stall administration, platform settings, `removeSampleCentre` | | | | | ✓ |
 
 Suspended stalls are invisible to customers and anonymous visitors (FR18). Their staff can still sign in and read past orders, but the core refuses new orders and kitchen moves for them.
 
@@ -64,6 +64,8 @@ Every browser starts with an empty database, so the first visit needs a way to c
 - **Set up your centre** → `setUpCentre`: creates the first administrator (name, email, password, validated like registration) and signs the tab in. The core's `validate_centre_setup` refuses with `forbidden` once any administrator exists, so a second visitor cannot claim the role.
 - The administrator then creates stalls with their owners (`createStall`), or gives a stall without an owner its owner (`assignStallOwner`, `validation_failed` if it already has one). Each owner creates kitchen staff (FR20). Owner and staff accounts get a temporary password from the person who creates them, and must change it at their first sign-in (FR18): their account has `must_change_password` set, and every call except `changePassword`, `signOut` and `currentSession` fails with `forbidden` and the message "Please choose a new password first." until they do. `changePassword` clears the flag and ends the account's other sessions. Sample accounts are not temporary.
 - **Load sample centre** → `loadSampleCentre`: allowed only while there is no administrator and no stall (`can_load_sample`). Writes six sample stalls with menus and ratings and six accounts with made-up names and `example.com` emails: the administrator, a customer with one saved address, and an owner and a kitchen account for two of the stalls. It returns their sign-ins, which `getSampleLogins` also returns for the sign-in screen. The sample passwords are public by design and live only in the front end's `SampleCentreSeed` module, which is loaded only when this choice is made.
+- Sample accounts are never asked to change their password.
+- **Remove sample centre** → `removeSampleCentre`: administrator only, only while the sample centre is loaded (`can_remove_sample`). It deletes every record in this browser's database (sample data and anything created on top of it), ends all sessions and publishes `centre.reset`, so every open tab returns to the set-up screen.
 - The choice is recorded in the `meta` store; nothing else differs afterwards.
 
 ### Accounts (FR01, FR11, NFR04, NFR05)
@@ -155,7 +157,7 @@ The exact signatures, argument order and result types are the `FosCore` interfac
 
 | Function | Requirement |
 | --- | --- |
-| `validate_centre_setup`, `can_load_sample` | FR21, NFR12 |
+| `validate_centre_setup`, `can_load_sample`, `can_remove_sample` | FR21, NFR12 |
 | `validate_password_change` | FR18, FR20 |
 | `authorize`, `allowed_actions` | NFR12, FR12, FR14, FR19 |
 | `validate_registration`, `validate_address`, `next_default_address`, `anonymise_order` | FR01, FR11, NFR05 |

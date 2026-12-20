@@ -438,7 +438,8 @@ export type EngineEvent =
   | { type: 'menu.changed'; stall_id: Id; updated_at: IsoDateTime }
   | { type: 'stall.changed'; stall_id: Id }
   | { type: 'settings.changed'; settings: PlatformSettings }
-  | { type: 'session.ended'; account_id: Id };
+  | { type: 'session.ended'; account_id: Id }
+  | { type: 'centre.reset' };
 
 export type Unsubscribe = () => void;
 
@@ -495,6 +496,12 @@ export interface OrderEngine {
   loadSampleCentre(): Promise<SampleLogin[]>;
   /** Public; empty unless the sample centre is loaded. */
   getSampleLogins(): Promise<SampleLogin[]>;
+  /**
+   * Administrator only, and only while `sample_loaded`: deletes every record in this
+   * browser's database, ends all sessions and publishes `centre.reset`, so every tab
+   * returns to the set-up screen (FR21).
+   */
+  removeSampleCentre(): Promise<void>;
 
   // Session and account (FR01, NFR05)
   register(input: RegisterInput): Promise<Session>;
@@ -608,6 +615,7 @@ export type OrderAction = 'accept' | 'reject' | 'start_preparing' | 'mark_ready'
 
 export type CoreAction =
   | 'set_up_centre'
+  | 'remove_sample_centre'
   | 'view_order'
   | 'place_order'
   | 'manage_addresses'
@@ -656,6 +664,8 @@ export interface FosCore {
   validate_centre_setup(input: RegisterInput, has_admin: boolean): CoreResult<null>;
   /** `forbidden` unless there is no administrator and no stall. */
   can_load_sample(has_admin: boolean, has_stalls: boolean): CoreResult<null>;
+  /** `forbidden` unless the actor is an administrator and the sample centre is loaded. */
+  can_remove_sample(actor: ActorContext, sample_loaded: boolean): CoreResult<null>;
 
   // Accounts (FR01, FR11, NFR05, FR18, FR20)
   /** FR01 password rules plus "differs from the current password". */

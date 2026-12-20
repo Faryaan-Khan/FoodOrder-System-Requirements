@@ -27,8 +27,8 @@ The requirements catalogue (`docs/requirements/requirements.yml`, v1.7.0) lists,
 | FR17 | **StallSettingsView**, **eta_minutes**; `open_state`, `validate_stall_settings` | api §5, 05 |
 | FR18 | **AdminStallsView**, **CatalogService**; `createStall`, `setStallSuspended`, `assignStallOwner`; temporary password: `Account.must_change_password`, `changePassword` | api §3, 06 §6.4.3 |
 | FR19 | **RatingPrompt**, **rank_stalls**; `rate`; `rating_total`, `rating_count` | api §3, 04 §4.1 |
-| FR20 | **StaffAccountsView**, **AuthService**, **Permission**; staff account operations; session re-check | api §2, 03 §3.6, ADR-0006 |
-| FR21 | **SetupView**, **SampleCentreSeed**; `getCentreStatus`, `setUpCentre`, `loadSampleCentre`, `getSampleLogins`; `validate_centre_setup`, `can_load_sample` | api §3 first run, 03 §3.7, 07 §7.4 |
+| FR20 | **StaffAccountsView**, **AuthService**, **Permission**; staff account operations; session re-check; temporary password (`Account.must_change_password`) | api §2, 03 §3.6, ADR-0006 |
+| FR21 | **SetupView**, **SampleCentreSeed**, **AuthService**; `getCentreStatus`, `setUpCentre`, `loadSampleCentre`, `getSampleLogins`, `removeSampleCentre`; `validate_centre_setup`, `can_load_sample`, `can_remove_sample`; `centre.reset` event | api §3 first run, 03 §3.7, 07 §7.4 |
 | NFR01 | **ADR-0003**, **code splitting** | 06 §6.8, ADR-0003 |
 | NFR02 | **ADR-0004**, **MotionSystem**; engine in a Web Worker | ADR-0004, ADR-0006 |
 | NFR03 | **MotionSystem**, **design tokens** | ADR-0004, 06 §6.4.3 |

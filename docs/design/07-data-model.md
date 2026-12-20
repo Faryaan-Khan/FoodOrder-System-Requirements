@@ -198,4 +198,6 @@ A new browser has an empty database and nothing is seeded automatically. Until a
 | Set up your centre | One administrator in `accounts` and `credentials`, a session, `settings` with defaults (service fee 50 sen, travel 15 minutes), `meta.setup = "centre"` |
 | Load sample centre | From the front end's `SampleCentreSeed` module: `settings`, six sample stalls with sections, items, option groups, opening hours and ratings, and six accounts with made-up names and `example.com` emails (administrator, a customer with one saved address, an owner and a kitchen account for two of the stalls); `meta.setup = "sample"` |
 
-The sample passwords are public by design and are shown on the sign-in screen. The host hashes them with PBKDF2 before writing `credentials`, so storage holds no plain-text password (NFR04).
+Removing the sample centre (administrator only) deletes every record in the `fos` database and returns the browser to the set-up screen.
+
+The sample passwords are public by design and are shown on the sign-in screen, and sample accounts are never asked to change them. The host hashes them with PBKDF2 before writing `credentials`, so storage holds no plain-text password (NFR04).
