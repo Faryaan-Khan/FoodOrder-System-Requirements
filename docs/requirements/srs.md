@@ -532,7 +532,7 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 
 **User requirement.** As the person opening the app for the first time, I want to set up my hawker centre or try a ready-made sample so that I can start using the app without a server.
 
-**System requirement.** When no administrator account exists in the browser, the system shall show a set-up screen offering two choices. "Set up your centre" shall create the first administrator account from a name, email address and password, and shall be refused once any administrator exists. "Load sample centre" shall create sample stalls, menus, option groups and one account for each role (administrator, stall owner, kitchen staff, customer) in that browser only, and the sign-in screen shall show the sample logins while sample data is loaded. An administrator shall be able to remove the sample centre, which deletes all sample data. Sample data shall contain no real person's details.
+**System requirement.** When no administrator account exists in the browser, the system shall show a set-up screen offering two choices. "Set up your centre" shall create the first administrator account from a name, email address and password, and shall be refused once any administrator exists. "Load sample centre" shall create sample stalls, menus, option groups and at least one account for each role (administrator, stall owner, kitchen staff, customer), with an owner and a kitchen staff account for at least two stalls, in that browser only, and the sign-in screen shall show the sample logins while sample data is loaded. An administrator shall be able to remove the sample centre, which deletes all sample data. Sample data shall contain no real person's details.
 
 **Rationale.** Static hosting has no server to create the first accounts (NFR09); the live site must still be usable by the owner, a lecturer or a visitor (CF-06).
 
@@ -540,7 +540,7 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 
 - In a browser with no administrator, opening the app shows the set-up screen with both choices.
 - Set up your centre creates exactly one administrator and signs them in; trying it again once an administrator exists is refused by the order engine.
-- Load sample centre creates at least three stalls with menus and one account per role, and the sign-in screen lists the sample logins.
+- Load sample centre creates at least three stalls with menus and at least one account for each role, with an owner and a kitchen staff account for at least two stalls, and the sign-in screen lists the sample logins.
 - Sample data loaded in one browser does not appear in another browser or on another device.
 - Sample accounts use made-up names and example.com email addresses.
 - Sample accounts are not asked to change their password at sign-in.

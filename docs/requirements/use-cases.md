@@ -517,7 +517,7 @@ Each description follows the tabular form Sommerville uses (Figure 5.4): actors,
 
 - [ ] AC-15.1 With no administrator, the set-up screen appears with both choices (FR21).
 - [ ] AC-15.2 A second attempt to create the first administrator is refused (FR21).
-- [ ] AC-15.3 The sample centre has at least three stalls and one account per role, and its logins are shown on sign-in (FR21).
+- [ ] AC-15.3 The sample centre has at least three stalls, at least one account per role, and an owner and a kitchen staff account for at least two stalls; its logins are shown on sign-in (FR21).
 - [ ] AC-15.4 Sample data never appears in a different browser (FR21, NFR04).
 - [ ] AC-15.5 An owner with a temporary password must set a new one before anything else (FR18).
 - [ ] AC-15.6 Removing the sample centre deletes all sample data and shows the set-up screen (FR21).
