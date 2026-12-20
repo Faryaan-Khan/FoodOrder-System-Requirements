@@ -1,6 +1,6 @@
 # Requirements validation
 
-Part of the [Food Ordering System requirements](README.md). Validation checks that the requirements define the system the stakeholders actually want, before design and code make errors expensive (Sommerville, *Software Engineering*, 10th ed., §4.6). This file holds the checklist, the techniques used, and the record of the review of catalogue version 1.5.0.
+Part of the [Food Ordering System requirements](README.md). Validation checks that the requirements define the system the stakeholders actually want, before design and code make errors expensive (Sommerville, *Software Engineering*, 10th ed., §4.6). This file holds the checklist, the techniques used, and the record of the review of catalogue version 1.7.0.
 
 ## 1. Checks
 
@@ -59,9 +59,9 @@ Use this list for every review. Tick each item for the catalogue as a whole; rec
 **Traceability**
 
 - [x] V-15 Every requirement links to use cases, design elements, tests and a release in the [traceability matrix](traceability.md).
-- [x] V-16 Every requirement has a GitHub issue.
+- [ ] V-16 Every requirement has a GitHub issue. Open for FR21 until its issue is opened.
 
-## 4. Review record, catalogue 1.5.0
+## 4. Review record, catalogue 1.7.0
 
 | ID | Finding | Check | Requirement | Resolution |
 |---|---|---|---|---|
@@ -85,6 +85,7 @@ Use this list for every review. Tick each item for the catalogue as a whole; rec
 | VR-18 | "Within 7 days" had no boundary | V-13 | FR19 | 604 800 seconds from Delivered; exactly 7 days accepted |
 | VR-19 | The service fee was said to be configurable, but no requirement covered the setting | V-09 | FR05, FR18 | FR18 now covers setting the fee, with a fit criterion |
 | VR-20 | NFR02 promised 60 fps but no fit criterion measured frame time | V-13 | NFR02 | 95% of frames at or under 16.7 ms during the main animations |
+| VR-21 | No requirement said how the first administrator and stall owners get accounts with no server | V-09 | FR18, NFR04 | First-run set-up and sample centre (FR21, CR-05); risk accepted as SRS assumption AS-05 |
 
 ## 5. Sign-off
 

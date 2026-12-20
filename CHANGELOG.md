@@ -6,6 +6,10 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+### Added
+
+- FR21: first-run set-up screen and a sample hawker centre for the static live site (change request CR-05).
+
 ## [0.1.0] - 2026-12-20
 
 Requirements baseline. No application code yet: this release fixes what the

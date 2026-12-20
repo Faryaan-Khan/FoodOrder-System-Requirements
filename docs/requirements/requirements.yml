@@ -25,7 +25,7 @@
 #   tests       Test identifiers that verify it (see docs/testing/).
 #   status      proposed | baselined | changed | implemented | verified
 
-version: 1.6.0
+version: 1.7.0
 baseline_date: 2026-12-20
 
 requirements:
@@ -485,23 +485,26 @@ requirements:
     user: As a hawker centre administrator, I want to add stalls and suspend them so that the catalogue stays trustworthy.
     system: >-
       The system shall let a hawker centre administrator create a stall in the
-      hawker centre with its name, cuisine, delivery fee and owner account,
-      suspend or reinstate a stall, and set the flat service fee charged on
-      every order (FR05). A suspended stall shall not appear to customers and
-      shall accept no new orders.
+      hawker centre with its name, cuisine and delivery fee, assign the
+      stall's owner account with a temporary password, suspend or reinstate a
+      stall, and set the flat service fee charged on every order (FR05). A
+      suspended stall shall not appear to customers and shall accept no new
+      orders. An owner signing in with a temporary password shall set a new
+      password before doing anything else.
     rationale: Someone must control which stalls customers can order from (session A1).
     fit:
       - A newly created stall appears in the customer list once it has at least one available item.
       - Suspending hides the stall from customers at once; its owner can still sign in and see past orders.
       - Only an administrator can reach these screens (NFR12).
       - Changing the service fee applies to orders placed afterwards; earlier orders keep the fee they were placed with.
+      - A stall owner who signs in with a temporary password must set a new password before reaching any other screen.
     depends: [FR02, NFR12]
     release: v1.0.0
     issue: 29
     use_cases: [UC-12]
     design: [AdminStallsView, CatalogService]
     tests: [CT-ADMIN-01, UAT-09]
-    status: proposed
+    status: changed
 
   - id: FR19
     title: Rate a delivered order
@@ -551,6 +554,37 @@ requirements:
     use_cases: [UC-11]
     design: [StaffAccountsView, AuthService, Permission]
     tests: [CT-REST-03, UT-AUTH-04]
+    status: proposed
+
+  - id: FR21
+    title: First-run set-up and sample centre
+    kind: functional
+    category: administration
+    priority: must
+    source: Project owner's decision (CR-05); conflict CF-06
+    user: As the person opening the app for the first time, I want to set up my hawker centre or try a ready-made sample so that I can start using the app without a server.
+    system: >-
+      When no administrator account exists in the browser, the system shall
+      show a set-up screen offering two choices. "Set up your centre" shall
+      create the first administrator account from a name, email address and
+      password, and shall be refused once any administrator exists. "Load
+      sample centre" shall create sample stalls, menus, option groups and one
+      account for each role (administrator, stall owner, kitchen staff,
+      customer) in that browser only, and the sign-in screen shall show the
+      sample logins while sample data is loaded. Sample data shall contain no
+      real person's details.
+    rationale: Static hosting has no server to create the first accounts (NFR09); the live site must still be usable by the owner, a lecturer or a visitor (CF-06).
+    fit:
+      - In a browser with no administrator, opening the app shows the set-up screen with both choices.
+      - Set up your centre creates exactly one administrator and signs them in; trying it again once an administrator exists is refused by the order engine.
+      - Load sample centre creates at least three stalls with menus and one account per role, and the sign-in screen lists the sample logins.
+      - Sample data loaded in one browser does not appear in another browser or on another device.
+      - Sample accounts use made-up names and example.com email addresses.
+    depends: [FR01, FR18, FR20, NFR12]
+    release: v0.4.0
+    use_cases: [UC-15]
+    design: [SetupView, SampleCentreSeed, AuthService]
+    tests: [CT-SETUP-01, CT-SETUP-02, UT-AUTH-05]
     status: proposed
 
   # ------------------------------------------------------------ Non-functional
@@ -644,13 +678,15 @@ requirements:
       - Searching local storage after registration finds no plain-text password.
       - Searching storage after a card payment finds no card number.
       - The deployed page has a Content Security Policy without unsafe-inline for scripts.
+      - Temporary passwords (FR18) and sample account passwords (FR21) are stored only as salted PBKDF2-SHA-256 hashes, like every other password.
+      - Sample accounts exist only in a browser where the sample centre was loaded, and give access only to that browser's own sample data.
     depends: [FR01, FR09]
     release: v0.5.0
     issue: 16
     use_cases: [UC-01, UC-05]
     design: [AuthService, PaymentStep, ADR-0002]
     tests: [UT-AUTH-02, ST-06, CT-CHECKOUT-02]
-    status: baselined
+    status: changed
 
   - id: NFR05
     title: Personal data protection
