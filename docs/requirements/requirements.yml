@@ -1,0 +1,542 @@
+# Requirements catalogue for the Food Ordering System (FOS).
+#
+# This file is the single source of truth for every requirement. The SRS,
+# the traceability matrix and the GitHub issues are kept consistent with it,
+# and `tools/trace.py` checks that consistency in CI.
+#
+# Fields
+#   id          Stable identifier. Never reused, even if a requirement is deleted.
+#   title       Short name.
+#   kind        functional | non-functional
+#   category    Sommerville's classification. Functional: the user goal it serves.
+#               Non-functional: product | organisational | external, with a sub-type.
+#   priority    MoSCoW (must | should | could | wont)
+#   source      Stakeholder or document the requirement was elicited from.
+#   user        User requirement in natural language (what the user needs).
+#   system      System requirement (what the system shall do), testable.
+#   rationale   Why the requirement exists.
+#   fit         Fit criterion / acceptance criteria. Each line must be verifiable.
+#   depends     Requirements this one depends on.
+#   release     Planned release.
+#   issue       GitHub issue number.
+#   design      Design elements that realise it (see docs/models and docs/architecture.md).
+#   tests       Test identifiers that verify it (see docs/testing.md).
+#   status      proposed | baselined | changed | implemented | verified
+
+version: 1.0.0
+baseline_date: 2026-12-20
+
+requirements:
+  # ---------------------------------------------------------------- Functional
+  - id: FR01
+    title: User registration and sign in
+    kind: functional
+    category: account
+    priority: must
+    source: Customer interviews (C1, C2); original issue #1
+    user: As a customer, I want to create an account and sign in so that my address, cart and orders are kept for me.
+    system: >-
+      The system shall allow a visitor to register with a display name, email
+      address and password, and shall allow a registered customer to sign in
+      and sign out. Passwords shall never be stored or logged in plain text.
+    rationale: Orders, addresses and history must belong to an identified customer.
+    fit:
+      - Given a new email address, when the visitor submits a valid form, then an account is created and the customer is signed in.
+      - Given an email address that is already registered, when the visitor submits, then registration is refused with a message that does not reveal account details.
+      - Given a wrong password, when the customer signs in, then sign in is refused and no session is created.
+      - Passwords shorter than 8 characters are rejected with an inline message.
+      - The stored credential is a salted PBKDF2-SHA-256 hash with at least 210000 iterations.
+    depends: []
+    release: v0.4.0
+    issue: 1
+    design: [AuthService, AccountStore, SignInView, RegisterView]
+    tests: [UT-AUTH-01, UT-AUTH-02, CT-AUTH-01, ST-01]
+    status: baselined
+
+  - id: FR02
+    title: Restaurant list ordered by rating
+    kind: functional
+    category: browse
+    priority: must
+    source: Customer interviews (C1, C3); original issue #2
+    user: As a customer, I want to see the restaurants that deliver to me, best rated first, so that I can choose quickly.
+    system: >-
+      The system shall display the list of restaurants ordered by average
+      rating, highest first. Restaurants with equal ratings shall be ordered by
+      number of ratings, then by name. Each entry shall show name, cuisine,
+      rating, estimated delivery time and delivery fee.
+    rationale: Customers in interviews chose restaurants mainly by rating and delivery time.
+    fit:
+      - The first restaurant shown has the highest average rating in the catalogue.
+      - Ties are broken by rating count (descending) and then by name (ascending).
+      - Each card shows name, cuisine, rating, delivery time and fee.
+      - Closed restaurants are shown after open ones and cannot be ordered from.
+    depends: []
+    release: v0.3.0
+    issue: 2
+    design: [CatalogService, rank_restaurants, RestaurantListView]
+    tests: [UT-CORE-01, CT-BROWSE-01, ST-02]
+    status: baselined
+
+  - id: FR03
+    title: View restaurant menu
+    kind: functional
+    category: browse
+    priority: must
+    source: Customer interviews (C1, C2, C3); original issue #3
+    user: As a customer, I want to open a restaurant and see its menu so that I know what I can order and what it costs.
+    system: >-
+      The system shall display the menu of a selected restaurant grouped by
+      section, showing for each item its name, description, price in MYR,
+      dietary tags and availability.
+    rationale: A customer cannot order without seeing items and prices.
+    fit:
+      - Opening a restaurant shows all of its available items grouped by section.
+      - Prices are shown in MYR with two decimal places (for example RM 12.90).
+      - Unavailable items are visibly marked and cannot be added to the cart.
+      - Dietary tags (halal, vegetarian, spicy) are shown where they apply.
+    depends: [FR02]
+    release: v0.3.0
+    issue: 3
+    design: [CatalogService, MenuView, MenuItemCard]
+    tests: [CT-BROWSE-02, ST-02]
+    status: baselined
+
+  - id: FR04
+    title: Add items to cart
+    kind: functional
+    category: order
+    priority: must
+    source: Customer interviews (C1, C2); original issue #4
+    user: As a customer, I want to add dishes to a cart so that I can order several things at once.
+    system: >-
+      The system shall allow a customer to add an available menu item to the
+      cart with a quantity between 1 and 20. A cart shall hold items from one
+      restaurant only; adding an item from another restaurant shall ask the
+      customer to confirm replacing the cart.
+    rationale: Single-restaurant carts keep one courier and one preparation time per order.
+    fit:
+      - Adding an item increases the cart count and subtotal immediately.
+      - Adding the same item again increases its quantity instead of adding a new line.
+      - Quantities below 1 or above 20 are rejected by the order engine.
+      - Adding from a second restaurant shows a confirmation; confirming replaces the cart, cancelling leaves it unchanged.
+    depends: [FR03]
+    release: v0.5.0
+    issue: 4
+    design: [Cart, add_item, CartDrawer]
+    tests: [UT-CORE-02, UT-CORE-03, CT-CART-01, ST-03]
+    status: baselined
+
+  - id: FR05
+    title: Place order
+    kind: functional
+    category: order
+    priority: must
+    source: Customer interviews (C1, C2, C3); original issue #5
+    user: As a customer, I want to place my order and get a confirmation so that I know the restaurant has it.
+    system: >-
+      The system shall allow a signed-in customer with a non-empty cart and a
+      delivery address to place an order. The order shall record its items,
+      prices, delivery fee, service fee, total, address and time, and the
+      system shall show an order number and estimated delivery time.
+    rationale: Placing an order is the main goal of the system.
+    fit:
+      - The order button is disabled while the cart is empty or no address is chosen.
+      - The total equals subtotal plus delivery fee plus service fee, rounded to the nearest sen, and is computed by the order engine.
+      - After placing, the cart is emptied and an order number and estimated delivery time are shown.
+      - A placed order appears in the order history (FR10).
+    depends: [FR01, FR04, FR09, FR11]
+    release: v0.5.0
+    issue: 5
+    design: [OrderService, price_cart, CheckoutView]
+    tests: [UT-CORE-04, CT-CHECKOUT-01, ST-03]
+    status: changed
+
+  - id: FR06
+    title: Track order status
+    kind: functional
+    category: tracking
+    priority: must
+    source: Customer interviews (C1, C3); original issue #6
+    user: As a customer, I want to follow my order from the kitchen to my door so that I know when it will arrive.
+    system: >-
+      The system shall show the status of a placed order as it moves through
+      Placed, Accepted, Preparing, Picked up, On the way and Delivered, with
+      the time of each change and an updated estimated arrival time. Status
+      updates shall come through a DeliveryProvider interface; release 1 uses a
+      simulated provider.
+    rationale: Uncertainty about arrival time was the most common complaint in interviews.
+    fit:
+      - The tracking view shows the current status and the time each earlier status was reached.
+      - Status only moves forward along the order state machine; invalid transitions are rejected by the order engine.
+      - The estimated arrival time is recalculated on each status change.
+      - Swapping the simulated provider for another DeliveryProvider needs no change to the views.
+    depends: [FR05]
+    release: v0.6.0
+    issue: 6
+    design: [OrderStateMachine, DeliveryProvider, SimulatedDeliveryProvider, TrackingView]
+    tests: [UT-CORE-05, UT-CORE-06, CT-TRACK-01, ST-04]
+    status: changed
+
+  - id: FR07
+    title: Search and filter
+    kind: functional
+    category: browse
+    priority: should
+    source: Customer interviews (C2, C3); workshop W1
+    user: As a customer, I want to search by dish or restaurant and filter by cuisine and diet so that I find what I feel like eating.
+    system: >-
+      The system shall filter the restaurant list by a free-text query matched
+      against restaurant names, cuisines and dish names, and by cuisine and
+      dietary tag. Results shall keep the rating order of FR02.
+    rationale: With more than a few restaurants, scrolling alone becomes slow.
+    fit:
+      - Typing a dish name shows only restaurants that serve a dish containing that text (case and accent insensitive).
+      - Filters can be combined and cleared in one action.
+      - Results update within 100 ms of the last keystroke for a catalogue of 200 restaurants.
+      - When nothing matches, an empty state offers to clear the filters.
+    depends: [FR02]
+    release: v0.3.0
+    issue: 7
+    design: [search_catalogue, SearchBar, FilterChips]
+    tests: [UT-CORE-07, CT-BROWSE-03]
+    status: baselined
+
+  - id: FR08
+    title: Edit cart
+    kind: functional
+    category: order
+    priority: must
+    source: Customer interviews (C1, C2); prototype review P1
+    user: As a customer, I want to change quantities, remove items and add a note so that my order is exactly right.
+    system: >-
+      The system shall allow a customer to change the quantity of a cart line,
+      remove a line, clear the cart and add a note of up to 140 characters per
+      line. The cart shall persist on the device across reloads.
+    rationale: Found missing during prototype review P1; customers expected to fix mistakes before paying.
+    fit:
+      - Changing a quantity to 0 removes the line.
+      - Subtotal and total update immediately after every change.
+      - Notes longer than 140 characters are rejected.
+      - Reloading the page restores the same cart.
+    depends: [FR04]
+    release: v0.5.0
+    issue: 8
+    design: [Cart, set_quantity, CartDrawer, CartRepository]
+    tests: [UT-CORE-03, CT-CART-02]
+    status: baselined
+
+  - id: FR09
+    title: Simulated payment
+    kind: functional
+    category: order
+    priority: must
+    source: Requirements validation (realism check V-07)
+    user: As a customer, I want to choose how to pay so that checkout feels complete.
+    system: >-
+      The system shall let the customer choose cash on delivery or a simulated
+      card payment. The simulated card form shall validate format only (Luhn
+      check, expiry in the future) and shall never store or transmit card data.
+    rationale: Real payment processing is out of scope for release 1 (see validation V-07); the flow must still be exercised.
+    fit:
+      - Cash on delivery places the order without a card form.
+      - A card number that fails the Luhn check is rejected inline.
+      - No card number, expiry or CVV is written to storage or logs.
+    depends: [FR04]
+    release: v0.5.0
+    issue: 9
+    design: [PaymentMethod, luhn_valid, PaymentStep]
+    tests: [UT-CORE-08, CT-CHECKOUT-02]
+    status: baselined
+
+  - id: FR10
+    title: Order history and reorder
+    kind: functional
+    category: tracking
+    priority: should
+    source: Customer interviews (C2)
+    user: As a customer, I want to see past orders and order the same thing again so that repeat orders take seconds.
+    system: >-
+      The system shall list a customer's past orders, newest first, with date,
+      restaurant, items, total and final status, and shall allow the customer
+      to copy a past order into the cart.
+    rationale: Interviewees reported ordering the same few meals repeatedly.
+    fit:
+      - Orders appear newest first.
+      - Reorder fills the cart with the same items; unavailable items are skipped and the customer is told which.
+    depends: [FR05]
+    release: v0.6.0
+    issue: 10
+    design: [OrderRepository, HistoryView]
+    tests: [CT-TRACK-02, ST-05]
+    status: baselined
+
+  - id: FR11
+    title: Delivery addresses
+    kind: functional
+    category: account
+    priority: must
+    source: Customer interviews (C1, C3)
+    user: As a customer, I want to save delivery addresses so that I do not type them every time.
+    system: >-
+      The system shall allow a signed-in customer to add, edit, remove and
+      choose a default delivery address with a label, address line, postcode
+      and city. A Malaysian postcode shall have exactly five digits.
+    rationale: Students in interviews switch between hostel, faculty and home addresses.
+    fit:
+      - A postcode that is not five digits is rejected inline.
+      - The default address is preselected at checkout.
+      - Removing the default address makes the next address the default.
+    depends: [FR01]
+    release: v0.4.0
+    issue: 11
+    design: [AddressBook, AddressForm]
+    tests: [UT-ACC-01, CT-ACC-01]
+    status: baselined
+
+  - id: FR12
+    title: Cancel order
+    kind: functional
+    category: tracking
+    priority: could
+    source: Restaurant owner interview (R1)
+    user: As a customer, I want to cancel an order I placed by mistake before the kitchen starts on it.
+    system: >-
+      The system shall allow a customer to cancel an order while its status is
+      Placed or Accepted. Once preparation starts, cancellation shall be
+      refused.
+    rationale: The restaurant owner accepted cancellation only before food is prepared.
+    fit:
+      - The cancel button is shown only while the order is Placed or Accepted.
+      - Cancelling moves the order to Cancelled and stops tracking updates.
+      - The order engine rejects cancellation from Preparing or any later status.
+    depends: [FR06]
+    release: v0.6.0
+    issue: 12
+    design: [OrderStateMachine, TrackingView]
+    tests: [UT-CORE-05, CT-TRACK-03]
+    status: baselined
+
+  # ------------------------------------------------------------ Non-functional
+  - id: NFR01
+    title: Load performance
+    kind: non-functional
+    category: product / efficiency
+    priority: must
+    source: Development team; customer interviews (C3, slow mobile data)
+    user: The app should open quickly on a phone with mobile data.
+    system: >-
+      On a mid-range phone profile over a fast 4G connection, the home view
+      shall reach Largest Contentful Paint within 2.5 s, and the initial
+      JavaScript shall not exceed 250 KB compressed (WebAssembly loaded
+      separately).
+    rationale: Core Web Vitals "good" thresholds; students often use mobile data.
+    fit:
+      - Lighthouse mobile run in CI reports LCP at or below 2.5 s.
+      - The build reports initial JavaScript at or below 250 KB gzip.
+    depends: []
+    release: v1.0.0
+    issue: 13
+    design: [ADR-0003, code splitting]
+    tests: [PT-01, PT-02]
+    status: baselined
+
+  - id: NFR02
+    title: Responsiveness and smooth motion
+    kind: non-functional
+    category: product / efficiency
+    priority: must
+    source: Development team; design direction
+    user: Animations should feel smooth and never make the app feel slow.
+    system: >-
+      Interactions shall respond within 200 ms (Interaction to Next Paint) and
+      animations shall run at 60 frames per second on the reference device,
+      animating only transform and opacity on the main thread.
+    rationale: Motion is a core part of the experience; janky motion is worse than none.
+    fit:
+      - INP at or below 200 ms in the release test run.
+      - No long task over 50 ms during the main animations in a performance trace.
+    depends: []
+    release: v1.0.0
+    issue: 14
+    design: [ADR-0004, MotionSystem]
+    tests: [PT-03]
+    status: baselined
+
+  - id: NFR03
+    title: Accessibility
+    kind: non-functional
+    category: product / usability
+    priority: must
+    source: External (WCAG 2.2); university guidance
+    user: Everyone, including people using a keyboard or a screen reader, should be able to order.
+    system: >-
+      The client shall meet WCAG 2.2 level AA. All features shall be usable by
+      keyboard alone, and all motion shall be reduced when the user has set
+      prefers-reduced-motion.
+    rationale: Legal and ethical expectation; also improves usability for everyone.
+    fit:
+      - Automated axe checks report no serious or critical violations on every view.
+      - A full order can be placed using only the keyboard.
+      - With reduced motion set, no animation moves content more than a fade.
+    depends: []
+    release: v1.0.0
+    issue: 15
+    design: [MotionSystem, design tokens]
+    tests: [AT-01, AT-02, UAT-03]
+    status: baselined
+
+  - id: NFR04
+    title: Security of credentials and payment data
+    kind: non-functional
+    category: product / security
+    priority: must
+    source: Development team; OWASP ASVS level 1
+    user: My password and card details should be safe.
+    system: >-
+      Passwords shall be stored only as salted PBKDF2-SHA-256 hashes using the
+      Web Crypto API. Card data shall never be persisted. The site shall send a
+      Content Security Policy that blocks inline scripts and third-party script
+      origins.
+    rationale: Even a demonstration system must not normalise unsafe handling of secrets.
+    fit:
+      - Searching local storage after registration finds no plain-text password.
+      - Searching storage after a card payment finds no card number.
+      - The deployed page has a Content Security Policy without unsafe-inline for scripts.
+    depends: [FR01, FR09]
+    release: v0.5.0
+    issue: 16
+    design: [AuthService, PaymentStep, ADR-0002]
+    tests: [UT-AUTH-02, ST-06]
+    status: baselined
+
+  - id: NFR05
+    title: Personal data protection
+    kind: non-functional
+    category: external / legislative
+    priority: must
+    source: Personal Data Protection Act 2010 (Malaysia)
+    user: My personal data should only be used for my orders and I should be able to delete it.
+    system: >-
+      The system shall collect only the personal data needed to deliver an
+      order (name, email, address) and shall let a customer delete their
+      account and all data held on the device.
+    rationale: Data minimisation and the right to withdraw consent under PDPA 2010.
+    fit:
+      - The registration form asks only for name, email and password.
+      - Deleting the account removes the customer's records from storage.
+    depends: [FR01]
+    release: v0.4.0
+    issue: 17
+    design: [AccountStore, ProfileView]
+    tests: [CT-ACC-02]
+    status: baselined
+
+  - id: NFR06
+    title: Reliability of the cart
+    kind: non-functional
+    category: product / dependability
+    priority: should
+    source: Prototype review P1
+    user: I should not lose my cart if the page reloads or my connection drops.
+    system: >-
+      The cart and in-progress orders shall survive page reloads and loss of
+      network, and the client shall recover from corrupted stored data by
+      starting a new cart rather than failing.
+    rationale: Losing a cart was the most annoying failure seen in the prototype review.
+    fit:
+      - Reloading restores the cart (shared with FR08).
+      - Writing invalid JSON into the stored cart and reloading shows an empty cart and no error screen.
+    depends: [FR08]
+    release: v0.5.0
+    issue: 18
+    design: [CartRepository, schema validation]
+    tests: [UT-WEB-01]
+    status: baselined
+
+  - id: NFR07
+    title: Portability and responsive layout
+    kind: non-functional
+    category: product / portability
+    priority: must
+    source: Development team
+    user: It should work on my phone and on my laptop.
+    system: >-
+      The client shall work on the two latest versions of Chrome, Edge,
+      Firefox and Safari, on viewports from 360 px to 1920 px wide, without
+      horizontal scrolling.
+    rationale: Customers order from phones; restaurant demos run on laptops.
+    fit:
+      - End-to-end tests pass in Chromium, Firefox and WebKit.
+      - No view scrolls horizontally at 360 px.
+    depends: []
+    release: v1.0.0
+    issue: 19
+    design: [layout tokens]
+    tests: [ST-07]
+    status: baselined
+
+  - id: NFR08
+    title: Maintainability
+    kind: non-functional
+    category: organisational / development
+    priority: must
+    source: Development team; course assessment
+    user: The code should be easy to change safely.
+    system: >-
+      Every change shall reach main through a pull request that passes CI
+      (format, lint, type check, unit tests, build). The Rust order engine
+      shall keep line coverage at or above 85 percent and the client at or
+      above 70 percent.
+    rationale: Change is certain (Lehman); tests and review keep it safe.
+    fit:
+      - Branch protection requires the CI check on main.
+      - Coverage reports in CI meet the thresholds.
+    depends: []
+    release: v0.2.0
+    issue: 20
+    design: [CI pipeline, ADR-0001]
+    tests: [CI]
+    status: baselined
+
+  - id: NFR09
+    title: Free, static hosting
+    kind: non-functional
+    category: organisational / operational
+    priority: must
+    source: Project constraint (student project, zero budget)
+    user: Running the system should cost nothing.
+    system: >-
+      The system shall be deployable as static files to GitHub Pages with no
+      server and no paid service.
+    rationale: Zero budget; also removes server operations from release 1.
+    fit:
+      - The deploy workflow publishes the build to GitHub Pages and the site works with no other service.
+    depends: []
+    release: v0.2.0
+    issue: 21
+    design: [ADR-0002, deploy workflow]
+    tests: [ST-08]
+    status: baselined
+
+  - id: NFR10
+    title: Localisation for Malaysia
+    kind: non-functional
+    category: product / usability
+    priority: should
+    source: Customer interviews
+    user: Prices and times should look the way I expect in Malaysia.
+    system: >-
+      Prices shall be shown in Malaysian ringgit (for example RM 12.90) and
+      times in the Asia/Kuala_Lumpur time zone; all money arithmetic shall use
+      integer sen, never floating point.
+    rationale: Floating-point money causes rounding errors in totals.
+    fit:
+      - All prices render as RM followed by two decimals.
+      - The order engine stores and adds money as integer sen.
+    depends: []
+    release: v0.3.0
+    issue: 22
+    design: [Money, formatMoney]
+    tests: [UT-CORE-09]
+    status: baselined
