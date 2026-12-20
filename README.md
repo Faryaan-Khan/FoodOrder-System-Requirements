@@ -29,7 +29,7 @@ The order engine (pricing, cart rules, the order state machine and kitchen
 queue) is written in Rust and compiled to WebAssembly, where it runs in a Web
 Worker behind a typed `OrderEngine` interface. The client is React and
 TypeScript. The reasons are recorded in the architecture decision records in
-[`docs/design/`](docs/design/).
+`docs/design/`.
 
 ## Process
 
@@ -60,8 +60,8 @@ change passes continuous integration before it can be merged.
 |---|---|
 | Requirements catalogue (source of truth) | [`docs/requirements/requirements.yml`](docs/requirements/requirements.yml) |
 | Requirements engineering documents (elicitation, SRS, use cases, validation, traceability) | [`docs/requirements/`](docs/requirements/) |
-| System models and architecture | [`docs/design/`](docs/design/) |
-| Test plan and test reports | [`docs/testing/`](docs/testing/) |
+| System models and architecture | `docs/design/` |
+| Test plan and test reports | `docs/testing/` |
 | How to contribute | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 | How releases are merged and published | [`RELEASING.md`](RELEASING.md) |
 | Release history | [`CHANGELOG.md`](CHANGELOG.md) |
