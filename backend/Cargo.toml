@@ -27,5 +27,6 @@ missing_errors_doc = "allow"
 [profile.release]
 lto = true
 codegen-units = 1
-opt-level = "s"
+opt-level = "z"
+panic = "abort"
 strip = "debuginfo"

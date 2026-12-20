@@ -77,6 +77,10 @@ pub struct Account {
     pub email: String,
     pub stall_id: Option<String>,
     pub created_at: crate::time::Timestamp,
+    /// Set on accounts made with a temporary password (a stall's owner or
+    /// kitchen staff) until they choose their own (FR18, FR20).
+    #[serde(default)]
+    pub must_change_password: bool,
 }
 
 /// Actions the core checks (NFR12): the operation groups of the permission
@@ -84,6 +88,8 @@ pub struct Account {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CoreAction {
+    SetUpCentre,
+    RemoveSampleCentre,
     ViewOrder,
     PlaceOrder,
     ManageAddresses,
@@ -151,6 +157,7 @@ pub fn authorize(actor: &Actor, action: CoreAction, resource: &Resource) -> Engi
     }
 
     let allowed = match action {
+        A::SetUpCentre => actor.role == R::Anonymous,
         A::ViewOrder => can_see_order,
         A::PlaceOrder | A::ManageAddresses | A::DeleteAccount => {
             actor.role == R::Customer && signed_in
@@ -159,7 +166,9 @@ pub fn authorize(actor: &Actor, action: CoreAction, resource: &Resource) -> Engi
         A::ManageMenu | A::ManageStallSettings | A::ManageStaff => {
             actor.role == R::Owner && own_stall
         }
-        A::AdministerStalls | A::ManagePlatformSettings => actor.role == R::Admin && signed_in,
+        A::AdministerStalls | A::ManagePlatformSettings | A::RemoveSampleCentre => {
+            actor.role == R::Admin && signed_in
+        }
         A::Accept | A::Reject | A::StartPreparing | A::MarkReady => own_stall,
         A::Cancel | A::Rate => owns,
         A::PickUp | A::Depart | A::Deliver => matches!(actor.role, R::DeliveryProvider | R::System),
@@ -286,4 +295,61 @@ pub fn next_default_address(remaining: &[Address], created_order: &[String]) -> 
         .find(|id| remaining.iter().any(|a| &a.id == *id))
         .cloned()
         .or_else(|| remaining.last().map(|a| a.id.clone()))
+}
+
+/// Checks the first-run "Set up your centre" form (FR21): refused with
+/// `forbidden` once an administrator exists, so a later visitor can't claim
+/// the role; otherwise the same rules as registration.
+pub fn validate_centre_setup(input: &RegisterInput, has_admin: bool) -> EngineResult<()> {
+    if has_admin {
+        return Err(EngineError::new(
+            crate::error::ErrorCode::Forbidden,
+            "This centre has already been set up.",
+        ));
+    }
+    validate_registration(input)
+}
+
+/// Whether "Load sample centre" may run (FR21): only while there is no
+/// administrator and no stall, so sample data never mixes with real data.
+pub fn can_load_sample(has_admin: bool, has_stalls: bool) -> EngineResult<()> {
+    if has_admin || has_stalls {
+        return Err(EngineError::new(
+            crate::error::ErrorCode::Forbidden,
+            "The sample centre can only be loaded into an empty browser.",
+        ));
+    }
+    Ok(())
+}
+
+/// Whether "Remove sample centre" may run (FR21): only an administrator,
+/// and only while the sample centre is loaded.
+pub fn can_remove_sample(actor: &Actor, sample_loaded: bool) -> EngineResult<()> {
+    authorize(actor, CoreAction::RemoveSampleCentre, &Resource::default())?;
+    if !sample_loaded {
+        return Err(EngineError::new(
+            crate::error::ErrorCode::Forbidden,
+            "There is no sample centre to remove.",
+        ));
+    }
+    Ok(())
+}
+
+/// Checks a new password (FR01, FR18, FR20): at least 8 characters and
+/// different from the current one. The host compares against the stored
+/// hash and passes the answer as `same_as_current`.
+pub fn validate_password_change(new_password: &str, same_as_current: bool) -> EngineResult<()> {
+    let mut errors = Vec::new();
+    if new_password.chars().count() < 8 {
+        errors.push(FieldError::new(
+            "new_password",
+            "must be at least 8 characters",
+        ));
+    } else if same_as_current {
+        errors.push(FieldError::new(
+            "new_password",
+            "must be different from your current password",
+        ));
+    }
+    EngineError::check_fields(errors, "Choose a different password.")
 }

@@ -14,9 +14,12 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 fos-core.workspace = true
 serde.workspace = true
-serde_json.workspace = true
 serde-wasm-bindgen = "0.6.5"
 wasm-bindgen = "0.2.130"
 
 [lints]
 workspace = true
+
+# wasm-pack runs wasm-opt with these flags; -Oz keeps the download small.
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = ["-Oz", "--enable-bulk-memory", "--enable-nontrapping-float-to-int", "--enable-sign-ext", "--enable-mutable-globals"]

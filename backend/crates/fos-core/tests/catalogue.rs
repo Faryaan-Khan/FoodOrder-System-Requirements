@@ -131,6 +131,8 @@ fn ut_core_07_filters_combine() {
     };
     assert_eq!(search_catalogue(all, &[], &cuisine_only).len(), 2);
     assert_eq!(fold("Ñasi Lémak"), "nasi lemak");
+    // Decomposed accents (e + combining acute) fold the same way.
+    assert_eq!(fold("Cafe\u{301} ŁÓDŹ"), "cafe lodz");
 }
 
 #[test]
@@ -249,4 +251,21 @@ fn wire_format_matches_the_contract() {
     assert_eq!(json["open_state"]["kind"], "closed");
     let back: fos_core::catalogue::Stall = serde_json::from_value(json).unwrap();
     assert_eq!(back, menu.stall);
+    // Open states read back in every form, and an open state with no closing
+    // time is treated as closed.
+    for state in [
+        OpenState::Open { closes_at: noon() },
+        OpenState::Closed {
+            opens_at: Some(noon()),
+        },
+        OpenState::Closed { opens_at: None },
+        OpenState::Paused,
+    ] {
+        let text = serde_json::to_string(&state).unwrap();
+        assert_eq!(serde_json::from_str::<OpenState>(&text).unwrap(), state);
+    }
+    assert_eq!(
+        serde_json::from_str::<OpenState>(r#"{"kind":"open"}"#).unwrap(),
+        OpenState::Closed { opens_at: None }
+    );
 }

@@ -218,6 +218,7 @@ pub fn customer_account() -> Account {
         email: "aisyah@example.com".into(),
         stall_id: None,
         created_at: ts("2026-12-01T00:00:00Z"),
+        must_change_password: false,
     }
 }
 

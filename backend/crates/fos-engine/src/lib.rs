@@ -115,6 +115,37 @@ pub fn validate_registration(input: JsValue) -> JsValue {
     wrap((|| auth::validate_registration(&arg(input, "input")?))())
 }
 
+/// `validate_centre_setup(input, has_admin): CoreResult<null>` (FR21).
+#[wasm_bindgen]
+pub fn validate_centre_setup(input: JsValue, has_admin: bool) -> JsValue {
+    wrap((|| {
+        auth::validate_centre_setup(&arg(input, "input")?, has_admin)
+    })())
+}
+
+/// `can_load_sample(has_admin, has_stalls): CoreResult<null>` (FR21).
+#[wasm_bindgen]
+pub fn can_load_sample(has_admin: bool, has_stalls: bool) -> JsValue {
+    wrap(auth::can_load_sample(has_admin, has_stalls))
+}
+
+/// `can_remove_sample(actor, sample_loaded): CoreResult<null>` (FR21).
+#[wasm_bindgen]
+pub fn can_remove_sample(actor: JsValue, sample_loaded: bool) -> JsValue {
+    wrap((|| {
+        auth::can_remove_sample(&arg(actor, "actor")?, sample_loaded)
+    })())
+}
+
+/// `validate_password_change(new_password, same_as_current): CoreResult<null>` (FR18, FR20).
+#[wasm_bindgen]
+pub fn validate_password_change(new_password: &str, same_as_current: bool) -> JsValue {
+    wrap(auth::validate_password_change(
+        new_password,
+        same_as_current,
+    ))
+}
+
 /// `validate_address(input): CoreResult<null>` (FR11).
 #[wasm_bindgen]
 pub fn validate_address(input: JsValue) -> JsValue {
@@ -276,9 +307,8 @@ pub fn cart_clear(now: &str) -> Result<JsValue, JsError> {
 pub fn sanitize_cart(raw: JsValue, now: &str) -> Result<JsValue, JsError> {
     plain((|| {
         let now = time(now)?;
-        let raw: serde_json::Value =
-            serde_wasm_bindgen::from_value(raw).unwrap_or(serde_json::Value::Null);
-        Ok(cart::sanitize_cart(&raw, now))
+        let parsed: Option<cart::Cart> = serde_wasm_bindgen::from_value(raw).ok();
+        Ok(cart::sanitize_parsed_cart(parsed, now))
     })())
 }
 

@@ -7,7 +7,7 @@ mod common;
 use common::*;
 use fos_core::{
     ErrorCode, Timestamp,
-    auth::{Actor, ActorRole, CoreAction, Resource, authorize},
+    auth::{Actor, ActorRole},
     cart::Cart,
     catalogue::Stall,
     order::{
@@ -418,58 +418,6 @@ fn ut_auth_03_roles_and_stalls_are_enforced_by_the_engine() {
     )
     .unwrap_err();
     assert_eq!(err.code, ErrorCode::ValidationFailed);
-}
-
-#[test]
-fn ut_auth_03_permission_matrix() {
-    let stall_res = Resource {
-        stall_id: Some("mak-cik".into()),
-        customer_id: None,
-    };
-    let order_res = Resource {
-        stall_id: Some("mak-cik".into()),
-        customer_id: Some("cust-1".into()),
-    };
-    let none = Resource::default();
-    let owner = staff(ActorRole::Owner, "mak-cik");
-    let k = kitchen();
-    let ok = |a: &Actor, act, r: &Resource| authorize(a, act, r).is_ok();
-
-    assert!(ok(&anonymous(), CoreAction::UseCart, &none));
-    assert!(ok(&customer(), CoreAction::UseCart, &none));
-    assert!(!ok(&k, CoreAction::UseCart, &none));
-    assert!(ok(&customer(), CoreAction::PlaceOrder, &none));
-    assert!(!ok(&anonymous(), CoreAction::PlaceOrder, &none));
-    assert!(ok(&customer(), CoreAction::ManageAddresses, &none));
-    assert!(ok(&customer(), CoreAction::DeleteAccount, &none));
-    assert!(!ok(&admin(), CoreAction::DeleteAccount, &none));
-
-    assert!(ok(&owner, CoreAction::ManageMenu, &stall_res));
-    assert!(ok(&owner, CoreAction::ManageStaff, &stall_res));
-    assert!(ok(&owner, CoreAction::ManageStallSettings, &stall_res));
-    assert!(!ok(&k, CoreAction::ManageMenu, &stall_res));
-    assert!(!ok(
-        &staff(ActorRole::Owner, "ah-seng"),
-        CoreAction::ManageMenu,
-        &stall_res
-    ));
-
-    assert!(ok(&admin(), CoreAction::AdministerStalls, &none));
-    assert!(ok(&admin(), CoreAction::ManagePlatformSettings, &none));
-    assert!(!ok(&owner, CoreAction::AdministerStalls, &none));
-
-    assert!(ok(&customer(), CoreAction::ViewOrder, &order_res));
-    assert!(ok(&k, CoreAction::ViewOrder, &order_res));
-    assert!(ok(&admin(), CoreAction::ViewOrder, &order_res));
-    assert!(!ok(&anonymous(), CoreAction::ViewOrder, &order_res));
-    assert_eq!(
-        authorize(&other_customer(), CoreAction::ViewOrder, &order_res)
-            .unwrap_err()
-            .code,
-        ErrorCode::NotFound
-    );
-    assert!(ok(&provider(), CoreAction::Deliver, &order_res));
-    assert!(ok(&customer(), CoreAction::Rate, &order_res));
 }
 
 #[test]

@@ -219,7 +219,14 @@ pub fn cart_clear(now: Timestamp) -> Cart {
 /// never lock the customer out (NFR06).
 #[must_use]
 pub fn sanitize_cart(raw: &serde_json::Value, now: Timestamp) -> Cart {
-    let Ok(cart) = serde_json::from_value::<Cart>(raw.clone()) else {
+    sanitize_parsed_cart(serde_json::from_value::<Cart>(raw.clone()).ok(), now)
+}
+
+/// [`sanitize_cart`] for a cart already parsed by the caller (`None` when it
+/// did not parse), so the WebAssembly build needs no JSON parser.
+#[must_use]
+pub fn sanitize_parsed_cart(cart: Option<Cart>, now: Timestamp) -> Cart {
+    let Some(cart) = cart else {
         return Cart::empty(now);
     };
     let mut ids = std::collections::HashSet::new();

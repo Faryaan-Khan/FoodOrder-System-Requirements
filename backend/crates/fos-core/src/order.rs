@@ -228,6 +228,8 @@ pub enum EngineEvent {
     SettingsChanged { settings: PlatformSettings },
     #[serde(rename = "session.ended")]
     SessionEnded { account_id: String },
+    #[serde(rename = "centre.reset")]
+    CentreReset,
 }
 
 /// A changed order and the event announcing it.

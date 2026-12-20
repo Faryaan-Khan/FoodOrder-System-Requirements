@@ -4,7 +4,6 @@
 use std::cmp::Ordering;
 
 use serde::{Deserialize, Serialize};
-use unicode_normalization::UnicodeNormalization;
 
 use crate::{
     error::{EngineError, EngineResult, FieldError},
@@ -46,11 +45,43 @@ pub struct OpeningPeriod {
 
 /// Whether a stall takes orders now.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
+#[serde(tag = "kind", rename_all = "snake_case", from = "OpenStateWire")]
 pub enum OpenState {
     Open { closes_at: Timestamp },
     Closed { opens_at: Option<Timestamp> },
     Paused,
+}
+
+/// The flat shape `OpenState` is read from. Reading through a plain struct
+/// instead of serde's tagged-enum buffering keeps the WebAssembly build small.
+#[derive(Deserialize)]
+struct OpenStateWire {
+    kind: OpenKind,
+    #[serde(default)]
+    closes_at: Option<Timestamp>,
+    #[serde(default)]
+    opens_at: Option<Timestamp>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum OpenKind {
+    Open,
+    Closed,
+    Paused,
+}
+
+impl From<OpenStateWire> for OpenState {
+    fn from(wire: OpenStateWire) -> Self {
+        match (wire.kind, wire.closes_at) {
+            (OpenKind::Open, Some(closes_at)) => Self::Open { closes_at },
+            // An open state without a closing time can't be trusted; treat it as closed.
+            (OpenKind::Open | OpenKind::Closed, _) => Self::Closed {
+                opens_at: wire.opens_at,
+            },
+            (OpenKind::Paused, _) => Self::Paused,
+        }
+    }
 }
 
 impl OpenState {
@@ -82,8 +113,10 @@ pub struct StallSummary {
     pub dietary_tags: Vec<DietaryTag>,
 }
 
-/// A stall with its settings.
+/// A stall with its settings. On the wire its summary fields sit at the top
+/// level, as `Stall extends StallSummary` in the contract.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "StallWire")]
 pub struct Stall {
     #[serde(flatten)]
     pub summary: StallSummary,
@@ -94,6 +127,59 @@ pub struct Stall {
     pub paused: bool,
     #[serde(default)]
     pub suspended: bool,
+}
+
+/// The flat shape a `Stall` is read from. Reading through a plain struct
+/// instead of `#[serde(flatten)]` avoids serde's buffering and keeps the
+/// WebAssembly build small.
+#[derive(Deserialize)]
+struct StallWire {
+    id: String,
+    name: String,
+    slug: String,
+    cuisine: String,
+    image_url: Option<String>,
+    rating_avg_x100: Option<u32>,
+    rating_count: u32,
+    #[serde(default)]
+    rating_total: u32,
+    delivery_fee_sen: Sen,
+    eta_minutes: u32,
+    open_state: OpenState,
+    #[serde(default)]
+    dietary_tags: Vec<DietaryTag>,
+    prep_minutes: u32,
+    #[serde(default)]
+    opening_hours: Vec<OpeningPeriod>,
+    #[serde(default)]
+    paused: bool,
+    #[serde(default)]
+    suspended: bool,
+}
+
+impl From<StallWire> for Stall {
+    fn from(w: StallWire) -> Self {
+        Self {
+            summary: StallSummary {
+                id: w.id,
+                name: w.name,
+                slug: w.slug,
+                cuisine: w.cuisine,
+                image_url: w.image_url,
+                rating_avg_x100: w.rating_avg_x100,
+                rating_count: w.rating_count,
+                rating_total: w.rating_total,
+                delivery_fee_sen: w.delivery_fee_sen,
+                eta_minutes: w.eta_minutes,
+                open_state: w.open_state,
+                dietary_tags: w.dietary_tags,
+            },
+            prep_minutes: w.prep_minutes,
+            opening_hours: w.opening_hours,
+            paused: w.paused,
+            suspended: w.suspended,
+        }
+    }
 }
 
 const WEEK: i64 = 7 * 1440;
@@ -190,12 +276,42 @@ pub fn open_state(stall: &Stall, now: Timestamp) -> OpenState {
     }
 }
 
+/// The base letter of an accented Latin letter (`é` -> `e`), or the letter
+/// itself. Covers Latin-1 and Latin Extended-A, which is what stall and dish
+/// names in Malaysia use; a small table keeps the WebAssembly build light.
+fn base_letter(c: char) -> char {
+    match c {
+        'à'..='å' | 'ā' | 'ă' | 'ą' => 'a',
+        'ç' | 'ć' | 'ĉ' | 'ċ' | 'č' => 'c',
+        'ď' | 'đ' => 'd',
+        'è'..='ë' | 'ē' | 'ĕ' | 'ė' | 'ę' | 'ě' => 'e',
+        'ĝ' | 'ğ' | 'ġ' | 'ģ' => 'g',
+        'ĥ' | 'ħ' => 'h',
+        'ì'..='ï' | 'ĩ' | 'ī' | 'ĭ' | 'į' | 'ı' => 'i',
+        'ĵ' => 'j',
+        'ķ' => 'k',
+        'ĺ' | 'ļ' | 'ľ' | 'ŀ' | 'ł' => 'l',
+        'ñ' | 'ń' | 'ņ' | 'ň' => 'n',
+        'ò'..='ö' | 'ø' | 'ō' | 'ŏ' | 'ő' => 'o',
+        'ŕ' | 'ŗ' | 'ř' => 'r',
+        'ś' | 'ŝ' | 'ş' | 'š' => 's',
+        'ţ' | 'ť' | 'ŧ' => 't',
+        'ù'..='ü' | 'ũ' | 'ū' | 'ŭ' | 'ů' | 'ű' | 'ų' => 'u',
+        'ŵ' => 'w',
+        'ý' | 'ÿ' | 'ŷ' => 'y',
+        'ź' | 'ż' | 'ž' => 'z',
+        other => other,
+    }
+}
+
 /// Fold text for matching: lowercase and without accents ("Café" -> "cafe").
+/// Combining accent marks (text typed in decomposed form) are dropped too.
 #[must_use]
 pub fn fold(text: &str) -> String {
-    text.nfd()
-        .filter(|c| !('\u{0300}'..='\u{036f}').contains(c))
+    text.chars()
         .flat_map(char::to_lowercase)
+        .filter(|c| !('\u{0300}'..='\u{036f}').contains(c))
+        .map(base_letter)
         .collect()
 }
 
