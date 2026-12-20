@@ -181,13 +181,22 @@ Views: **Board** (by status), **By release** (table grouped by milestone), **Req
 
 ## Hosting
 
-The app is built in GitHub Actions and uploaded to [Vercel](https://vercel.com) with the Vercel CLI, because Vercel's own build machines have no Rust toolchain for the WebAssembly core.
+The app is a set of static files hosted on [Vercel](https://vercel.com) (ADR-0013). It is built in GitHub Actions, because Vercel's build machines have no Rust toolchain for the WebAssembly core, and uploaded with the Vercel CLI (`vercel build`, then `vercel deploy --prebuilt`).
 
-- Every pull request from this repository gets a preview address, shown as **View deployment** on the pull request.
-- Every push to `main` updates the production address.
-- `vercel.json` turns off Vercel's own Git builds, so only the workflow deploys.
+- Every pull request from this repository gets a preview, linked in a comment and as **View deployment** on the pull request. Pull requests from forks get none.
+- Every push to `main` deploys production.
+- `frontend/vercel.json` sets the security headers, caching and the rewrite that lets client-side routes load on refresh, and turns off Vercel's own Git builds.
 
-The **Deploy to Vercel** workflow needs these repository secrets (Settings > Secrets and variables > Actions > Secrets): `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`. The **Release** workflow reads the production address from the repository variable `LIVE_APP_URL` (same page, Variables tab) and puts it at the top of each release's notes.
+### One-time setup
+
+1. Sign up at [vercel.com/signup](https://vercel.com/signup) with **Continue with GitHub** and pick the free **Hobby** plan.
+2. In Vercel, open **Account Settings > Tokens**, create a token (for example `foodorder-github-actions`) for your personal account, and copy it.
+3. In this repository, open **Settings > Secrets and variables > Actions > New repository secret** and save it as `VERCEL_TOKEN`.
+4. Open **Actions > Deploy to Vercel > Run workflow**. With only the token set, the run creates the Vercel project `foodorder-system` and prints `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` in its summary. Save both as repository secrets the same way.
+5. After the first deploy from `main`, copy the production address from the Vercel project page (usually `https://foodorder-system.vercel.app`) and save it under **Settings > Secrets and variables > Actions > Variables** as `LIVE_APP_URL`. The **Release** workflow puts it at the top of each release's notes.
+6. Optional: Vercel asks visitors to sign in before they can open preview addresses. To make previews public, turn off **Vercel Authentication** under the project's **Settings > Deployment Protection**.
+
+To use another project name, set the repository variable `VERCEL_PROJECT_NAME` before step 4.
 
 ## Repository settings
 

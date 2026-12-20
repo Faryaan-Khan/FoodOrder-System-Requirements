@@ -1,11 +1,12 @@
 name: Deploy to Vercel
 
-# Builds the app here (Vercel's build machines have no Rust toolchain) and uploads
-# the finished files with the Vercel CLI.
-#   - every pull request from this repository gets its own preview address;
-#   - every push to main updates the production address.
-# Needs three repository secrets: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID.
-# Until they exist, the workflow skips the upload and says so in the run summary.
+# Builds the app here (Vercel's build machines have no Rust toolchain) with
+# `vercel build`, then uploads the result with `vercel deploy --prebuilt` (ADR-0013).
+#   - every pull request from this repository gets a preview, linked on the pull request;
+#   - every push to main deploys production.
+# Secrets: VERCEL_TOKEN (required), VERCEL_ORG_ID and VERCEL_PROJECT_ID.
+# Run it once by hand from Actions with only VERCEL_TOKEN set: it creates the Vercel
+# project and prints the two IDs to add as secrets.
 
 on:
   push:
@@ -16,37 +17,58 @@ on:
 permissions:
   contents: read
   deployments: write
+  pull-requests: write
 
 concurrency:
   group: vercel-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  VERCEL_TELEMETRY_DISABLED: "1"
+  PROJECT_NAME: ${{ vars.VERCEL_PROJECT_NAME || 'foodorder-system' }}
+
 jobs:
   deploy:
-    name: ${{ github.event_name == 'pull_request' && 'Preview' || 'Production' }}
+    name: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && 'Production' || 'Preview' }}
     runs-on: ubuntu-latest
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     environment:
-      name: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
+      name: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && 'production' || 'preview' }}
       url: ${{ steps.upload.outputs.url }}
+    defaults:
+      run:
+        working-directory: frontend
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      # Production only from main; manual runs on other branches deploy a preview.
+      TARGET: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && 'production' || 'preview' }}
     steps:
       - uses: actions/checkout@v4
 
       - id: check
         name: Check the front end and the Vercel secrets
+        working-directory: .
         run: |
           ready=true
           if [ ! -f frontend/package.json ]; then
             echo "No frontend/ yet, nothing to deploy." >> "$GITHUB_STEP_SUMMARY"; ready=false
           fi
-          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
-            echo "Vercel secrets are not set yet, so the upload is skipped. See CONTRIBUTING.md > Hosting." >> "$GITHUB_STEP_SUMMARY"; ready=false
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "The VERCEL_TOKEN secret is not set yet, so nothing is deployed. See CONTRIBUTING.md > Hosting." >> "$GITHUB_STEP_SUMMARY"; ready=false
+          elif [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            if [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+              echo "VERCEL_ORG_ID and VERCEL_PROJECT_ID are not set yet. Run this workflow once by hand to create the project and print them." >> "$GITHUB_STEP_SUMMARY"; ready=false
+            fi
           fi
           echo "ready=$ready" >> "$GITHUB_OUTPUT"
+          # First manual run with only the token: create the project, print the IDs, deploy nothing.
+          if [ "$ready" = true ] && { [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; }; then
+            echo "link_only=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "link_only=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: actions/setup-node@v4
         if: steps.check.outputs.ready == 'true'
@@ -55,49 +77,75 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Set up Rust for WebAssembly
-        if: steps.check.outputs.ready == 'true' && hashFiles('backend/Cargo.toml') != ''
+        if: steps.check.outputs.ready == 'true' && steps.check.outputs.link_only != 'true' && hashFiles('backend/Cargo.toml') != ''
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
-        if: steps.check.outputs.ready == 'true' && hashFiles('backend/Cargo.toml') != ''
+        if: steps.check.outputs.ready == 'true' && steps.check.outputs.link_only != 'true' && hashFiles('backend/Cargo.toml') != ''
         with:
           workspaces: backend
       - name: Install wasm-pack
-        if: steps.check.outputs.ready == 'true' && hashFiles('backend/Cargo.toml') != ''
+        if: steps.check.outputs.ready == 'true' && steps.check.outputs.link_only != 'true' && hashFiles('backend/Cargo.toml') != ''
+        working-directory: .
         run: cargo install wasm-pack --version 0.13.1 --locked
-
-      - name: Build
+      - name: Install the Vercel CLI
         if: steps.check.outputs.ready == 'true'
-        working-directory: frontend
-        run: |
-          npm ci
-          npm run build
+        run: npm install --global vercel@latest
 
-      - name: Package for Vercel (Build Output API v3)
-        if: steps.check.outputs.ready == 'true'
+      - name: Create and link the Vercel project (first run only)
+        if: steps.check.outputs.link_only == 'true'
         run: |
-          rm -rf .vercel/output
-          mkdir -p .vercel/output
-          cp -r frontend/dist .vercel/output/static
-          # Serve real files first, then send every other path to the app so deep links load.
-          cat > .vercel/output/config.json <<'JSON'
+          unset VERCEL_ORG_ID VERCEL_PROJECT_ID
+          vercel project add "$PROJECT_NAME" --token "$VERCEL_TOKEN" || true
+          vercel link --yes --project "$PROJECT_NAME" --token "$VERCEL_TOKEN"
           {
-            "version": 3,
-            "routes": [
-              { "src": "/assets/(.*)", "headers": { "cache-control": "public, max-age=31536000, immutable" }, "continue": true },
-              { "handle": "filesystem" },
-              { "src": "/(.*)", "dest": "/index.html" }
-            ]
-          }
-          JSON
+            echo "### Vercel project linked"
+            echo "Add these as repository secrets (Settings > Secrets and variables > Actions):"
+            echo ""
+            echo "| Secret | Value |"
+            echo "|---|---|"
+            echo "| VERCEL_ORG_ID | \`$(jq -r .orgId .vercel/project.json)\` |"
+            echo "| VERCEL_PROJECT_ID | \`$(jq -r .projectId .vercel/project.json)\` |"
+            echo ""
+            echo "Then run this workflow again, or push, to deploy."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Pull project settings
+        if: steps.check.outputs.ready == 'true' && steps.check.outputs.link_only != 'true'
+        run: |
+          vercel pull --yes --environment="$TARGET" --token "$VERCEL_TOKEN"
+
+      - name: Build (Rust core, then the client)
+        if: steps.check.outputs.ready == 'true' && steps.check.outputs.link_only != 'true'
+        run: |
+          PROD=""; [ "$TARGET" = "production" ] && PROD="--prod"
+          vercel build $PROD --token "$VERCEL_TOKEN"
 
       - id: upload
-        name: Upload to Vercel
-        if: steps.check.outputs.ready == 'true'
+        name: Deploy
+        if: steps.check.outputs.ready == 'true' && steps.check.outputs.link_only != 'true'
         run: |
-          PROD=""
-          [ "${{ github.event_name }}" != "pull_request" ] && PROD="--prod"
-          url=$(npx --yes vercel@latest deploy --prebuilt $PROD --token "$VERCEL_TOKEN" --yes)
+          PROD=""; [ "$TARGET" = "production" ] && PROD="--prod"
+          url=$(vercel deploy --prebuilt $PROD --token "$VERCEL_TOKEN")
           echo "url=$url" >> "$GITHUB_OUTPUT"
-          echo "Deployed to $url" >> "$GITHUB_STEP_SUMMARY"
+          echo "Deployed ($TARGET): $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Link the preview on the pull request
+        if: steps.check.outputs.ready == 'true' && steps.check.outputs.link_only != 'true' && github.event_name == 'pull_request'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          URL: ${{ steps.upload.outputs.url }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          marker="<!-- vercel-preview -->"
+          body=$(printf '%s\n**Preview:** %s\n\nBuilt from %s.' "$marker" "$URL" "${SHA:0:7}")
+          id=$(gh api "repos/${{ github.repository }}/issues/$PR/comments?per_page=100" \
+            --jq "map(select(.body | startswith(\"$marker\"))) | .[0].id // empty")
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$id" -f body="$body" >/dev/null
+          else
+            gh api "repos/${{ github.repository }}/issues/$PR/comments" -f body="$body" >/dev/null
+          fi
