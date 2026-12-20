@@ -1,21 +1,23 @@
 # Web front end
 
 React 19 + TypeScript + Vite. The whole system runs in the browser and is
-served as static files from GitHub Pages (NFR09, ADR-0002).
+served as static files from Vercel (NFR09, ADR-0002, ADR-0013).
 
 ## Commands
 
-| Command             | What it does                                                                  |
-| ------------------- | ----------------------------------------------------------------------------- |
-| `npm ci`            | Install exact dependency versions from `package-lock.json`                    |
-| `npm run dev`       | Start the dev server on http://localhost:5173                                 |
-| `npm run lint`      | ESLint (including accessibility rules) and Prettier check                     |
-| `npm run typecheck` | TypeScript in strict mode, app and tooling                                    |
-| `npm test`          | Unit and component tests with Vitest                                          |
-| `npm run build`     | Production build to `dist/`, plus `dist/404.html` so deep links load on Pages |
-| `npm run format`    | Rewrite files with Prettier                                                   |
+| Command             | What it does                                               |
+| ------------------- | ---------------------------------------------------------- |
+| `npm ci`            | Install exact dependency versions from `package-lock.json` |
+| `npm run dev`       | Start the dev server on http://localhost:5173              |
+| `npm run lint`      | ESLint (including accessibility rules) and Prettier check  |
+| `npm run typecheck` | TypeScript in strict mode, app and tooling                 |
+| `npm test`          | Unit and component tests with Vitest                       |
+| `npm run build`     | Production build to `dist/`                                |
+| `npm run format`    | Rewrite files with Prettier                                |
 
-Set `VITE_BASE_PATH=/foodorder-system-requirements/` when building for Pages.
+Vercel serves the app from the site root and sends every unknown path to
+`index.html`, so deep links load. `VITE_BASE_PATH` overrides the base path if
+the app is ever hosted under a sub-path.
 
 ## Layout
 
@@ -83,7 +85,7 @@ movement becomes a short cross-fade and GSAP timelines finish instantly.
 
 ## Security
 
-The build adds a Content Security Policy meta tag (Pages cannot send
-headers): everything from this origin only, with `'wasm-unsafe-eval'` so the
-engine can load WebAssembly. Fonts are self-hosted from npm packages; nothing
+Vercel sends the Content Security Policy and the other security headers from
+`vercel.json` (ADR-0013): everything from this origin only, with
+`'wasm-unsafe-eval'` so the engine can load WebAssembly. Fonts are self-hosted from npm packages; nothing
 is fetched from another origin.

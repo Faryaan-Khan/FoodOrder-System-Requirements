@@ -38,7 +38,7 @@ import type {
   TransitionActor,
 } from './contract';
 import { hashPassword, verifyPassword } from './crypto';
-import { fail, toEngineFailure, unwrap } from './errors';
+import { EngineFailure, fail, toEngineFailure, unwrap } from './errors';
 import { malaysiaDay, newToken, orderNumber, slugify, uuidv7 } from './ids';
 import type {
   AccountRecord,
@@ -89,7 +89,14 @@ export interface FirstRunOperations {
 export interface EngineInfo {
   /** Where the host runs: a dedicated Web Worker, or the main thread in tests. */
   host: 'worker' | 'main-thread';
-  core: { kind: 'wasm' | 'test-double'; version: string | null };
+  core: {
+    kind: 'wasm' | 'test-double';
+    version: string | null;
+    /** The FosCore functions this build of the core exports. Each release adds more. */
+    functions: string[];
+    /** format_myr(1290) run inside the core, proving it executes; null if the build lacks it. */
+    sample_price: string | null;
+  };
   storage: { kind: 'indexeddb'; schema_version: number };
 }
 
@@ -117,7 +124,7 @@ export type HostDeps = {
   /** PBKDF2 iterations; tests lower it. */
   iterations?: number;
   /** Reported by getEngineInfo. */
-  info?: Omit<EngineInfo, 'storage'>;
+  info?: { host: EngineInfo['host']; core: { kind: EngineInfo['core']['kind']; version: string | null } };
   online?: () => boolean;
 };
 
@@ -149,8 +156,47 @@ const ALL = [
  * result in one IndexedDB transaction, then publishes the event. Business
  * rules live in the core; this file is I/O, sessions and ids.
  */
+/** Names of the functions a core build exports (a wasm-bindgen module or a plain object). */
+export function coreFunctions(core: object): string[] {
+  const names = new Set<string>();
+  for (let o: object | null = core; o && o !== Object.prototype; o = Object.getPrototypeOf(o)) {
+    for (const name of Object.getOwnPropertyNames(o)) {
+      if (
+        name !== 'default' &&
+        name !== 'constructor' &&
+        typeof (core as Record<string, unknown>)[name] === 'function'
+      ) {
+        names.add(name);
+      }
+    }
+  }
+  return [...names].sort();
+}
+
+/**
+ * The Rust core grows release by release (v0.2.0 ships only the formatting
+ * rules). A call to a function this build lacks fails cleanly with an
+ * EngineError instead of a TypeError, so the host runs on any slice.
+ */
+export function withPartialCore(core: FosCore): FosCore {
+  return new Proxy(core, {
+    get(target, name, receiver) {
+      const value = Reflect.get(target, name, receiver) as unknown;
+      if (typeof name !== 'string' || typeof value === 'function' || name === 'then') return value;
+      return () => {
+        throw new EngineFailure({
+          code: 'internal',
+          message: 'This part of the ordering system arrives in a later release.',
+        });
+      };
+    },
+  });
+}
+
 export function createHostEngine(deps: HostDeps): HostEngine {
-  const { db, core, clock } = deps;
+  const { db, clock } = deps;
+  const core = withPartialCore(deps.core);
+  const functions = coreFunctions(deps.core);
   const iterations = deps.iterations;
   const online = deps.online ?? (() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
   let token: string | null = null;
@@ -461,7 +507,11 @@ export function createHostEngine(deps: HostDeps): HostEngine {
     async getEngineInfo() {
       return {
         host: deps.info?.host ?? 'main-thread',
-        core: deps.info?.core ?? { kind: 'test-double', version: null },
+        core: {
+          ...(deps.info?.core ?? { kind: 'test-double', version: null }),
+          functions,
+          sample_price: functions.includes('format_myr') ? core.format_myr(1290) : null,
+        },
         storage: { kind: 'indexeddb', schema_version: db.version },
       };
     },
@@ -1141,9 +1191,9 @@ export function createHostEngine(deps: HostDeps): HostEngine {
       await write(ALL, async (tx, events) => {
         await adminCtx(tx, 'administer_stalls');
         if (!(await centreStatus(tx)).sample_loaded) fail('forbidden', 'Only a sample centre can be removed.');
-        const all = await tx.getAll<AccountRecord>('accounts');
         for (const store of ALL) await tx.clear(store);
-        for (const account of all) events.push({ type: 'session.ended', account_id: account.id });
+        // One event for every tab: sessions end and views go back to set-up (FR21).
+        events.push({ type: 'centre.reset' });
       });
       setToken(null);
     },

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { EngineProvider } from '../app/EngineProvider';
 import { routes } from '../app/routes';
 import { startInThread, type EngineClient } from '../engine/host';
+import type { FosCore } from '../engine/contract';
 import { createFakeCore } from '../engine/testing/fakeCore';
 import { MotionProvider, setMotionSetting } from '../motion';
 import { axeViolations } from '../test/axe';
@@ -17,9 +18,15 @@ afterEach(() => {
   setMotionSetting('system');
 });
 
-async function renderSkeleton() {
+/** What the v0.2.0 Rust build exports: the formatting rules only. */
+function formattingOnlyCore(): FosCore {
+  const full = createFakeCore();
+  return { format_myr: full.format_myr } as unknown as FosCore;
+}
+
+async function renderSkeleton(core: FosCore = createFakeCore()) {
   const engine = await startInThread({
-    core: createFakeCore(),
+    core,
     indexedDB: new IDBFactory(),
     iterations: 1_000,
     channelName: `fos-skeleton-${Math.random()}`,
@@ -37,7 +44,7 @@ async function renderSkeleton() {
   return { engine, ...view };
 }
 
-describe('v0.2.0 skeleton screen (NFR09)', () => {
+describe('v0.2.0 skeleton screen (NFR08, NFR09)', () => {
   it('shows what the engine runs on', async () => {
     await renderSkeleton();
     expect(await screen.findByRole('heading', { name: 'Food Order: engine check' })).toBeInTheDocument();
@@ -52,6 +59,15 @@ describe('v0.2.0 skeleton screen (NFR09)', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(6);
     expect(within(list).getByText("Kak Nor's Nasi Lemak")).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Load sample centre' })).not.toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('runs on the v0.2.0 core, which has only the formatting rules', async () => {
+    const { container } = await renderSkeleton(formattingOnlyCore());
+    expect(await screen.findByText('RM 12.90')).toBeInTheDocument();
+    expect(screen.getByText('Stalls, menus and orders arrive with the v0.3.0 core.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Load sample centre' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
   });
 });
