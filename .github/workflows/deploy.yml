@@ -1,0 +1,77 @@
+name: Deploy to GitHub Pages
+
+# Publishes the front end build to GitHub Pages on every push to main.
+# One-time setup: Settings > Pages > Build and deployment > Source: GitHub Actions.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+    outputs:
+      present: ${{ steps.check.outputs.present }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        name: Skip until the front end exists
+        run: |
+          if [ -f frontend/package.json ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "No frontend/ yet, nothing to deploy." >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.present == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Set up Rust for WebAssembly (only if backend/ exists, for the fos-core WebAssembly build)
+        if: steps.check.outputs.present == 'true' && hashFiles('backend/Cargo.toml') != ''
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Install wasm-pack (only if backend/ exists, for the fos-core WebAssembly build)
+        if: steps.check.outputs.present == 'true' && hashFiles('backend/Cargo.toml') != ''
+        run: cargo install wasm-pack --version 0.13.1 --locked
+      - name: Build
+        if: steps.check.outputs.present == 'true'
+        working-directory: frontend
+        env:
+          # The site is served from /<repo>/, so the bundler needs this as its base path.
+          BASE_PATH: /${{ github.event.repository.name }}/
+          VITE_BASE_PATH: /${{ github.event.repository.name }}/
+        run: |
+          npm ci
+          npm run build
+          # Single-page app: send unknown routes back to the app.
+          [ -f dist/404.html ] || cp dist/index.html dist/404.html
+          touch dist/.nojekyll
+      - uses: actions/configure-pages@v5
+        if: steps.check.outputs.present == 'true'
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.check.outputs.present == 'true'
+        with:
+          path: frontend/dist
+
+  deploy:
+    name: Deploy
+    needs: build
+    if: needs.build.outputs.present == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,47 @@
+name: Change request
+description: Propose a change to a requirement that is already baselined.
+title: "CR: "
+labels: ["type : change-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Baselined requirements change only through a change request (Sommerville, requirements management).
+        Once the change is accepted, the requirement's issue gets the `status : changed` label and the SRS records the new version.
+  - type: input
+    id: requirement
+    attributes:
+      label: Requirement affected
+      placeholder: FR05
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: Current wording
+    validations:
+      required: true
+  - type: textarea
+    id: proposed
+    attributes:
+      label: Proposed wording
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: Reason for the change
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact analysis
+      description: Other requirements, design elements, code and tests that the change touches, and the effort it adds.
+    validations:
+      required: true
+  - type: dropdown
+    id: decision
+    attributes:
+      label: Decision
+      options: [pending, accepted, rejected, deferred]

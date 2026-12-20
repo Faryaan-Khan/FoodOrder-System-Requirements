@@ -1,0 +1,17 @@
+# Groups the automatically generated release notes by label.
+changelog:
+  exclude:
+    labels: ["duplicate", "invalid", "wontfix"]
+  categories:
+    - title: Requirements and design
+      labels: ["area : docs", "type : functional", "type : non-functional", "type : user-story", "type : architecture", "type : change-request"]
+    - title: Features
+      labels: ["enhancement", "area : web", "area : core"]
+    - title: Fixes
+      labels: ["bug"]
+    - title: Testing
+      labels: ["type : test"]
+    - title: Process and CI
+      labels: ["type : process", "area : ci"]
+    - title: Other changes
+      labels: ["*"]
