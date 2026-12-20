@@ -55,7 +55,7 @@ jobs:
           npm ci
           npm run build
           # Single-page app: send unknown routes back to the app.
-          cp dist/index.html dist/404.html
+          [ -f dist/404.html ] || cp dist/index.html dist/404.html
           touch dist/.nojekyll
       - uses: actions/configure-pages@v5
         if: steps.check.outputs.present == 'true'

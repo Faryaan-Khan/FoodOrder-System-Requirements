@@ -103,7 +103,7 @@ jobs:
       - name: Run the Rust tests before tagging
         if: hashFiles('backend/Cargo.toml') != ''
         working-directory: backend
-        run: cargo test --all-features
+        run: cargo test --workspace
 
       - name: Publish the release
         run: |
