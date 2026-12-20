@@ -183,7 +183,7 @@ frontend/                React + TypeScript (Vite)
   src/engine/            engine host: worker, repository, bus, provider, crypto
   src/contract/          engine-api.ts copied from docs/design/api (CI checks they match)
   src/views/             customer, kitchen, owner, admin
-  src/engine/SampleCentreSeed.ts  sample stalls, menus and six accounts, loaded on demand
+  src/engine/SampleCentreSeed.ts  sample stalls, menus and accounts, loaded on demand
 docs/design/             this design
 ```
 

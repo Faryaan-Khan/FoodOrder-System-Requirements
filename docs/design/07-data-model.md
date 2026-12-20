@@ -196,7 +196,7 @@ A new browser has an empty database and nothing is seeded automatically. Until a
 | Choice | What is written |
 | --- | --- |
 | Set up your centre | One administrator in `accounts` and `credentials`, a session, `settings` with defaults (service fee 50 sen, travel 15 minutes), `meta.setup = "centre"` |
-| Load sample centre | From the front end's `SampleCentreSeed` module: `settings`, six sample stalls with sections, items, option groups, opening hours and ratings, and six accounts with made-up names and `example.com` emails (administrator, a customer with one saved address, an owner and a kitchen account for two of the stalls); `meta.setup = "sample"` |
+| Load sample centre | From the front end's `SampleCentreSeed` module: `settings`, at least three sample stalls with sections, items, option groups, opening hours and ratings, and sample accounts with made-up names and `example.com` emails (at least one per role, an owner and a kitchen account for at least two stalls, and a customer with one saved address); `meta.setup = "sample"` |
 
 Removing the sample centre (administrator only) deletes every record in the `fos` database and returns the browser to the set-up screen.
 
