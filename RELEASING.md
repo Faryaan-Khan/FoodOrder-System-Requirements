@@ -1,8 +1,11 @@
 # Releasing
 
 Each version is built on its own branch, `release/vX.Y.Z`, and reaches `main`
-through one pull request. Release branches are stacked: each one starts from
-the release before it, so they must be merged in order.
+through one pull request titled `chore(release): vX.Y.Z`. Topic branches
+(`docs/`, `feat/`, `ci/` and so on) are brought into the release branch first;
+the release pull request is the one that `main` sees. Release branches are
+stacked: each one starts from the release before it, so they are merged in
+order.
 
 ## Merge order
 
@@ -16,9 +19,11 @@ the release before it, so they must be merged in order.
 
 Rules for every release pull request:
 
-- Merge with **Create a merge commit**, not squash or rebase. The next
-  release branch already contains these commits; squashing would make
-  GitHub show them again and cause conflicts.
+- Merge release pull requests with **Create a merge commit**. This is the
+  one exception to the squash rule in `CONTRIBUTING.md`: the next release
+  branch already contains these commits, and squashing would make GitHub
+  show them again and cause conflicts. Topic pull requests into a release
+  branch are squash merged as usual.
 - Merge only when the CI check is green and the milestone has no open
   issues other than ones moved to a later milestone.
 - After merging, delete the release branch. GitHub then retargets the next
@@ -30,10 +35,10 @@ After the release pull request is merged:
 
 1. Open **Actions**, choose the **Release** workflow and select
    **Run workflow** on `main`.
-2. Enter the version, for example `v0.1.0`.
-3. The workflow tags the merge commit, takes the notes for that version from
-   `CHANGELOG.md` and publishes the GitHub release.
-4. Close the milestone.
+2. Enter the version without the `v`, for example `0.1.0`.
+3. The workflow checks the version, tags `main` as `v0.1.0`, takes the notes
+   for that version from `CHANGELOG.md`, attaches the built files, publishes
+   the GitHub release and closes the milestone.
 
 ## Versioning
 
