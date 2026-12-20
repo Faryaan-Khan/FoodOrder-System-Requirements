@@ -27,8 +27,8 @@ Forward traceability from each requirement and fit criterion to the test cases t
 | FR17 | Opening hours and preparation time | should | v1.0.0 | 3 | 3/3 | CT-REST-02, UAT-05, UT-CORE-06, UT-CORE-12 |
 | FR18 | Stall administration | could | v1.0.0 | 5 | 5/5 | CT-ADMIN-01, UAT-09, UT-AUTH-05 |
 | FR19 | Rate a delivered order | should | v1.0.0 | 4 | 4/4 | CT-TRACK-04, UAT-07, UT-CORE-13 |
-| FR20 | Stall staff accounts | should | v1.0.0 | 3 | 3/3 | CT-REST-03, UT-AUTH-04 |
-| FR21 | First-run set-up and sample centre | must | v0.4.0 | 5 | 5/5 | CT-SETUP-01, CT-SETUP-02, ST-13, UAT-09 |
+| FR20 | Stall staff accounts | should | v1.0.0 | 4 | 4/4 | CT-REST-03, UT-AUTH-04, UT-AUTH-05 |
+| FR21 | First-run set-up and sample centre | must | v0.4.0 | 7 | 7/7 | CT-SETUP-01, CT-SETUP-02, ST-13, UAT-09 |
 | NFR01 | Load performance | must | v1.0.0 | 2 | 2/2 | PT-01, PT-02 |
 | NFR02 | Responsiveness and smooth motion | must | v1.0.0 | 3 | 3/3 | AT-05, AT-09, PT-03 |
 | NFR03 | Accessibility | must | v1.0.0 | 3 | 3/3 | AT-01, AT-02, AT-03, AT-04, AT-06, AT-07, AT-08, AT-11, AT-12, AT-13, AT-14, UAT-03, VT-02 |
@@ -220,6 +220,7 @@ Forward traceability from each requirement and fit criterion to the test cases t
 | 1 | A staff account created by the owner of stall A sees only stall A's queue. | UT-AUTH-04, CT-REST-03 | unit, component |
 | 2 | A staff account cannot reach menu, settings or staff screens. | CT-REST-03 | component |
 | 3 | After removal, the staff account can no longer sign in and any open session is signed out. | CT-REST-03 | component |
+| 4 | A kitchen staff member who signs in with a temporary password must set a new password before reaching any other screen. | UT-AUTH-05, CT-REST-03 | unit, component |
 
 ### FR21 First-run set-up and sample centre
 
@@ -230,6 +231,8 @@ Forward traceability from each requirement and fit criterion to the test cases t
 | 3 | Load sample centre creates at least three stalls with menus and one account per role, and the sign-in screen lists the sample logins. | CT-SETUP-02 | component |
 | 4 | Sample data loaded in one browser does not appear in another browser or on another device. | CT-SETUP-02, ST-13 | component, system |
 | 5 | Sample accounts use made-up names and example.com email addresses. | CT-SETUP-02 | component |
+| 6 | Sample accounts are not asked to change their password at sign-in. | CT-SETUP-02 | component |
+| 7 | The administrator can remove the sample centre, which deletes all sample data and shows the set-up screen again. | CT-SETUP-02 | component |
 
 ### NFR01 Load performance
 

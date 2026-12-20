@@ -25,9 +25,9 @@ Generated from `test-cases.yml` against requirements catalogue version 1.7.0. Pa
 | [CT-AUTH-01](#ct-auth-01) | Register, sign in and sign out views behave as specified | component | FR01 (1, 2, 3, 4), NFR05 (1) | v0.4.0 |
 | [CT-AUTH-02](#ct-auth-02) | Route guards refuse roles without permission | component | NFR12 (1, 3) | v0.6.0 |
 | [ST-01](#st-01) | A visitor registers, signs out and signs back in | system | FR01 (1, 3) | v0.4.0 |
-| [UT-AUTH-05](#ut-auth-05) | Temporary and sample passwords are hashed and gate the account | unit | NFR04 (4), FR18 (5) | v0.4.0 |
+| [UT-AUTH-05](#ut-auth-05) | Temporary and sample passwords are hashed and gate the account | unit | NFR04 (4), FR18 (5), FR20 (4) | v0.4.0 |
 | [CT-SETUP-01](#ct-setup-01) | First-run set-up creates exactly one administrator | component | FR21 (1, 2) | v0.4.0 |
-| [CT-SETUP-02](#ct-setup-02) | Sample centre loads stalls and one account per role | component | FR21 (3, 4, 5), NFR04 (5) | v0.4.0 |
+| [CT-SETUP-02](#ct-setup-02) | Sample centre loads, signs in and can be removed | component | FR21 (3, 4, 5, 6, 7), NFR04 (5) | v0.4.0 |
 | [ST-13](#st-13) | Sample centre stays in the browser that loaded it | system | FR21 (4), NFR04 (5) | v0.4.0 |
 | [UT-ACC-01](#ut-acc-01) | Delivery address rules | unit | FR11 (1, 3) | v0.4.0 |
 | [CT-ACC-01](#ct-acc-01) | Address book and checkout preselection | component | FR11 (2) | v0.4.0 |
@@ -72,7 +72,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.7.0. Pa
 | [UT-CORE-13](#ut-core-13) | Rating rules | unit | FR19 (1, 2, 3, 4) | v1.0.0 |
 | [CT-TRACK-04](#ct-track-04) | Rating control appears only on delivered orders | component | FR19 (1) | v1.0.0 |
 | [UT-AUTH-04](#ut-auth-04) | Who may create owner and staff accounts | unit | NFR12 (4), FR20 (1) | v1.0.0 |
-| [CT-REST-03](#ct-rest-03) | Stall staff accounts can be created, limited and removed | component | FR20 (1, 2, 3) | v1.0.0 |
+| [CT-REST-03](#ct-rest-03) | Stall staff accounts can be created, limited and removed | component | FR20 (1, 2, 3, 4) | v1.0.0 |
 | [ST-07](#st-07) | Works across browsers and viewports | system | NFR07 (1, 2) | v1.0.0 |
 | [ST-08](#st-08) | Deployed site works with no other service | system | NFR09 (1) | v0.2.0 |
 | [ST-11](#st-11) | Offline start after the first visit | system | NFR13 (1, 2) | v1.0.0 |
@@ -205,9 +205,9 @@ Generated from `test-cases.yml` against requirements catalogue version 1.7.0. Pa
 |---|---|
 | Level | unit |
 | Technique | guideline, state-transition |
-| Verifies | NFR04 fit 4; FR18 fit 5 |
-| Steps and data | Assign a stall owner with a temporary password; load the sample centre; read every stored credential. As the owner with the temporary password, call every engine operation other than changing the password, then change it and call them again. |
-| Expected result | Every stored credential, temporary and sample ones included, is a salted PBKDF2-SHA-256 hash with no plain text anywhere in storage; while the temporary password is unchanged every other operation is refused; after the change the owner's normal permissions apply and the temporary password no longer signs in. |
+| Verifies | NFR04 fit 4; FR18 fit 5; FR20 fit 4 |
+| Steps and data | Assign a stall owner with a temporary password and create a kitchen staff account with one; load the sample centre; read every stored credential. As each account with a temporary password, call every engine operation other than changing the password, then change it and call them again. |
+| Expected result | Every stored credential, temporary and sample ones included, is a salted PBKDF2-SHA-256 hash with no plain text anywhere in storage; while a temporary password is unchanged every other operation is refused, for the owner and for the kitchen staff member; after the change the account's normal permissions apply and the temporary password no longer signs in. |
 | Automated in | `frontend/src/engine/host.test.ts (engine host), core/src/auth.rs (tests module)` |
 | First release | v0.4.0 |
 
@@ -227,15 +227,15 @@ Generated from `test-cases.yml` against requirements catalogue version 1.7.0. Pa
 
 ### CT-SETUP-02
 
-**Sample centre loads stalls and one account per role**
+**Sample centre loads, signs in and can be removed**
 
 | Field | Value |
 |---|---|
 | Level | component |
 | Technique | scenario, guideline |
-| Verifies | FR21 fit 3, 4, 5; NFR04 fit 5 |
-| Steps and data | Choose Load sample centre in one storage instance; list stalls, menus and accounts; open the sign-in screen; open a second, separate storage instance (a different IndexedDB factory, standing in for another browser) and try each sample login there. |
-| Expected result | At least three stalls with menus and exactly one account each for administrator, stall owner, kitchen staff and customer exist; the sign-in screen lists the sample logins; every sample name is made up and every email ends in @example.com; the second instance has no sample data and the sample logins fail there. |
+| Verifies | FR21 fit 3, 4, 5, 6, 7; NFR04 fit 5 |
+| Steps and data | Choose Load sample centre in one storage instance; list stalls, menus and accounts; open the sign-in screen and sign in with each sample login; open a second, separate storage instance (a different IndexedDB factory, standing in for another browser) and try each sample login there; back in the first instance, remove the sample centre as the administrator. |
+| Expected result | At least three stalls with menus and exactly one account each for administrator, stall owner, kitchen staff and customer exist; the sign-in screen lists the sample logins; no sample account is asked to change its password; every sample name is made up and every email ends in @example.com; the second instance has no sample data and the sample logins fail there; removing the sample centre deletes every sample stall, menu, account, order and cart, and the set-up screen appears again. |
 | Automated in | `frontend/src/features/setup/Sample.test.tsx` |
 | First release | v0.4.0 |
 
@@ -863,9 +863,9 @@ Generated from `test-cases.yml` against requirements catalogue version 1.7.0. Pa
 |---|---|
 | Level | component |
 | Technique | scenario |
-| Verifies | FR20 fit 1, 2, 3 |
-| Steps and data | As the owner of stall A, create a staff account, list it, sign it in in a second tab, open menu, settings and staff screens from that tab, then remove the account from the owner's tab. |
-| Expected result | The staff tab shows only stall A's queue; menu, settings and staff screens show the not-authorised view; on removal the staff tab is signed out at once (session ended event) and the account can no longer sign in. |
+| Verifies | FR20 fit 1, 2, 3, 4 |
+| Steps and data | As the owner of stall A, create a staff account with a temporary password, list it, sign it in in a second tab and set a new password, open menu, settings and staff screens from that tab, then remove the account from the owner's tab. |
+| Expected result | At first sign-in the staff member sees only the set-new-password screen until a new password is saved; then the staff tab shows only stall A's queue; menu, settings and staff screens show the not-authorised view; on removal the staff tab is signed out at once (session ended event) and the account can no longer sign in. |
 | Automated in | `frontend/src/features/stall/Staff.test.tsx` |
 | First release | v1.0.0 |
 

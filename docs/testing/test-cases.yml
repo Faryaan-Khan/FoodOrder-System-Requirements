@@ -110,13 +110,14 @@ cases:
     title: Temporary and sample passwords are hashed and gate the account
     level: unit
     technique: guideline, state-transition
-    verifies: {NFR04: [4], FR18: [5]}
+    verifies: {NFR04: [4], FR18: [5], FR20: [4]}
     steps: >-
-      Assign a stall owner with a temporary password; load the sample centre;
-      read every stored credential. As the owner with the temporary password,
-      call every engine operation other than changing the password, then
-      change it and call them again.
-    expected: Every stored credential, temporary and sample ones included, is a salted PBKDF2-SHA-256 hash with no plain text anywhere in storage; while the temporary password is unchanged every other operation is refused; after the change the owner's normal permissions apply and the temporary password no longer signs in.
+      Assign a stall owner with a temporary password and create a kitchen
+      staff account with one; load the sample centre; read every stored
+      credential. As each account with a temporary password, call every
+      engine operation other than changing the password, then change it and
+      call them again.
+    expected: Every stored credential, temporary and sample ones included, is a salted PBKDF2-SHA-256 hash with no plain text anywhere in storage; while a temporary password is unchanged every other operation is refused, for the owner and for the kitchen staff member; after the change the account's normal permissions apply and the temporary password no longer signs in.
     where: frontend/src/engine/host.test.ts (engine host), core/src/auth.rs (tests module)
     release: v0.4.0
 
@@ -134,16 +135,18 @@ cases:
     release: v0.4.0
 
   - id: CT-SETUP-02
-    title: Sample centre loads stalls and one account per role
+    title: Sample centre loads, signs in and can be removed
     level: component
     technique: scenario, guideline
-    verifies: {FR21: [3, 4, 5], NFR04: [5]}
+    verifies: {FR21: [3, 4, 5, 6, 7], NFR04: [5]}
     steps: >-
       Choose Load sample centre in one storage instance; list stalls, menus
-      and accounts; open the sign-in screen; open a second, separate storage
-      instance (a different IndexedDB factory, standing in for another
-      browser) and try each sample login there.
-    expected: At least three stalls with menus and exactly one account each for administrator, stall owner, kitchen staff and customer exist; the sign-in screen lists the sample logins; every sample name is made up and every email ends in @example.com; the second instance has no sample data and the sample logins fail there.
+      and accounts; open the sign-in screen and sign in with each sample
+      login; open a second, separate storage instance (a different IndexedDB
+      factory, standing in for another browser) and try each sample login
+      there; back in the first instance, remove the sample centre as the
+      administrator.
+    expected: At least three stalls with menus and exactly one account each for administrator, stall owner, kitchen staff and customer exist; the sign-in screen lists the sample logins; no sample account is asked to change its password; every sample name is made up and every email ends in @example.com; the second instance has no sample data and the sample logins fail there; removing the sample centre deletes every sample stall, menu, account, order and cart, and the set-up screen appears again.
     where: frontend/src/features/setup/Sample.test.tsx
     release: v0.4.0
 
@@ -635,12 +638,13 @@ cases:
     title: Stall staff accounts can be created, limited and removed
     level: component
     technique: scenario
-    verifies: {FR20: [1, 2, 3]}
+    verifies: {FR20: [1, 2, 3, 4]}
     steps: >-
-      As the owner of stall A, create a staff account, list it, sign it in
-      in a second tab, open menu, settings and staff screens from that tab,
-      then remove the account from the owner's tab.
-    expected: The staff tab shows only stall A's queue; menu, settings and staff screens show the not-authorised view; on removal the staff tab is signed out at once (session ended event) and the account can no longer sign in.
+      As the owner of stall A, create a staff account with a temporary
+      password, list it, sign it in in a second tab and set a new password,
+      open menu, settings and staff screens from that tab, then remove the
+      account from the owner's tab.
+    expected: At first sign-in the staff member sees only the set-new-password screen until a new password is saved; then the staff tab shows only stall A's queue; menu, settings and staff screens show the not-authorised view; on removal the staff tab is signed out at once (session ended event) and the account can no longer sign in.
     where: frontend/src/features/stall/Staff.test.tsx
     release: v1.0.0
 
