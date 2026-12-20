@@ -1,5 +1,6 @@
+import { useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
-import { RouteTransition } from '../motion';
+import { focusPageHeading, RouteTransition } from '../motion';
 import { useEngineState } from './EngineProvider';
 import { paths } from './paths';
 import styles from './Layout.module.css';
@@ -15,6 +16,17 @@ export function Layout() {
   const location = useLocation();
   const engine = useEngineState();
   const night = location.pathname.startsWith(paths.kitchen) || location.pathname.startsWith(paths.admin);
+  const firstLoad = useRef(true);
+
+  // After an in-app navigation, focus the new page's heading. The first load
+  // is left alone: the browser already starts at the top of the page.
+  useEffect(() => {
+    if (firstLoad.current) {
+      firstLoad.current = false;
+      return;
+    }
+    focusPageHeading(location.pathname);
+  }, [location.pathname]);
 
   return (
     <div className={styles.shell} data-surface={night ? 'night' : 'paper'}>

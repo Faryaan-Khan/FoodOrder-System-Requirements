@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
@@ -56,7 +56,30 @@ describe('app shell', () => {
     renderAt('/');
     await screen.findByRole('heading', { name: 'Stalls' });
     await userEvent.click(screen.getByRole('link', { name: 'Orders' }));
-    expect(await screen.findByRole('heading', { name: 'Your orders' })).toBeInTheDocument();
+    const heading = await screen.findByRole('heading', { name: 'Your orders' });
+    // Focus moves to the new page's heading so keyboard and screen reader users start there.
+    await waitFor(() => expect(heading).toHaveFocus());
+    setMotionSetting('system');
+  });
+
+  it('does not move focus on the first page load', async () => {
+    renderAt('/');
+    const heading = await screen.findByRole('heading', { name: 'Stalls' });
+    expect(heading).not.toHaveFocus();
+  });
+
+  it('lets the new page take clicks while the old one is still leaving', async () => {
+    setMotionSetting('full');
+    renderAt('/');
+    await screen.findByRole('heading', { name: 'Stalls' });
+    await userEvent.click(screen.getByRole('link', { name: 'Orders' }));
+    await screen.findByRole('heading', { name: 'Your orders' });
+    // The leaving page, if still mounted, is inert; the new one is not.
+    for (const page of document.querySelectorAll('[data-route-key]')) {
+      expect(page.hasAttribute('inert')).toBe(page.getAttribute('data-route-key') !== '/orders');
+    }
+    await userEvent.click(screen.getByRole('link', { name: 'Cart' }));
+    expect(await screen.findByRole('heading', { name: 'Cart' })).toBeInTheDocument();
     setMotionSetting('system');
   });
 
@@ -83,7 +106,7 @@ describe('app shell', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('could not open local storage');
   });
 
-  it('has no detectable accessibility problems on the shell', async () => {
+  it('AT-01 has no detectable accessibility problems on the shell', async () => {
     const { container } = renderAt('/');
     await screen.findByRole('heading', { name: 'Stalls' });
     expect(await axeViolations(container)).toEqual([]);
@@ -91,7 +114,7 @@ describe('app shell', () => {
 });
 
 describe('settings', () => {
-  it('lets the visitor reduce motion inside the app', async () => {
+  it('AT-03 lets the visitor reduce motion inside the app', async () => {
     renderAt('/settings');
     await screen.findByRole('heading', { name: 'Settings' });
     await userEvent.click(screen.getByRole('radio', { name: /Reduce motion/ }));

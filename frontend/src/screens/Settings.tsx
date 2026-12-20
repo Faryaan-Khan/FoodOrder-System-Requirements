@@ -14,17 +14,21 @@ export default function Settings() {
       <fieldset>
         <legend>Animation</legend>
         {choices.map((choice) => (
-          <label key={choice.value} style={{ display: 'block', minHeight: 'var(--tap)' }}>
+          <div key={choice.value} style={{ minHeight: 'var(--tap)' }}>
             <input
               type="radio"
+              id={`motion-${choice.value}`}
               name="motion"
               value={choice.value}
               checked={current === choice.value}
+              aria-describedby={`motion-${choice.value}-hint`}
               onChange={() => setMotionSetting(choice.value)}
             />{' '}
-            {choice.label}
-            <span style={{ display: 'block', color: 'var(--fg-muted)' }}>{choice.hint}</span>
-          </label>
+            <label htmlFor={`motion-${choice.value}`}>{choice.label}</label>
+            <p id={`motion-${choice.value}-hint`} style={{ color: 'var(--fg-muted)' }}>
+              {choice.hint}
+            </p>
+          </div>
         ))}
       </fieldset>
     </Screen>

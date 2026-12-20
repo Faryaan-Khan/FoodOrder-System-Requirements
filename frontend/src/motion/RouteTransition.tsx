@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { duration, ease, exitFactor } from './tokens';
 import { useCalmMotion } from './useMotionPreference';
 
@@ -10,34 +10,36 @@ type Props = {
 };
 
 /**
- * Page change: the old page is wiped up, the new one wiped down, both with
- * clip-path so nothing reflows. Reduced motion gets a 120ms cross-fade.
- * The incoming page never blocks input while it animates.
+ * Page change. The new page mounts at once and takes clicks and keys right
+ * away; the old page leaves on top of it, inert, so it can't be clicked while
+ * it fades. Only opacity and transform animate (NFR02). Reduced motion gets a
+ * short cross-fade.
  */
 export function RouteTransition({ routeKey, children }: Props) {
+  return (
+    <AnimatePresence mode="popLayout" initial={false}>
+      <Page key={routeKey} routeKey={routeKey}>
+        {children}
+      </Page>
+    </AnimatePresence>
+  );
+}
+
+function Page({ routeKey, children }: Props) {
   const calm = useCalmMotion();
-  const enter = { duration: duration.route, ease: ease.inOut };
-  const exit = { duration: duration.route * exitFactor, ease: ease.inOut };
+  const present = useIsPresent();
+  const enter = { duration: calm ? duration.tap : duration.route, ease: ease.out };
+  const exit = { duration: calm ? duration.tap : duration.route * exitFactor, ease: ease.inOut };
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div
-        key={routeKey}
-        data-route-key={routeKey}
-        initial={calm ? { opacity: 0 } : { clipPath: 'inset(0 0 100% 0)' }}
-        animate={
-          calm
-            ? { opacity: 1, transition: { duration: duration.tap } }
-            : { clipPath: 'inset(0 0 0% 0)', transition: enter }
-        }
-        exit={
-          calm
-            ? { opacity: 0, transition: { duration: duration.tap } }
-            : { clipPath: 'inset(0 0 100% 0)', transition: exit }
-        }
-      >
-        {children}
-      </motion.div>
-    </AnimatePresence>
+    <motion.div
+      data-route-key={routeKey}
+      inert={!present}
+      initial={calm ? { opacity: 0 } : { opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0, transition: enter }}
+      exit={calm ? { opacity: 0, transition: exit } : { opacity: 0, y: -8, transition: exit }}
+    >
+      {children}
+    </motion.div>
   );
 }
