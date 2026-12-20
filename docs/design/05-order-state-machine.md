@@ -48,7 +48,7 @@ Every row is a test case for the core (`fos-core/src/state_machine.rs`). Anythin
 | T7 | preparing | markReady | actor's stall | ready | kitchen, owner | Delivery plan written; ETA = travel |
 | T8 | ready | pick_up | now ≥ plan.picked_up_at | picked_up | delivery provider | ETA = time left to plan.delivered_at |
 | T9 | picked_up | depart | now ≥ plan.on_the_way_at | on_the_way | delivery provider | ETA = time left to plan.delivered_at |
-| T10 | on_the_way | deliver | now ≥ plan.delivered_at | delivered | delivery provider | ETA frozen; payment `due_on_delivery` becomes settled in the record |
+| T10 | on_the_way | deliver | now ≥ plan.delivered_at | delivered | delivery provider | ETA frozen; rating becomes possible. Payment status is unchanged: release 1 does not record cash collection |
 
 Every accepted transition also:
 
@@ -61,7 +61,7 @@ Every accepted transition also:
 
 `allowed_actions(order, role, now)` in the core drives which buttons the views show, so the view and the engine cannot disagree.
 
-| Status | Customer (owner) | Kitchen / owner (own stall) |
+| Status | Customer who placed it | Kitchen staff or stall owner of that stall |
 | --- | --- | --- |
 | placed | cancel | accept, reject |
 | accepted | cancel | start_preparing |
@@ -72,7 +72,7 @@ Every accepted transition also:
 
 ## 5.4 Kitchen queue view state
 
-The kitchen view groups orders by status. FR14 names three groups (New, Preparing, Ready); the view also shows Accepted, because accepting and starting are separate one-tap steps in FR14 and FR15.
+The kitchen view groups orders by status. FR14 currently names three groups (New, Preparing, Ready). This design adds an Accepted group, because accepting and starting are separate one-tap steps in FR14 and FR15 and an accepted order that has not started needs a place to wait. A change request to add the fourth group to FR14 is with the requirements.
 
 ```mermaid
 stateDiagram-v2
