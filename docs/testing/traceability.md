@@ -228,7 +228,7 @@ Forward traceability from each requirement and fit criterion to the test cases t
 |---|---|---|---|
 | 1 | In a browser with no administrator, opening the app shows the set-up screen with both choices. | CT-SETUP-01, UAT-09 | component, acceptance |
 | 2 | Set up your centre creates exactly one administrator and signs them in; trying it again once an administrator exists is refused by the order engine. | CT-SETUP-01, UAT-09 | component, acceptance |
-| 3 | Load sample centre creates at least three stalls with menus and one account per role, and the sign-in screen lists the sample logins. | CT-SETUP-02 | component |
+| 3 | Load sample centre creates at least three stalls with menus and at least one account for each role, with an owner and a kitchen staff account for at least two stalls, and the sign-in screen lists the sample logins. | CT-SETUP-02 | component |
 | 4 | Sample data loaded in one browser does not appear in another browser or on another device. | CT-SETUP-02, ST-13 | component, system |
 | 5 | Sample accounts use made-up names and example.com email addresses. | CT-SETUP-02 | component |
 | 6 | Sample accounts are not asked to change their password at sign-in. | CT-SETUP-02 | component |

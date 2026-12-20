@@ -235,7 +235,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Technique | scenario, guideline |
 | Verifies | FR21 fit 3, 4, 5, 6, 7; NFR04 fit 5 |
 | Steps and data | Choose Load sample centre in one storage instance; list stalls, menus and accounts; open the sign-in screen and sign in with each sample login; open a second, separate storage instance (a different IndexedDB factory, standing in for another browser) and try each sample login there; back in the first instance, remove the sample centre as the administrator. |
-| Expected result | At least three stalls with menus and exactly one account each for administrator, stall owner, kitchen staff and customer exist; the sign-in screen lists the sample logins; no sample account is asked to change its password; every sample name is made up and every email ends in @example.com; the second instance has no sample data and the sample logins fail there; removing the sample centre deletes every sample stall, menu, account, order and cart, and the set-up screen appears again. |
+| Expected result | At least three stalls with menus exist, with at least one account for each role (administrator, stall owner, kitchen staff, customer) and an owner and a kitchen staff account for at least two different stalls; the sign-in screen lists the sample logins; no sample account is asked to change its password; every sample name is made up and every email ends in @example.com; the second instance has no sample data and the sample logins fail there; removing the sample centre deletes every sample stall, menu, account, order and cart, and the set-up screen appears again. |
 | Automated in | `frontend/src/features/setup/Sample.test.tsx` |
 | First release | v0.4.0 |
 
