@@ -59,7 +59,7 @@ Use this list for every review. Tick each item for the catalogue as a whole; rec
 **Traceability**
 
 - [x] V-15 Every requirement links to use cases, design elements, tests and a release in the [traceability matrix](traceability.md).
-- [ ] V-16 Every requirement has a GitHub issue. Open for FR21 until its issue is opened.
+- [x] V-16 Every requirement has a GitHub issue.
 
 ## 4. Review record, catalogue 1.7.0
 

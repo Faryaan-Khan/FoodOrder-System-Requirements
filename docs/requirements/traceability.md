@@ -28,7 +28,7 @@ Traceability links each requirement back to where it came from and forward to th
 | [FR18](srs.md#fr18) | Stall administration | could | Assumed persona session (A1) | UC-12 | [#29](https://github.com/faryaan-khan/foodorder-system-requirements/issues/29) | AdminStallsView, CatalogService | CT-ADMIN-01, UAT-09, UT-AUTH-05 | v1.0.0 | changed |
 | [FR19](srs.md#fr19) | Rate a delivered order | should | Assumed persona session (C1) | UC-13 | [#30](https://github.com/faryaan-khan/foodorder-system-requirements/issues/30) | RatingPrompt, rank_stalls | UT-CORE-13, CT-TRACK-04, UAT-07 | v1.0.0 | proposed |
 | [FR20](srs.md#fr20) | Stall staff accounts | should | Assumed persona sessions (R1, K1) | UC-11 | [#35](https://github.com/faryaan-khan/foodorder-system-requirements/issues/35) | StaffAccountsView, AuthService, Permission | CT-REST-03, UT-AUTH-04 | v1.0.0 | changed |
-| [FR21](srs.md#fr21) | First-run set-up and sample centre | must | Project owner's decision (CR-05); conflict CF-06 | UC-15 | to open | SetupView, SampleCentreSeed, AuthService | CT-SETUP-01, CT-SETUP-02, UT-AUTH-05, ST-13, UAT-09 | v0.4.0 | proposed |
+| [FR21](srs.md#fr21) | First-run set-up and sample centre | must | Project owner's decision (CR-05); conflict CF-06 | UC-15 | [#52](https://github.com/faryaan-khan/foodorder-system-requirements/issues/52) | SetupView, SampleCentreSeed, AuthService | CT-SETUP-01, CT-SETUP-02, UT-AUTH-05, ST-13, UAT-09 | v0.4.0 | proposed |
 | [NFR01](srs.md#nfr01) | Load performance | must | Assumed workshop (W1); assumed persona session (C3, slow mobile data) | UC-02, UC-03 | [#13](https://github.com/faryaan-khan/foodorder-system-requirements/issues/13) | ADR-0003, code splitting | PT-01, PT-02 | v1.0.0 | baselined |
 | [NFR02](srs.md#nfr02) | Responsiveness and smooth motion | must | Assumed workshop (W1); design direction | UC-03, UC-04, UC-06 | [#14](https://github.com/faryaan-khan/foodorder-system-requirements/issues/14) | ADR-0004, MotionSystem | PT-03, AT-05, AT-09 | v1.0.0 | baselined |
 | [NFR03](srs.md#nfr03) | Accessibility | must | WCAG 2.2 (D3); assumed persona session (C3) | all | [#15](https://github.com/faryaan-khan/foodorder-system-requirements/issues/15) | MotionSystem, design tokens | AT-01, AT-02, UAT-03, AT-03, AT-04, AT-06, AT-07, AT-08, AT-11, AT-12, AT-13, AT-14, VT-02 | v1.0.0 | baselined |
@@ -103,6 +103,6 @@ A row depends on each column marked **D**. Read across to see what a requirement
 | Requirements | 34 (21 functional, 13 non-functional) |
 | MoSCoW | must 23, should 9, could 2, wont 0 |
 | Linked to a use case | 34 of 34 |
-| Linked to a GitHub issue | 33 of 34 |
+| Linked to a GitHub issue | 34 of 34 |
 | Linked to at least one test | 34 of 34 |
 | Per release | v0.2.0 2, v0.3.0 4, v0.4.0 4, v0.5.0 7, v0.6.0 7, v1.0.0 10 |

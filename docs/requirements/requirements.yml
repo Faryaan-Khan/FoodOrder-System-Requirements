@@ -588,6 +588,7 @@ requirements:
       - The administrator can remove the sample centre, which deletes all sample data and shows the set-up screen again.
     depends: [FR01]
     release: v0.4.0
+    issue: 52
     use_cases: [UC-15]
     design: [SetupView, SampleCentreSeed, AuthService]
     tests: [CT-SETUP-01, CT-SETUP-02, UT-AUTH-05, ST-13, UAT-09]
