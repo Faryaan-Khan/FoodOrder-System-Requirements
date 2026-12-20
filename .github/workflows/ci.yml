@@ -84,8 +84,13 @@ jobs:
         if: needs.detect.outputs.docs == 'true'
         uses: lycheeverse/lychee-action@v2
         with:
-          args: --offline --no-progress './**/*.md'
-          fail: true
+          # Links such as ../../issues/1 only resolve on github.com, so they are skipped.
+          # Into release/* branches, missing files are warnings, because parts land one by one.
+          args: >-
+            --offline --no-progress
+            --exclude '^file://.*/(issues|pulls|pull|blob|tree|milestones|milestone|releases|actions|wiki|projects|labels|compare|discussions|security)(/|$)'
+            './**/*.md'
+          fail: ${{ !startsWith(github.base_ref, 'release/') }}
 
   frontend:
     name: Front end (lint, test, build)
