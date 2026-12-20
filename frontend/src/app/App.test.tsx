@@ -32,7 +32,7 @@ describe('app shell', () => {
     renderAt('/stalls');
     expect(await screen.findByRole('heading', { level: 1, name: 'Stalls' })).toBeInTheDocument();
     expect(screen.getAllByRole('main')).toHaveLength(1);
-    expect(document.title).toBe('Stalls · Food Order');
+    await waitFor(() => expect(document.title).toBe('Stalls · Food Order'));
   });
 
   it('offers a skip link to the main content', async () => {

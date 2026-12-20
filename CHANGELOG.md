@@ -27,7 +27,7 @@ system must do, how it is designed and how it will be verified.
 - CI for documentation, the React front end and the Rust code, which runs each part once its folder exists.
 - Pull request checks for Conventional Commits titles, branch names and area labels.
 - GitHub Pages deployment of the front end from `main`.
-- A manual **Release** workflow that tags `main`, publishes notes from this changelog with built files attached, and closes the milestone.
+- A manual **Release** workflow that tags `main`, publishes notes from this changelog with a link to the live app and built files attached, and closes the milestone.
 - Dependabot updates for GitHub Actions, npm and Cargo.
 - `CONTRIBUTING.md` with the branch, commit, pull request, versioning, release and change control rules, and `SECURITY.md`.
 - Requirements engineering documents in `docs/requirements/`: stakeholders and personas, elicitation record, SRS, 14 use cases, validation record and a traceability matrix generated from the requirements catalogue.
