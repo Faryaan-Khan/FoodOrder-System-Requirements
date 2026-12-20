@@ -6,6 +6,10 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+### Added
+
+- Rust order engine workspace in `backend/`: the pure `fos-core` crate (money in sen, time from ISO 8601 strings, the engine error codes) and the `fos-engine` WebAssembly package for the browser, starting with `format_myr` (NFR08, NFR09, NFR10).
+
 ## [0.1.0] - 2026-12-20
 
 Requirements baseline. No application code yet: this release fixes what the

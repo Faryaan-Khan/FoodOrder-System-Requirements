@@ -1,0 +1,21 @@
+[package]
+name = "fos-engine"
+description = "WebAssembly build of fos-core for the food ordering system's browser app"
+repository = "https://github.com/faryaan-khan/foodorder-system-requirements"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+fos-core.workspace = true
+serde.workspace = true
+serde-wasm-bindgen = "0.6.5"
+wasm-bindgen = "0.2.130"
+
+[lints]
+workspace = true
