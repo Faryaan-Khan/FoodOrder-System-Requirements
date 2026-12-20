@@ -55,7 +55,8 @@ export function Layout() {
       </header>
       {engine.status === 'failed' && (
         <p role="alert" className={styles.alert}>
-          This browser could not open local storage, so orders can't be saved. Private browsing can cause this.
+          The ordering system couldn't start in this browser. Try reloading, or a different browser if you're in private
+          browsing.
         </p>
       )}
       <main id="main" tabIndex={-1} className={styles.main}>

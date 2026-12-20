@@ -9,10 +9,7 @@ import { axeViolations } from '../test/axe';
 import { EngineProvider } from './EngineProvider';
 import { routes } from './routes';
 
-const fakeEngine: EngineClient = {
-  health: async () => ({ ready: true, schemaVersion: 1, startedAt: 0, now: 0 }),
-  dispose: () => {},
-};
+const fakeEngine = { dispose: () => {} } as unknown as EngineClient;
 
 function renderAt(path: string, engine: EngineClient | 'fail' = fakeEngine) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
@@ -103,7 +100,7 @@ describe('app shell', () => {
 
   it('tells the visitor when local storage could not open', async () => {
     renderAt('/', 'fail');
-    expect(await screen.findByRole('alert')).toHaveTextContent('could not open local storage');
+    expect(await screen.findByRole('alert')).toHaveTextContent("couldn't start in this browser");
   });
 
   it('AT-01 has no detectable accessibility problems on the shell', async () => {
