@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { duration, ease, exitFactor } from './tokens';
 import { useCalmMotion } from './useMotionPreference';
@@ -25,7 +25,13 @@ export function RouteTransition({ routeKey, children }: Props) {
   );
 }
 
-function Page({ routeKey, children }: Props) {
+/**
+ * popLayout takes the leaving page out of the flow (absolute, at its measured
+ * size) so only the new page takes layout space (NFR01). It reaches the DOM
+ * element through the ref React 19 passes as a prop, so the ref must land on
+ * the motion element.
+ */
+function Page({ routeKey, children, ref }: Props & { ref?: Ref<HTMLDivElement> }) {
   const calm = useCalmMotion();
   const present = useIsPresent();
   const enter = { duration: calm ? duration.tap : duration.route, ease: ease.out };
@@ -33,6 +39,7 @@ function Page({ routeKey, children }: Props) {
 
   return (
     <motion.div
+      ref={ref}
       data-route-key={routeKey}
       inert={!present}
       initial={calm ? { opacity: 0 } : { opacity: 0, y: 16 }}

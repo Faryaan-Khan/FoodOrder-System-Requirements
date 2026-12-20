@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatSen } from './money';
 
-describe('UT-FMT-01 formatSen (NFR10)', () => {
+describe('UT-CORE-09 formatSen (NFR10)', () => {
   it.each([
     [0, 'RM 0.00'],
     [5, 'RM 0.05'],
