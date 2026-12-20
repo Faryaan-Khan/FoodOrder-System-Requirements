@@ -505,7 +505,7 @@ Each description follows the tabular form Sommerville uses (Figure 5.4): actors,
 2. The visitor chooses Set up your centre and enters name, email address and password.
 3. The system creates the administrator account, stores the password only as a salted hash and signs the administrator in.
 4. The administrator creates stalls and assigns each stall's owner with a temporary password (UC-12).
-5. Each owner signs in, sets a new password and creates kitchen staff accounts (UC-11).
+5. Each owner signs in, sets a new password and creates kitchen staff accounts with temporary passwords (UC-11); each staff member sets a new password at first sign-in.
 
 **Alternative flows**
 

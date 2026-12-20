@@ -17,7 +17,7 @@ Part of the [Food Ordering System requirements](README.md). The structure follow
 | 1.4.0 | 2026-12-20 | Review fixes: merged cart line limit (FR04), no rounding of flat fees (FR05), next default address (FR11), 7-day rating window in seconds (FR19), anonymised orders after account deletion (NFR05) |
 | 1.5.0 | 2026-12-20 | QA review: service fee setting (FR18), frame-time criterion (NFR02), test identifiers synced with the test plan |
 | 1.6.0 | 2026-12-20 | Kitchen queue groups New, Accepted, Preparing, Ready (FR14, CR-04) |
-| 1.7.0 | 2026-12-20 | First-run set-up and sample centre (FR21, CR-05); temporary owner passwords (FR18); password storage for temporary and sample accounts (NFR04); assumption AS-05 |
+| 1.7.0 | 2026-12-20 | First-run set-up and sample centre (FR21, CR-05); temporary owner and staff passwords (FR18, FR20); password storage for temporary and sample accounts (NFR04); assumption AS-05 |
 
 The catalogue version in `requirements.yml` always matches the latest row.
 
@@ -511,7 +511,7 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 
 **User requirement.** As a stall owner, I want to give my kitchen staff their own sign-in so that they can run the order queue without my account.
 
-**System requirement.** The system shall let a stall owner create, list and remove kitchen staff accounts for their own stall. A new staff account shall have the kitchen staff role for that stall only, and removing it shall end its sessions.
+**System requirement.** The system shall let a stall owner create, list and remove kitchen staff accounts for their own stall, each created with a temporary password. A new staff account shall have the kitchen staff role for that stall only, shall set a new password at first sign-in before doing anything else, and removing it shall end its sessions.
 
 **Rationale.** Owners share one tablet across shifts and must not hand out their own password (sessions R1, K1).
 
@@ -520,10 +520,11 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 - A staff account created by the owner of stall A sees only stall A's queue.
 - A staff account cannot reach menu, settings or staff screens.
 - After removal, the staff account can no longer sign in and any open session is signed out.
+- A kitchen staff member who signs in with a temporary password must set a new password before reaching any other screen.
 
 | Category | Priority | Source | Depends on | Use cases | Release | Status |
 |---|---|---|---|---|---|---|
-| stall | should | Assumed persona sessions (R1, K1) | FR18, NFR12 | UC-11 | v1.0.0 | proposed |
+| stall | should | Assumed persona sessions (R1, K1) | FR18, NFR12 | UC-11 | v1.0.0 | changed |
 
 <a id="fr21"></a>
 
@@ -542,6 +543,7 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 - Load sample centre creates at least three stalls with menus and one account per role, and the sign-in screen lists the sample logins.
 - Sample data loaded in one browser does not appear in another browser or on another device.
 - Sample accounts use made-up names and example.com email addresses.
+- Sample accounts are not asked to change their password at sign-in.
 
 | Category | Priority | Source | Depends on | Use cases | Release | Status |
 |---|---|---|---|---|---|---|
@@ -866,7 +868,7 @@ Requirements change; Sommerville §4.7 describes managing that change through id
 
 | CR-03 | All | Product scope set as a hawker centre: every "restaurant" becomes a "stall" of one centre, the restaurant manager becomes the stall owner, the platform administrator becomes the hawker centre administrator; FR20 added for staff accounts | Project owner's decision on the product scope (20 Dec 2026) | Every use case and design element name with "restaurant" | Accepted |
 | CR-04 | FR14 | The kitchen queue has four groups, New, Accepted, Preparing and Ready, instead of three; a fit criterion is added at the end for the separate accept and start actions | The system models and kitchen design keep accepting and starting an order as separate actions, matching the Accepted status of the order state machine (SRS 7.2) | UC-10; KitchenQueueView; UT-CORE-11, CT-KITCHEN-01 | Accepted |
-| CR-05 | FR18, NFR04, new FR21 | With no server, accounts first exist through a set-up screen: the first visitor in a browser with no administrator either creates the administrator or loads a sample centre with one account per role; the administrator assigns stall owners with temporary passwords; owners create kitchen staff (FR20). Fit criteria appended at the end of FR18 and NFR04 | Static hosting has no server to create accounts, and the project owner wants a live link anyone can try (CF-06) | UC-12, UC-15; SetupView, SampleCentreSeed, AuthService; CT-SETUP-01, CT-SETUP-02, UT-AUTH-05 | Accepted |
+| CR-05 | FR18, FR20, NFR04, new FR21 | With no server, accounts first exist through a set-up screen: the first visitor in a browser with no administrator either creates the administrator or loads a sample centre with one account per role; the administrator assigns stall owners with temporary passwords; owners create kitchen staff with temporary passwords (FR20); every temporary password must be changed at first sign-in, while sample accounts are exempt. Fit criteria appended at the end of FR18, FR20 and NFR04 | Static hosting has no server to create accounts, and the project owner wants a live link anyone can try (CF-06) | UC-12, UC-15; SetupView, SampleCentreSeed, AuthService; CT-SETUP-01, CT-SETUP-02, UT-AUTH-05 | Accepted |
 
 **Expected evolution.** Likely future requirements, kept in mind so the design does not block them: carts and orders that combine several stalls of the centre (CF-05), several hawker centres, real payment gateway (WH-01), real courier feed and map (WH-02), several delivery zones (AS-03), push notifications (WH-06), a native mobile app sharing the order engine.
 

@@ -541,20 +541,23 @@ requirements:
     user: As a stall owner, I want to give my kitchen staff their own sign-in so that they can run the order queue without my account.
     system: >-
       The system shall let a stall owner create, list and remove kitchen staff
-      accounts for their own stall. A new staff account shall have the kitchen
-      staff role for that stall only, and removing it shall end its sessions.
+      accounts for their own stall, each created with a temporary password. A
+      new staff account shall have the kitchen staff role for that stall only,
+      shall set a new password at first sign-in before doing anything else,
+      and removing it shall end its sessions.
     rationale: Owners share one tablet across shifts and must not hand out their own password (sessions R1, K1).
     fit:
       - A staff account created by the owner of stall A sees only stall A's queue.
       - A staff account cannot reach menu, settings or staff screens.
       - After removal, the staff account can no longer sign in and any open session is signed out.
+      - A kitchen staff member who signs in with a temporary password must set a new password before reaching any other screen.
     depends: [FR18, NFR12]
     release: v1.0.0
     issue: 35
     use_cases: [UC-11]
     design: [StaffAccountsView, AuthService, Permission]
     tests: [CT-REST-03, UT-AUTH-04]
-    status: proposed
+    status: changed
 
   - id: FR21
     title: First-run set-up and sample centre
@@ -580,6 +583,7 @@ requirements:
       - Load sample centre creates at least three stalls with menus and one account per role, and the sign-in screen lists the sample logins.
       - Sample data loaded in one browser does not appear in another browser or on another device.
       - Sample accounts use made-up names and example.com email addresses.
+      - Sample accounts are not asked to change their password at sign-in.
     depends: [FR01, FR18, FR20, NFR12]
     release: v0.4.0
     use_cases: [UC-15]
