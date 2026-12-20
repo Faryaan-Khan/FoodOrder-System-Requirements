@@ -6,6 +6,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::pricing::CartPricing;
+
 /// Stable machine codes (engine contract section 7), serialised in `snake_case`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -55,6 +57,9 @@ pub struct EngineError {
     pub message: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub field_errors: Vec<FieldError>,
+    /// For `price_changed`: the new pricing so the view can show it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pricing: Option<Box<CartPricing>>,
 }
 
 impl EngineError {
@@ -63,6 +68,7 @@ impl EngineError {
             code,
             message: message.into(),
             field_errors: Vec::new(),
+            pricing: None,
         }
     }
 
@@ -78,6 +84,12 @@ impl EngineError {
     #[must_use]
     pub fn with_fields(mut self, errors: Vec<FieldError>) -> Self {
         self.field_errors = errors;
+        self
+    }
+
+    #[must_use]
+    pub fn with_pricing(mut self, pricing: CartPricing) -> Self {
+        self.pricing = Some(Box::new(pricing));
         self
     }
 
@@ -105,6 +117,7 @@ mod tests {
         let json = serde_json::to_value(&err).unwrap();
         assert_eq!(json["code"], "validation_failed");
         assert_eq!(json["field_errors"][0]["field"], "email");
+        assert!(json.get("pricing").is_none());
     }
 
     /// Engine contract section 7 (error shape and codes)

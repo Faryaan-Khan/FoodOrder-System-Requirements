@@ -1,4 +1,5 @@
-//! Permissions (UT-AUTH-03, NFR12) and account and address rules (FR01, FR11).
+//! Permissions (UT-AUTH-03, NFR12), account and address rules (FR01, FR11)
+//! and platform settings (FR05).
 
 mod common;
 use common::*;
@@ -9,6 +10,7 @@ use fos_core::{
         can_load_sample, can_remove_sample, email_looks_valid, next_default_address,
         validate_address, validate_centre_setup, validate_password_change, validate_registration,
     },
+    settings::{PlatformSettingsInput, validate_platform_settings},
 };
 
 /// UT-AUTH-01
@@ -105,6 +107,25 @@ fn fr11_address_rules_and_next_default() {
     );
     a.is_default = true;
     assert_eq!(next_default_address(&[a, b], &order).as_deref(), Some("a"));
+}
+
+/// FR05 (platform settings; no test case ID yet)
+#[test]
+fn fr05_platform_settings_rules() {
+    assert!(validate_platform_settings(&PlatformSettingsInput::default()).is_ok());
+    assert!(
+        validate_platform_settings(&PlatformSettingsInput {
+            service_fee_sen: Some(1_000),
+            travel_minutes: Some(120),
+        })
+        .is_ok()
+    );
+    let err = validate_platform_settings(&PlatformSettingsInput {
+        service_fee_sen: Some(1_001),
+        travel_minutes: Some(0),
+    })
+    .unwrap_err();
+    assert_eq!(err.field_errors.len(), 2);
 }
 
 /// UT-AUTH-03
