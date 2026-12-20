@@ -9,7 +9,6 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 ### Added
 
 - Web front end skeleton in `frontend/`: React app shell with routes for stalls, cart, checkout, orders, kitchen and stall management; motion that follows the device's reduced-motion setting with an in-app override; and the engine host plumbing for the in-browser order engine (Web Worker, IndexedDB with version checks, live updates between tabs, PBKDF2 password hashing).
-- Rust order engine workspace in `backend/`: the pure `fos-core` crate (money in sen, time from ISO 8601 strings, the engine error codes) and the `fos-engine` WebAssembly package for the browser, starting with `format_myr` (NFR08, NFR09, NFR10).
 
 ## [0.1.0] - 2026-12-20
 
