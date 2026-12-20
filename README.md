@@ -51,6 +51,7 @@ change passes continuous integration before it can be merged.
 | System models and architecture | [`docs/design/`](docs/design/) |
 | Test plan and test reports | [`docs/testing/`](docs/testing/) |
 | How to contribute | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
+| How releases are merged and published | [`RELEASING.md`](RELEASING.md) |
 | Release history | [`CHANGELOG.md`](CHANGELOG.md) |
 
 ## Releases
