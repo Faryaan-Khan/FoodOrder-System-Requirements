@@ -1,0 +1,138 @@
+name: Release
+
+# Run from Actions > Release > Run workflow. It checks the version, builds the
+# release files, tags main, publishes the GitHub release and closes the milestone.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, without the v (for example 0.1.0)"
+        required: true
+        type: string
+      prerelease:
+        description: "Mark as a pre-release (leave ticked for 0.x versions)"
+        required: true
+        type: boolean
+        default: true
+      close_milestone:
+        description: "Close the matching milestone after releasing"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release v${{ inputs.version }}
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check the version number
+        run: |
+          if ! [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$VERSION' is not a semantic version like 1.2.3 or 1.2.3-rc.1"; exit 1
+          fi
+          if git rev-parse "v$VERSION" >/dev/null 2>&1; then
+            echo "::error::Tag v$VERSION already exists"; exit 1
+          fi
+          LATEST=$(git tag --list 'v*' --sort=-v:refname | head -n1)
+          if [ -n "$LATEST" ] && [ "$(printf '%s\n%s\n' "${LATEST#v}" "$VERSION" | sort -V | tail -n1)" != "$VERSION" ]; then
+            echo "::error::v$VERSION is not newer than the latest tag $LATEST"; exit 1
+          fi
+          echo "Releasing v$VERSION (previous: ${LATEST:-none})"
+
+      - name: Take the notes for this version from CHANGELOG.md
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+          v = os.environ['VERSION']
+          text = open('CHANGELOG.md', encoding='utf-8').read()
+          m = re.search(rf'^## \[{re.escape(v)}\][^\n]*\n(.*?)(?=^## \[|\Z)', text, re.S | re.M)
+          if not m or not m.group(1).strip():
+              print(f"::error::CHANGELOG.md has no '## [{v}]' section. Move the Unreleased entries under a new heading '## [{v}] - YYYY-MM-DD' in the release PR, merge it, then run this again.")
+              sys.exit(1)
+          open('release-notes.md', 'w', encoding='utf-8').write(m.group(1).strip() + '\n')
+          PY
+
+      - name: Package the documentation
+        run: |
+          mkdir -p dist-release
+          if [ -d docs ]; then
+            zip -qr "dist-release/foodorder-docs-v$VERSION.zip" docs README.md CHANGELOG.md
+          fi
+
+      - uses: actions/setup-node@v4
+        if: hashFiles('frontend/package.json') != ''
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Set up Rust for WebAssembly (only if the front end builds the Rust core)
+        if: hashFiles('frontend/package.json') != '' && hashFiles('backend/Cargo.toml') != ''
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Install wasm-pack (only if the front end builds the Rust core)
+        if: hashFiles('frontend/package.json') != '' && hashFiles('backend/Cargo.toml') != ''
+        run: curl -sSf https://rustwasm.github.io/wasm-pack/installer/init.sh | sh
+      - name: Build and package the web app
+        if: hashFiles('frontend/package.json') != ''
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          (cd dist && zip -qr "../../dist-release/foodorder-web-v$VERSION.zip" .)
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: hashFiles('backend/Cargo.toml') != ''
+      - name: Run the Rust tests before tagging
+        if: hashFiles('backend/Cargo.toml') != ''
+        working-directory: backend
+        run: cargo test --all-features
+
+      - name: Publish the release
+        run: |
+          MILESTONE_TITLE=$(gh api "repos/${{ github.repository }}/milestones?state=all&per_page=100" \
+            --jq "map(select(.title | startswith(\"v$VERSION \") or . == \"v$VERSION\")) | .[0].title // empty")
+          TITLE="v$VERSION"
+          [ -n "$MILESTONE_TITLE" ] && TITLE="$MILESTONE_TITLE"
+          FLAGS=()
+          [ "${{ inputs.prerelease }}" = "true" ] && FLAGS+=(--prerelease)
+          shopt -s nullglob
+          FILES=(dist-release/*)
+          gh release create "v$VERSION" "${FILES[@]}" \
+            --target "$GITHUB_SHA" \
+            --title "$TITLE" \
+            --notes-file release-notes.md \
+            --generate-notes \
+            "${FLAGS[@]}"
+          echo "Published [$TITLE](${{ github.server_url }}/${{ github.repository }}/releases/tag/v$VERSION)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Close the milestone
+        if: inputs.close_milestone
+        run: |
+          NUM=$(gh api "repos/${{ github.repository }}/milestones?state=open&per_page=100" \
+            --jq "map(select(.title | startswith(\"v$VERSION \") or . == \"v$VERSION\")) | .[0].number // empty")
+          if [ -z "$NUM" ]; then echo "No open milestone for v$VERSION"; exit 0; fi
+          OPEN=$(gh api "repos/${{ github.repository }}/milestones/$NUM" --jq .open_issues)
+          if [ "$OPEN" != "0" ]; then
+            echo "::warning::Milestone for v$VERSION still has $OPEN open issues. Move them to the next milestone, then close it by hand."
+            exit 0
+          fi
+          gh api -X PATCH "repos/${{ github.repository }}/milestones/$NUM" -f state=closed >/dev/null
+          echo "Closed milestone #$NUM"

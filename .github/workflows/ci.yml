@@ -1,0 +1,152 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    name: Detect parts
+    runs-on: ubuntu-latest
+    outputs:
+      frontend: ${{ steps.parts.outputs.frontend }}
+      backend: ${{ steps.parts.outputs.backend }}
+      docs: ${{ steps.parts.outputs.docs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: parts
+        name: Check which folders exist
+        run: |
+          [ -f frontend/package.json ] && echo "frontend=true" >> "$GITHUB_OUTPUT" || echo "frontend=false" >> "$GITHUB_OUTPUT"
+          [ -f backend/Cargo.toml ] && echo "backend=true" >> "$GITHUB_OUTPUT" || echo "backend=false" >> "$GITHUB_OUTPUT"
+          [ -d docs ] && echo "docs=true" >> "$GITHUB_OUTPUT" || echo "docs=false" >> "$GITHUB_OUTPUT"
+          echo "### Parts found" >> "$GITHUB_STEP_SUMMARY"
+          for p in frontend/package.json backend/Cargo.toml docs; do
+            [ -e "$p" ] && echo "- $p" >> "$GITHUB_STEP_SUMMARY" || echo "- $p (not yet, job skipped)" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+  docs:
+    name: Docs and requirements
+    needs: detect
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate YAML files
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys, yaml
+          bad = 0
+          for p in pathlib.Path('.').rglob('*.y*ml'):
+              if any(part in {'node_modules', 'target', '.git'} for part in p.parts):
+                  continue
+              try:
+                  list(yaml.safe_load_all(p.read_text(encoding='utf-8')))
+              except Exception as e:
+                  print(f"::error file={p}::{e}")
+                  bad += 1
+          sys.exit(1 if bad else 0)
+          PY
+      - name: Check requirement IDs are unique
+        if: hashFiles('docs/requirements/requirements.yml') != ''
+        run: |
+          python3 - <<'PY'
+          import collections, sys, yaml
+          data = yaml.safe_load(open('docs/requirements/requirements.yml', encoding='utf-8'))
+          ids = []
+          def walk(node):
+              if isinstance(node, dict):
+                  if isinstance(node.get('id'), str):
+                      ids.append(node['id'])
+                  for v in node.values():
+                      walk(v)
+              elif isinstance(node, list):
+                  for v in node:
+                      walk(v)
+          walk(data)
+          dup = sorted(i for i, n in collections.Counter(ids).items() if n > 1)
+          if dup:
+              print(f"::error file=docs/requirements/requirements.yml::Duplicate requirement IDs: {', '.join(dup)}")
+              sys.exit(1)
+          print(f"{len(ids)} IDs, all unique")
+          PY
+      - name: Check relative links in Markdown
+        if: needs.detect.outputs.docs == 'true'
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --offline --no-progress './**/*.md'
+          fail: true
+
+  frontend:
+    name: Front end (lint, test, build)
+    needs: detect
+    if: needs.detect.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Set up Rust for WebAssembly (only if the front end builds the Rust core)
+        if: needs.detect.outputs.backend == 'true'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Install wasm-pack (only if the front end builds the Rust core)
+        if: needs.detect.outputs.backend == 'true'
+        run: curl -sSf https://rustwasm.github.io/wasm-pack/installer/init.sh | sh
+      - run: npm ci
+      - name: Lint
+        run: npm run lint --if-present
+      - name: Type check
+        run: npm run typecheck --if-present
+      - name: Unit and component tests
+        run: npm test --if-present -- --run
+      - name: Build
+        run: npm run build
+
+  backend:
+    name: Rust (fmt, clippy, test)
+    needs: detect
+    if: needs.detect.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
+      - name: Test
+        run: cargo test --all-features
+
+  ci-ok:
+    name: CI passed
+    if: always()
+    needs: [docs, frontend, backend]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any required job failed
+        run: |
+          echo '${{ toJSON(needs) }}' | python3 -c "import json,sys; n=json.load(sys.stdin); bad=[k for k,v in n.items() if v['result'] not in ('success','skipped')]; print('failed:', bad) if bad else print('all good'); sys.exit(1 if bad else 0)"
