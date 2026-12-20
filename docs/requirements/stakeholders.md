@@ -1,16 +1,16 @@
 # Stakeholders and personas
 
-Part of the [Food Ordering System requirements](README.md). Requirements engineering starts by finding everyone who is affected by the system or has a say in it (Sommerville, *Software Engineering*, 10th ed., §4.3). This file lists them, says what each one wants, and gives the personas used to elicit and check the requirements.
+Part of the [Food Ordering System requirements](README.md). The system serves one hawker centre: many independent stalls in one app, with delivery. Requirements engineering starts by finding everyone who is affected by the system or has a say in it (Sommerville, *Software Engineering*, 10th ed., §4.3). This file lists them, says what each one wants, and gives the personas used to elicit and check the requirements.
 
 ## 1. Stakeholder register
 
 | ID | Stakeholder | Type | Interest in the system | Influence | Main requirements |
 |---|---|---|---|---|---|
 | SH-01 | Customer (student or staff) | End user | Find food quickly, order without mistakes, know when it arrives | High | FR01-FR13, FR19, NFR01-NFR03, NFR10 |
-| SH-02 | Visitor (not signed in) | End user | Browse restaurants and menus before committing to an account | Medium | FR02, FR03, FR07 |
+| SH-02 | Visitor (not signed in) | End user | Browse stalls and menus before committing to an account | Medium | FR02, FR03, FR07 |
 | SH-03 | Kitchen staff | End user | See new orders at once, update their status with one action | High | FR14, FR15, NFR11 |
-| SH-04 | Restaurant manager | End user, business owner | Keep the menu, prices and opening hours correct; control what can be cancelled | High | FR12, FR16, FR17 |
-| SH-05 | Platform administrator | Operator | Add, suspend and review restaurants; keep the catalogue trustworthy | Medium | FR18, NFR12 |
+| SH-04 | Stall owner | End user, business owner | Keep the menu, prices and opening hours correct; control what can be cancelled; manage staff sign-ins | High | FR12, FR16, FR17, FR20 |
+| SH-05 | Hawker centre administrator | Operator | Add, suspend and review stalls; keep the catalogue trustworthy | Medium | FR18, NFR12 |
 | SH-06 | Delivery provider (simulated in release 1) | External system | Report pick-up and delivery events through a stable interface | Low | FR06 |
 | SH-07 | Development team | Developer | A codebase that is safe to change and cheap to run | High | NFR08, NFR09 |
 | SH-08 | Course lecturer and assessors | Regulator (academic) | Evidence of a disciplined SE and RE process: traceable requirements, tests and releases | High | All; [traceability matrix](traceability.md) |
@@ -45,22 +45,22 @@ Personas are imagined but realistic users that stand for a stakeholder group. Th
 - Frustration: "Animations that slide everything around make me lose my place."
 - Needs: saved addresses (FR11), keyboard and screen-reader support (NFR03), reduced motion (NFR03), clear arrival estimates (FR06).
 
-### P-K1 Hafiz, 28, kitchen lead at a campus food court stall (kitchen staff)
+### P-K1 Hafiz, 28, kitchen lead at a char kway teow stall in the hawker centre (kitchen staff)
 
 - Works with wet hands at a busy counter; glances at a tablet between dishes.
 - Frustration: "If I miss a new order for two minutes, the customer cancels."
 - Needs: a queue that shows new orders immediately with a clear alert (FR14, NFR11), one-tap status changes (FR15), large touch targets (NFR03).
 
-### P-R1 Puan Rohana, 45, restaurant owner (restaurant manager)
+### P-R1 Puan Rohana, 45, owner of a nasi campur stall (stall owner)
 
-- Runs one restaurant; sets prices herself, changes the menu when ingredients run out.
+- Has run her stall in the hawker centre for 12 years; sets prices herself, changes the menu when ingredients run out.
 - Will accept cancellations only before cooking starts.
-- Needs: menu and availability editing (FR16), opening hours and preparation time (FR17), cancellation rule (FR12).
+- Needs: menu and availability editing (FR16), opening hours and preparation time (FR17), cancellation rule (FR12), separate sign-ins for her helpers (FR20).
 
-### P-A1 Arjun, 30, platform administrator
+### P-A1 Arjun, 30, hawker centre administrator
 
-- Adds new restaurants after checking their details; suspends any that keep missing orders.
-- Needs: restaurant management (FR18), role-based access so customers cannot reach admin screens (NFR12).
+- Adds new stalls after checking their details; suspends any that keep missing orders.
+- Needs: stall management (FR18), role-based access so customers cannot reach admin screens (NFR12).
 
 ## 3. How each group was consulted
 
@@ -68,7 +68,7 @@ Personas are imagined but realistic users that stand for a stakeholder group. Th
 |---|---|---|
 | Customers (SH-01, SH-02) | Persona interviews and scenarios | Sessions C1-C3 in [elicitation.md](elicitation.md#3-elicitation-sessions) |
 | Kitchen staff (SH-03) | Scenario walkthrough of a lunch rush | Session K1 |
-| Restaurant manager (SH-04) | Persona interview | Session R1 |
+| Stall owner (SH-04) | Persona interview | Session R1 |
 | Administrator (SH-05) | Scenario walkthrough | Session A1 |
 | Development team (SH-07) | Requirements workshop | Session W1 |
 | Lecturer (SH-08) | Course brief and assessment criteria | Document D1 |

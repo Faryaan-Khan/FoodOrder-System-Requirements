@@ -33,8 +33,8 @@ The starting point was the six original requirement issues (#1 to #6). Each late
 | C2 | Customer persona interview | P-C2 Daniel | Build a shared cart for three flatmates with dish changes | Needs size and add-on choices with prices; edits the cart many times; searches by vegetarian | FR04, FR07, FR08, FR10, FR13 |
 | C3 | Customer persona interview | P-C3 Mei Ling | Order lunch to the office using keyboard and screen reader | Saved addresses; full keyboard path; motion that can be turned down; clear estimate | FR03, FR06, FR07, FR11, NFR03 |
 | K1 | Kitchen scenario walkthrough | P-K1 Hafiz | Lunch rush, 15 orders in 20 minutes | New orders must be impossible to miss; status change in one tap; customer should see it at once | FR14, FR15, NFR11 |
-| R1 | Restaurant manager persona interview | P-R1 Puan Rohana | An ingredient runs out at 7 pm; a customer cancels after cooking starts | Mark items sold out instantly; set hours and preparation time; allow cancellation only before preparation | FR12, FR16, FR17 |
-| A1 | Administrator scenario walkthrough | P-A1 Arjun | Onboard a new stall and suspend one that keeps missing orders | Add and suspend restaurants; nobody else may reach these screens | FR18, NFR12 |
+| R1 | Stall owner persona interview | P-R1 Puan Rohana | An ingredient runs out at 7 pm; a customer cancels after cooking starts; a new helper starts the evening shift | Mark items sold out instantly; set hours and preparation time; allow cancellation only before preparation; give staff their own sign-in | FR12, FR16, FR17, FR20 |
+| A1 | Administrator scenario walkthrough | P-A1 Arjun | Onboard a new stall and suspend one that keeps missing orders | Add and suspend stalls; nobody else may reach these screens | FR18, NFR12 |
 | P1 | Paper prototype walkthrough | P-C1, P-C2 | Cart and checkout screens sketched on paper | No way to change a quantity or add a note; a reload lost the cart in the flow as drawn; customers want to see the fee breakdown | FR08, NFR06, FR05 (change CR-01) |
 | W1 | Requirements workshop | Development team | Agree constraints, priorities and the release plan | Zero budget, static hosting, Rust order engine compiled to WebAssembly, MoSCoW ranking, search as a should | FR07, NFR02, NFR07, NFR08, NFR09 |
 | D1 | Document analysis | Course brief and assessment criteria | | Traceable requirements, tests and versioned releases are assessed | NFR08 |
@@ -48,11 +48,11 @@ Sommerville notes that stakeholders' requirements often conflict and that negoti
 
 | ID | Conflict | Between | Resolution | Affects |
 |---|---|---|---|---|
-| CF-01 | Customers want to cancel any time; the restaurant loses food cooked for a cancelled order | SH-01, SH-04 | Cancellation allowed only while the order is Placed or Accepted | FR12 |
+| CF-01 | Customers want to cancel any time; the stall loses food cooked for a cancelled order | SH-01, SH-04 | Cancellation allowed only while the order is Placed or Accepted | FR12 |
 | CF-02 | Rich motion is part of the design direction; motion disorients some users | SH-07, SH-01 (P-C3) | All motion respects `prefers-reduced-motion`; only transform and opacity are animated | NFR02, NFR03 |
 | CF-03 | Customers expect real card payment; real payment processing needs a merchant account and a server, which breaks the zero budget | SH-01, SH-07 | Release 1 offers cash on delivery and a simulated card step that validates format only (validation check V-07) | FR09, NFR04, NFR09 |
 | CF-04 | Kitchen staff want orders pushed instantly; static hosting has no server to push from | SH-03, SH-07 | Release 1 delivers events through a simulated provider shared between browser tabs on the same device; the `DeliveryProvider` interface keeps a real server possible later | FR06, FR14, NFR09, NFR11 |
-| CF-05 | Customers want carts that mix restaurants; restaurants and couriers handle one pick-up per order | SH-01, SH-04, SH-06 | One restaurant per cart, with a confirmation before the cart is replaced | FR04 |
+| CF-05 | Customers want one order that mixes stalls of the hawker centre; each stall prepares and hands over its food separately, and one stall per order keeps one kitchen queue entry and one status timeline per order | SH-01, SH-04, SH-06 | One stall per cart in release 1, with a confirmation before the cart is replaced; multi-stall orders recorded as expected evolution (SRS section 9) | FR04 |
 
 ## 5. Out of scope for release 1 ("won't have")
 
@@ -62,21 +62,22 @@ These came up in elicitation and were agreed as **won't have this time** in MoSC
 |---|---|---|---|
 | WH-01 | Real card or e-wallet payment | C1, C2 | Needs a payment gateway account and a server (CF-03) |
 | WH-02 | Live rider position on a map | C1 | Needs a real courier feed and a paid map service |
-| WH-03 | Carts with items from several restaurants | C2 | CF-05 |
+| WH-03 | Carts with items from several stalls in one order | C2 | CF-05 |
 | WH-04 | Promotion and voucher codes | C1 | No business owner to define promotions yet |
 | WH-05 | Chat between customer and rider | C3 | Needs a real-time server |
 | WH-06 | Push notifications when the browser is closed | C1, K1 | Needs a push service and server keys |
+| WH-07 | Showing only stalls that deliver to the customer's area | C1 | Release 1 serves one delivery zone (SRS assumption AS-03) |
 
 ## 6. Script for real interviews
 
 When real users are available, hold a 20-minute interview per participant with this script and log it as a new session (C4, K2 and so on). Change a requirement only through a change request in the [change log](srs.md#9-system-evolution-and-change-log).
 
 1. Tell me about the last time you ordered food. What did you order, from where, and how?
-2. How did you choose the restaurant? What did you look at first?
+2. How did you choose the stall? What did you look at first?
 3. Was there anything you wanted to change about the order after choosing it? What happened?
 4. What happened between paying and the food arriving? What did you want to know during that time?
 5. Has an order ever gone wrong? What would have helped?
-6. (Kitchen and restaurant staff) Walk me through a busy hour. When do you look at new orders, and what makes you miss one?
+6. (Kitchen and stall staff) Walk me through a busy hour. When do you look at new orders, and what makes you miss one?
 7. Is there anything you would refuse to use an app for?
 
 For each answer, note the need behind it, link it to an existing requirement ID if one covers it, or propose a new one.

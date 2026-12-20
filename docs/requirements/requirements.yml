@@ -25,7 +25,7 @@
 #   tests       Test identifiers that verify it (see docs/testing/).
 #   status      proposed | baselined | changed | implemented | verified
 
-version: 1.1.0
+version: 1.3.0
 baseline_date: 2026-12-20
 
 requirements:
@@ -57,45 +57,45 @@ requirements:
     status: baselined
 
   - id: FR02
-    title: Restaurant list ordered by rating
+    title: Stall list ordered by rating
     kind: functional
     category: browse
     priority: must
     source: 'Assumed persona sessions (C1, C3); original issue #2'
-    user: As a customer, I want to see the restaurants that deliver to me, best rated first, so that I can choose quickly.
+    user: As a customer, I want to see the stalls I can order from, best rated first, so that I can choose quickly.
     system: >-
-      The system shall display the list of restaurants ordered by average
-      rating, highest first. Restaurants with equal ratings shall be ordered
+      The system shall display the list of stalls ordered by average
+      rating, highest first. Stalls with equal ratings shall be ordered
       by number of ratings, then by name. Each entry shall show name, cuisine,
       rating, estimated delivery time and delivery fee.
-    rationale: In the persona sessions (C1, C3) customers chose restaurants mainly by rating and delivery time.
+    rationale: In the persona sessions (C1, C3) customers chose stalls mainly by rating and delivery time. Release 1 serves a single delivery zone (assumption AS-03), so every listed stall delivers to every customer.
     fit:
-      - The first restaurant shown has the highest average rating in the catalogue.
+      - The first stall shown has the highest average rating in the catalogue.
       - Ties are broken by rating count (descending) and then by name (ascending).
       - Each card shows name, cuisine, rating, delivery time and fee.
-      - Closed restaurants are shown after open ones and cannot be ordered from.
+      - Closed stalls are shown after open ones and cannot be ordered from.
     depends: []
     release: v0.3.0
     issue: 2
     use_cases: [UC-02]
-    design: [CatalogService, rank_restaurants, RestaurantListView]
+    design: [CatalogService, rank_stalls, StallListView]
     tests: [UT-CORE-01, CT-BROWSE-01, ST-02]
     status: baselined
 
   - id: FR03
-    title: View restaurant menu
+    title: View stall menu
     kind: functional
     category: browse
     priority: must
     source: 'Assumed persona sessions (C1, C2, C3); original issue #3'
-    user: As a customer, I want to open a restaurant and see its menu so that I know what I can order and what it costs.
+    user: As a customer, I want to open a stall and see its menu so that I know what I can order and what it costs.
     system: >-
-      The system shall display the menu of a selected restaurant grouped by
+      The system shall display the menu of a selected stall grouped by
       section, showing for each item its name, description, price in MYR,
       dietary tags and availability.
     rationale: A customer cannot order without seeing items and prices.
     fit:
-      - Opening a restaurant shows all of its available items grouped by section.
+      - Opening a stall shows all of its available items grouped by section.
       - Prices are shown in MYR with two decimal places (for example RM 12.90).
       - Unavailable items are visibly marked and cannot be added to the cart.
       - Dietary tags (halal, vegetarian, spicy) are shown where they apply.
@@ -117,14 +117,14 @@ requirements:
     system: >-
       The system shall allow a customer to add an available menu item to the
       cart with a quantity between 1 and 20. A cart shall hold items from one
-      restaurant only; adding an item from another restaurant shall ask the
+      stall only; adding an item from another stall shall ask the
       customer to confirm replacing the cart.
-    rationale: Single-restaurant carts keep one courier and one preparation time per order.
+    rationale: Single-stall carts keep one courier and one preparation time per order.
     fit:
       - Adding an item increases the cart count and subtotal immediately.
       - Adding the same item again increases its quantity instead of adding a new line.
       - Quantities below 1 or above 20 are rejected by the order engine.
-      - Adding from a second restaurant shows a confirmation; confirming replaces the cart, cancelling leaves it unchanged.
+      - Adding from a second stall shows a confirmation; confirming replaces the cart, cancelling leaves it unchanged.
     depends: [FR03]
     release: v0.5.0
     issue: 4
@@ -139,18 +139,23 @@ requirements:
     category: order
     priority: must
     source: 'Assumed persona sessions (C1, C2, C3); original issue #5'
-    user: As a customer, I want to place my order and get a confirmation so that I know the restaurant has it.
+    user: As a customer, I want to place my order and get a confirmation so that I know the stall has it.
     system: >-
       The system shall allow a signed-in customer with a non-empty cart and a
       delivery address to place an order. The order shall record its items,
-      prices, delivery fee, service fee, total, address and time, and the
-      system shall show an order number and estimated delivery time.
+      chosen options, prices, delivery fee, service fee, total, address and
+      time, and the system shall show an order number and estimated delivery
+      time. The delivery fee is set per stall; the service fee is a flat
+      amount per order, configurable by the administrator, with a default of
+      RM 0.50. The estimated delivery time is the stall's preparation
+      time (FR17) plus the simulated travel time.
     rationale: Placing an order is the main goal of the system.
     fit:
       - The order button is disabled while the cart is empty or no address is chosen.
       - The total equals subtotal plus delivery fee plus service fee, rounded to the nearest sen, and is computed by the order engine.
       - After placing, the cart is emptied and an order number and estimated delivery time are shown.
       - A placed order appears in the order history (FR10).
+      - With default settings the service fee on every order is RM 0.50.
     depends: [FR01, FR04, FR09, FR11]
     release: v0.5.0
     issue: 5
@@ -193,16 +198,16 @@ requirements:
     category: browse
     priority: should
     source: Assumed persona sessions (C2, C3); assumed workshop (W1)
-    user: As a customer, I want to search by dish or restaurant and filter by cuisine and diet so that I find what I feel like eating.
+    user: As a customer, I want to search by dish or stall and filter by cuisine and diet so that I find what I feel like eating.
     system: >-
-      The system shall filter the restaurant list by a free-text query matched
-      against restaurant names, cuisines and dish names, and by cuisine and
+      The system shall filter the stall list by a free-text query matched
+      against stall names, cuisines and dish names, and by cuisine and
       dietary tag. Results shall keep the rating order of FR02.
-    rationale: With more than a few restaurants, scrolling alone becomes slow.
+    rationale: With more than a few stalls, scrolling alone becomes slow.
     fit:
-      - Typing a dish name shows only restaurants that serve a dish containing that text (case and accent insensitive).
+      - Typing a dish name shows only stalls that serve a dish containing that text (case and accent insensitive).
       - Filters can be combined and cleared in one action.
-      - Results update within 100 ms of the last keystroke for a catalogue of 200 restaurants.
+      - Results update within 100 ms of the last keystroke for a catalogue of 200 stalls.
       - When nothing matches, an empty state offers to clear the filters.
     depends: [FR02]
     release: v0.3.0
@@ -271,7 +276,7 @@ requirements:
     user: As a customer, I want to see past orders and order the same thing again so that repeat orders take seconds.
     system: >-
       The system shall list a customer's past orders, newest first, with date,
-      restaurant, items, total and final status, and shall allow the customer
+      stall, items, total and final status, and shall allow the customer
       to copy a past order into the cart.
     rationale: Persona P-C1 orders the same few meals repeatedly (session C1, C2).
     fit:
@@ -320,7 +325,7 @@ requirements:
       The system shall allow a customer to cancel an order while its status is
       Placed or Accepted. Once preparation starts, cancellation shall be
       refused.
-    rationale: The restaurant manager persona (R1) accepts cancellation only before food is prepared (conflict CF-01).
+    rationale: The stall owner persona (R1) accepts cancellation only before food is prepared (conflict CF-01).
     fit:
       - The cancel button is shown only while the order is Placed or Accepted.
       - Cancelling moves the order to Cancelled and stops tracking updates.
@@ -341,7 +346,7 @@ requirements:
     source: Assumed persona session (C2)
     user: As a customer, I want to choose a size, add-ons and options for a dish so that I get it the way I like.
     system: >-
-      The system shall let a restaurant define option groups for a menu item
+      The system shall let a stall define option groups for a menu item
       (for example size, add-ons, spice level), each with a minimum and
       maximum number of choices and a price change per choice in sen. Before
       an item is added to the cart, the customer shall choose options that
@@ -368,16 +373,17 @@ requirements:
     source: Assumed persona session (K1)
     user: As kitchen staff, I want new orders to appear in a queue the moment they are placed so that I never miss one.
     system: >-
-      The system shall show kitchen staff of a restaurant a queue of that
-      restaurant's orders grouped by status (New, Preparing, Ready), oldest
-      first, with items, chosen options, notes and time since placing. A new
-      order shall raise a visible alert and an optional sound. Staff shall
-      accept or reject a New order; rejection requires a reason from a fixed
-      list and moves the order to Rejected.
+      The system shall show kitchen staff of a stall a queue of that stall's
+      orders grouped by status (New, Preparing, Ready), oldest first, with
+      items, chosen options, notes and time since placing. A new order shall
+      raise a visible alert and an optional sound. Staff shall accept or
+      reject a New order; rejection requires one of the reasons sold out, too
+      busy, closing soon or cannot deliver to the address, and moves the order
+      to Rejected.
     rationale: A missed order is lost revenue and a cancelled customer (session K1).
     fit:
-      - An order placed in the customer view appears in the kitchen queue of the same restaurant without a manual refresh (timing in NFR11).
-      - Orders of other restaurants never appear in the queue.
+      - An order placed in the customer view appears in the kitchen queue of the same stall without a manual refresh (timing in NFR11).
+      - Orders of other stalls never appear in the queue.
       - Accepting moves the order to Accepted; rejecting without a reason is not possible.
       - A rejected order shows the rejection reason in the customer tracking view.
     depends: [FR05, NFR12]
@@ -414,12 +420,12 @@ requirements:
   - id: FR16
     title: Menu and availability management
     kind: functional
-    category: restaurant
+    category: stall
     priority: should
     source: Assumed persona session (R1)
-    user: As a restaurant manager, I want to edit my menu, prices and option groups and mark items sold out so that customers only order what I can make.
+    user: As a stall owner, I want to edit my menu, prices and option groups and mark items sold out so that customers only order what I can make.
     system: >-
-      The system shall let a restaurant manager add, edit and remove menu
+      The system shall let a stall owner add, edit and remove menu
       sections, items and option groups, change prices, and toggle an item
       between available and sold out. Changes shall apply to the customer menu
       at once and shall not change the price of items already in a placed
@@ -439,49 +445,49 @@ requirements:
   - id: FR17
     title: Opening hours and preparation time
     kind: functional
-    category: restaurant
+    category: stall
     priority: should
     source: Assumed persona session (R1)
-    user: As a restaurant manager, I want to set my opening hours and usual preparation time so that customers see when I am open and how long food takes.
+    user: As a stall owner, I want to set my opening hours and usual preparation time so that customers see when I am open and how long food takes.
     system: >-
-      The system shall let a restaurant manager set weekly opening hours,
+      The system shall let a stall owner set weekly opening hours,
       pause new orders temporarily, and set an average preparation time in
-      minutes. A restaurant outside its hours or paused shall be shown as
+      minutes. A stall outside its hours or paused shall be shown as
       closed (FR02), and the preparation time shall be used in the estimated
       delivery time (FR05, FR06).
     rationale: Orders placed while the kitchen is closed are always rejected (session R1).
     fit:
-      - Outside the opening hours, the restaurant is listed as closed and its items cannot be added to the cart.
+      - Outside the opening hours, the stall is listed as closed and its items cannot be added to the cart.
       - Pausing takes effect for new orders immediately; orders already placed are unaffected.
       - Changing preparation time changes the estimate shown for new orders.
     depends: [FR02, NFR12]
     release: v1.0.0
     use_cases: [UC-11]
-    design: [RestaurantSettingsView, eta_minutes]
+    design: [StallSettingsView, eta_minutes]
     tests: [UT-CORE-12, CT-REST-02]
     status: proposed
 
   - id: FR18
-    title: Restaurant administration
+    title: Stall administration
     kind: functional
     category: administration
     priority: could
     source: Assumed persona session (A1)
-    user: As a platform administrator, I want to add restaurants and suspend them so that the catalogue stays trustworthy.
+    user: As a hawker centre administrator, I want to add stalls and suspend them so that the catalogue stays trustworthy.
     system: >-
-      The system shall let a platform administrator create a restaurant with
-      its name, cuisine, delivery fee and manager account, and suspend or
-      reinstate a restaurant. A suspended restaurant shall not appear to
+      The system shall let a hawker centre administrator create a stall in the
+      hawker centre with its name, cuisine, delivery fee and owner account,
+      and suspend or reinstate a stall. A suspended stall shall not appear to
       customers and shall accept no new orders.
-    rationale: Someone must control which restaurants customers can order from (session A1).
+    rationale: Someone must control which stalls customers can order from (session A1).
     fit:
-      - A newly created restaurant appears in the customer list once it has at least one available item.
-      - Suspending hides the restaurant from customers at once; its manager can still sign in and see past orders.
+      - A newly created stall appears in the customer list once it has at least one available item.
+      - Suspending hides the stall from customers at once; its owner can still sign in and see past orders.
       - Only an administrator can reach these screens (NFR12).
     depends: [FR02, NFR12]
     release: v1.0.0
     use_cases: [UC-12]
-    design: [AdminRestaurantsView, CatalogService]
+    design: [AdminStallsView, CatalogService]
     tests: [CT-ADMIN-01]
     status: proposed
 
@@ -491,21 +497,44 @@ requirements:
     category: tracking
     priority: should
     source: Assumed persona session (C1)
-    user: As a customer, I want to rate an order after it arrives so that good restaurants rise to the top.
+    user: As a customer, I want to rate an order after it arrives so that good stalls rise to the top.
     system: >-
       The system shall let a customer give a delivered order a rating from 1
-      to 5 stars, once, within 7 days of delivery. The restaurant's average
+      to 5 stars, once, within 7 days of delivery. The stall's average
       rating and rating count used by FR02 shall include the new rating.
     rationale: FR02 ranks by rating; ratings need a source tied to real orders.
     fit:
       - Only orders with status Delivered can be rated, and only once.
-      - After rating, the restaurant's average and count change accordingly.
+      - After rating, the stall's average and count change accordingly.
       - A rating outside 1 to 5 is rejected by the order engine.
     depends: [FR02, FR06]
     release: v1.0.0
     use_cases: [UC-13]
-    design: [RatingPrompt, rank_restaurants]
+    design: [RatingPrompt, rank_stalls]
     tests: [UT-CORE-13, CT-TRACK-04]
+    status: proposed
+
+  - id: FR20
+    title: Stall staff accounts
+    kind: functional
+    category: stall
+    priority: should
+    source: Assumed persona sessions (R1, K1)
+    user: As a stall owner, I want to give my kitchen staff their own sign-in so that they can run the order queue without my account.
+    system: >-
+      The system shall let a stall owner create, list and remove kitchen staff
+      accounts for their own stall. A new staff account shall have the kitchen
+      staff role for that stall only, and removing it shall end its sessions.
+    rationale: Owners share one tablet across shifts and must not hand out their own password (sessions R1, K1).
+    fit:
+      - A staff account created by the owner of stall A sees only stall A's queue.
+      - A staff account cannot reach menu, settings or staff screens.
+      - After removal, the staff account can no longer sign in and any open session is signed out.
+    depends: [FR18, NFR12]
+    release: v1.0.0
+    use_cases: [UC-11]
+    design: [StaffAccountsView, AuthService, Permission]
+    tests: [CT-REST-03, UT-AUTH-04]
     status: proposed
 
   # ------------------------------------------------------------ Non-functional
@@ -517,10 +546,10 @@ requirements:
     source: Assumed workshop (W1); assumed persona session (C3, slow mobile data)
     user: The app should open quickly on a phone with mobile data.
     system: >-
-      On a mid-range phone profile over a fast 4G connection, the home view
-      shall reach Largest Contentful Paint within 2.5 s, and the initial
-      JavaScript shall not exceed 250 KB compressed (WebAssembly loaded
-      separately).
+      On the reference device profile (Lighthouse mobile: Moto G Power class,
+      4x CPU slowdown, simulated slow 4G), the home view shall reach Largest
+      Contentful Paint within 2.5 s, and the initial JavaScript shall not
+      exceed 250 KB compressed (WebAssembly loaded separately).
     rationale: Core Web Vitals "good" thresholds; students often use mobile data.
     fit:
       - Lighthouse mobile run in CI reports LCP at or below 2.5 s.
@@ -542,8 +571,9 @@ requirements:
     user: Animations should feel smooth and never make the app feel slow.
     system: >-
       Interactions shall respond within 200 ms (Interaction to Next Paint) and
-      animations shall run at 60 frames per second on the reference device,
-      animating only transform and opacity on the main thread.
+      animations shall run at 60 frames per second on the reference device
+      profile defined in NFR01, animating only transform and opacity on the
+      main thread.
     rationale: Motion is a core part of the experience; janky motion is worse than none.
     fit:
       - INP at or below 200 ms in the release test run.
@@ -662,7 +692,7 @@ requirements:
       The client shall work on the two latest versions of Chrome, Edge,
       Firefox and Safari, on viewports from 360 px to 1920 px wide, without
       horizontal scrolling.
-    rationale: Customers order from phones; restaurant demos run on laptops.
+    rationale: Customers order from phones; stall demos run on laptops.
     fit:
       - End-to-end tests pass in Chromium, Firefox and WebKit.
       - No view scrolls horizontally at 360 px.
@@ -771,17 +801,18 @@ requirements:
     category: product / security
     priority: must
     source: Assumed persona session (A1); OWASP ASVS 4.0 level 1 (D4)
-    user: Only the right people should see kitchen, restaurant and admin screens.
+    user: Only the right people should see kitchen, stall and admin screens.
     system: >-
       Every account shall have exactly one role: customer, kitchen staff,
-      restaurant manager or administrator. Kitchen staff and managers shall
-      see only their own restaurant. The order engine, not only the view,
+      stall owner or administrator. Kitchen staff and stall owners shall
+      see only their own stall. The order engine, not only the view,
       shall refuse any action the role does not allow.
     rationale: Hiding a button is not access control; checks must sit where the rule is enforced.
     fit:
-      - Opening a kitchen, restaurant or admin route as a customer shows a not-authorised view.
+      - Opening a kitchen, stall or admin route as a customer shows a not-authorised view.
       - Calling an engine action with a role that lacks the permission returns an authorisation error.
-      - A manager of restaurant A cannot read or change restaurant B's orders or menu.
+      - An owner of stall A cannot read or change stall B's orders or menu.
+      - Only an administrator can create stall owner accounts (FR18), and only a stall owner can create kitchen staff accounts for their stall (FR20).
     depends: [FR01]
     release: v0.6.0
     use_cases: [UC-10, UC-11, UC-12]
@@ -798,12 +829,12 @@ requirements:
     user: The app should still open when my mobile data is weak.
     system: >-
       After the first visit, the client shall start and show the cached
-      restaurant list and menus with no network connection, and shall tell the
+      stall list and menus with no network connection, and shall tell the
       customer clearly that ordering needs a connection. The hosted site shall
       rely only on GitHub Pages for availability.
     rationale: Persona P-C1 orders on patchy hostel mobile data; a blank screen loses the customer.
     fit:
-      - With the network disabled after one visit, a reload shows the restaurant list and an offline banner.
+      - With the network disabled after one visit, a reload shows the stall list and an offline banner.
       - Placing an order while offline is blocked with a message; the cart is kept (NFR06).
     depends: [NFR06, NFR09]
     release: v1.0.0
