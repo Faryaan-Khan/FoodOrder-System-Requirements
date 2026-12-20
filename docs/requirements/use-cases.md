@@ -511,6 +511,7 @@ Each description follows the tabular form Sommerville uses (Figure 5.4): actors,
 
 - 2a. Load sample centre: the system creates sample stalls, menus and one account per role, signs nobody in, and shows the sample logins on the sign-in screen.
 - 2b. An administrator already exists (for example another tab finished set-up first): the system refuses and shows sign in.
+- 6a. Later, the administrator removes the sample centre: the system deletes all sample data and shows the set-up screen again.
 
 **Acceptance criteria**
 
@@ -519,3 +520,4 @@ Each description follows the tabular form Sommerville uses (Figure 5.4): actors,
 - [ ] AC-15.3 The sample centre has at least three stalls and one account per role, and its logins are shown on sign-in (FR21).
 - [ ] AC-15.4 Sample data never appears in a different browser (FR21, NFR04).
 - [ ] AC-15.5 An owner with a temporary password must set a new one before anything else (FR18).
+- [ ] AC-15.6 Removing the sample centre deletes all sample data and shows the set-up screen (FR21).

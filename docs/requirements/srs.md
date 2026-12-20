@@ -532,7 +532,7 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 
 **User requirement.** As the person opening the app for the first time, I want to set up my hawker centre or try a ready-made sample so that I can start using the app without a server.
 
-**System requirement.** When no administrator account exists in the browser, the system shall show a set-up screen offering two choices. "Set up your centre" shall create the first administrator account from a name, email address and password, and shall be refused once any administrator exists. "Load sample centre" shall create sample stalls, menus, option groups and one account for each role (administrator, stall owner, kitchen staff, customer) in that browser only, and the sign-in screen shall show the sample logins while sample data is loaded. Sample data shall contain no real person's details.
+**System requirement.** When no administrator account exists in the browser, the system shall show a set-up screen offering two choices. "Set up your centre" shall create the first administrator account from a name, email address and password, and shall be refused once any administrator exists. "Load sample centre" shall create sample stalls, menus, option groups and one account for each role (administrator, stall owner, kitchen staff, customer) in that browser only, and the sign-in screen shall show the sample logins while sample data is loaded. An administrator shall be able to remove the sample centre, which deletes all sample data. Sample data shall contain no real person's details.
 
 **Rationale.** Static hosting has no server to create the first accounts (NFR09); the live site must still be usable by the owner, a lecturer or a visitor (CF-06).
 
@@ -544,10 +544,11 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 - Sample data loaded in one browser does not appear in another browser or on another device.
 - Sample accounts use made-up names and example.com email addresses.
 - Sample accounts are not asked to change their password at sign-in.
+- The administrator can remove the sample centre, which deletes all sample data and shows the set-up screen again.
 
 | Category | Priority | Source | Depends on | Use cases | Release | Status |
 |---|---|---|---|---|---|---|
-| administration | must | Project owner's decision (CR-05); conflict CF-06 | FR01, FR18, FR20, NFR12 | UC-15 | v0.4.0 | proposed |
+| administration | must | Project owner's decision (CR-05); conflict CF-06 | FR01 | UC-15 | v0.4.0 | proposed |
 
 ### 6.2 Non-functional requirements
 
@@ -854,6 +855,7 @@ stateDiagram-v2
 | AS-03 | Release 1 serves one hawker centre with one delivery zone, so every listed stall delivers to every customer; delivery-area filtering is not needed | FR02, FR11 | Add a delivery-area requirement and filter FR02 by it |
 | AS-04 | Card payment is simulated and no money moves | FR09, NFR04 | Real payments need a new requirement set and a server (WH-01) |
 | AS-05 | Each browser holds its own hawker centre: accounts, menus and orders live only on that device. Whoever opens the app first in a fresh browser may create its administrator; this is acceptable because that administrator controls only that browser's local data. The sample logins are published on purpose and unlock only the sample data in the browser that loaded it | FR21, NFR04, NFR12 | Move accounts to the optional live mode with a server (section 5) before any real use |
+| AS-06 | Until first-run set-up arrives with v0.4.0 (FR21), the browse release (v0.3.0) loads the sample stalls and menus automatically on first visit, so the live site shows a working catalogue from v0.3.0 | FR02, FR03, FR07, FR21 | Move FR21 to v0.3.0 |
 | CO-01 | Zero budget: only free services | NFR09 | |
 | CO-02 | Money is in Malaysian ringgit, times in Asia/Kuala_Lumpur | NFR10 | |
 

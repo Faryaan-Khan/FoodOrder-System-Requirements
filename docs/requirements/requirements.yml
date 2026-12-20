@@ -574,7 +574,8 @@ requirements:
       sample centre" shall create sample stalls, menus, option groups and one
       account for each role (administrator, stall owner, kitchen staff,
       customer) in that browser only, and the sign-in screen shall show the
-      sample logins while sample data is loaded. Sample data shall contain no
+      sample logins while sample data is loaded. An administrator shall be able to remove the sample
+      centre, which deletes all sample data. Sample data shall contain no
       real person's details.
     rationale: Static hosting has no server to create the first accounts (NFR09); the live site must still be usable by the owner, a lecturer or a visitor (CF-06).
     fit:
@@ -584,7 +585,8 @@ requirements:
       - Sample data loaded in one browser does not appear in another browser or on another device.
       - Sample accounts use made-up names and example.com email addresses.
       - Sample accounts are not asked to change their password at sign-in.
-    depends: [FR01, FR18, FR20, NFR12]
+      - The administrator can remove the sample centre, which deletes all sample data and shows the set-up screen again.
+    depends: [FR01]
     release: v0.4.0
     use_cases: [UC-15]
     design: [SetupView, SampleCentreSeed, AuthService]
