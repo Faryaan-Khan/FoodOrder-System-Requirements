@@ -351,10 +351,22 @@ pub fn stall_summary(
 }
 
 fn rating_order(a: &StallSummary, b: &StallSummary) -> Ordering {
-    // Unrated sorts after every rated stall.
-    b.rating_avg_x100
-        .map_or(-1, i64::from)
-        .cmp(&a.rating_avg_x100.map_or(-1, i64::from))
+    // Unrated sorts after every rated stall. Rated stalls compare their exact
+    // averages, total_b / count_b against total_a / count_a, by cross
+    // multiplying, so two averages that round to the same hundredth still
+    // rank apart. The rounded value is only for display.
+    let rated = |s: &StallSummary| s.rating_count > 0;
+    rated(b)
+        .cmp(&rated(a))
+        .then_with(|| {
+            if rated(a) && rated(b) {
+                let lhs = u64::from(b.rating_total) * u64::from(a.rating_count);
+                let rhs = u64::from(a.rating_total) * u64::from(b.rating_count);
+                lhs.cmp(&rhs)
+            } else {
+                Ordering::Equal
+            }
+        })
         .then_with(|| b.rating_count.cmp(&a.rating_count))
         .then_with(|| fold(&a.name).cmp(&fold(&b.name)))
         .then_with(|| a.name.cmp(&b.name))
@@ -397,9 +409,11 @@ pub struct CatalogueQuery {
 /// Keeps the stalls that match, in the order given, so a ranked list stays
 /// ranked (FR07).
 ///
-/// Every word of the text must appear, case and accent insensitive, in the
-/// stall's name, its cuisine or the name of one of its available dishes
-/// (menus are matched by stall id). The cuisine filter keeps stalls whose
+/// A stall matches when one of its fields holds every word of the text, case
+/// and accent insensitive. The fields are the stall's name, its cuisine and
+/// the name of each available dish (menus are matched by stall id). Words
+/// spread over different fields don't count, so "nasi lemak" doesn't match a
+/// stall that sells only nasi goreng and kuih lemak. The cuisine filter keeps stalls whose
 /// cuisine is any of those chosen; the diet filter keeps stalls whose
 /// `dietary_tags` include every tag chosen.
 #[must_use]
@@ -433,14 +447,20 @@ pub fn search_catalogue(
             if words.is_empty() {
                 return true;
             }
-            let mut haystack = format!("{} {}", fold(&s.name), fold(&s.cuisine));
-            if let Some(menu) = menus.iter().find(|m| m.stall.summary.id == s.id) {
-                for item in menu.items().filter(|i| i.available) {
-                    haystack.push(' ');
-                    haystack.push_str(&fold(&item.name));
-                }
-            }
-            words.iter().all(|w| haystack.contains(w.as_str()))
+            let holds_every_word = |field: &str| {
+                let field = fold(field);
+                words.iter().all(|w| field.contains(w.as_str()))
+            };
+            holds_every_word(&s.name)
+                || holds_every_word(&s.cuisine)
+                || menus
+                    .iter()
+                    .find(|m| m.stall.summary.id == s.id)
+                    .is_some_and(|menu| {
+                        menu.items()
+                            .filter(|i| i.available)
+                            .any(|i| holds_every_word(&i.name))
+                    })
         })
         .collect()
 }
