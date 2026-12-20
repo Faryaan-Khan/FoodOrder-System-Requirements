@@ -72,6 +72,7 @@ Name branches `type/short-description` in lower case with hyphens:
 | `refactor/`, `perf/` | Internal changes with no new behaviour |
 | `ci/`, `chore/` | Workflows, tooling, dependencies, housekeeping |
 | `release/` | Release preparation, for example `release/v0.3.0` |
+| `hotfix/` | Urgent fix to a released version, for example `hotfix/v0.3.1` |
 
 The **PR checks** workflow rejects other branch names.
 

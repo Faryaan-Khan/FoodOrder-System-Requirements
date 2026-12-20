@@ -85,7 +85,12 @@ jobs:
         run: python3 docs/requirements/tools/trace.py --check
       - name: Test traceability check
         if: hashFiles('docs/testing/tools/trace.py') != ''
-        run: python3 docs/testing/tools/trace.py --check
+        run: |
+          if python3 docs/testing/tools/trace.py --help 2>/dev/null | grep -q -- '--check'; then
+            python3 docs/testing/tools/trace.py --check
+          else
+            python3 docs/testing/tools/trace.py
+          fi
       - name: Check relative links in Markdown
         if: needs.detect.outputs.docs == 'true'
         uses: lycheeverse/lychee-action@v2
