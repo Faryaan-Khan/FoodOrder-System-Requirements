@@ -1,77 +1,103 @@
-name: Deploy to GitHub Pages
+name: Deploy to Vercel
 
-# Publishes the front end build to GitHub Pages on every push to main.
-# One-time setup: Settings > Pages > Build and deployment > Source: GitHub Actions.
+# Builds the app here (Vercel's build machines have no Rust toolchain) and uploads
+# the finished files with the Vercel CLI.
+#   - every pull request from this repository gets its own preview address;
+#   - every push to main updates the production address.
+# Needs three repository secrets: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID.
+# Until they exist, the workflow skips the upload and says so in the run summary.
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
+  deployments: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: vercel-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
-    name: Build site
+  deploy:
+    name: ${{ github.event_name == 'pull_request' && 'Preview' || 'Production' }}
     runs-on: ubuntu-latest
-    outputs:
-      present: ${{ steps.check.outputs.present }}
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    environment:
+      name: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
+      url: ${{ steps.upload.outputs.url }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v4
+
       - id: check
-        name: Skip until the front end exists
+        name: Check the front end and the Vercel secrets
         run: |
-          if [ -f frontend/package.json ]; then echo "present=true" >> "$GITHUB_OUTPUT"
-          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "No frontend/ yet, nothing to deploy." >> "$GITHUB_STEP_SUMMARY"; fi
+          ready=true
+          if [ ! -f frontend/package.json ]; then
+            echo "No frontend/ yet, nothing to deploy." >> "$GITHUB_STEP_SUMMARY"; ready=false
+          fi
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "Vercel secrets are not set yet, so the upload is skipped. See CONTRIBUTING.md > Hosting." >> "$GITHUB_STEP_SUMMARY"; ready=false
+          fi
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-node@v4
-        if: steps.check.outputs.present == 'true'
+        if: steps.check.outputs.ready == 'true'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Set up Rust for WebAssembly (only if backend/ exists, for the fos-core WebAssembly build)
-        if: steps.check.outputs.present == 'true' && hashFiles('backend/Cargo.toml') != ''
+      - name: Set up Rust for WebAssembly
+        if: steps.check.outputs.ready == 'true' && hashFiles('backend/Cargo.toml') != ''
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
-      - name: Install wasm-pack (only if backend/ exists, for the fos-core WebAssembly build)
-        if: steps.check.outputs.present == 'true' && hashFiles('backend/Cargo.toml') != ''
+      - uses: Swatinem/rust-cache@v2
+        if: steps.check.outputs.ready == 'true' && hashFiles('backend/Cargo.toml') != ''
+        with:
+          workspaces: backend
+      - name: Install wasm-pack
+        if: steps.check.outputs.ready == 'true' && hashFiles('backend/Cargo.toml') != ''
         run: cargo install wasm-pack --version 0.13.1 --locked
+
       - name: Build
-        if: steps.check.outputs.present == 'true'
+        if: steps.check.outputs.ready == 'true'
         working-directory: frontend
-        env:
-          # The site is served from /<repo>/, so the bundler needs this as its base path.
-          BASE_PATH: /${{ github.event.repository.name }}/
-          VITE_BASE_PATH: /${{ github.event.repository.name }}/
         run: |
           npm ci
           npm run build
-          # Single-page app: send unknown routes back to the app.
-          [ -f dist/404.html ] || cp dist/index.html dist/404.html
-          touch dist/.nojekyll
-      - uses: actions/configure-pages@v5
-        if: steps.check.outputs.present == 'true'
-      - uses: actions/upload-pages-artifact@v3
-        if: steps.check.outputs.present == 'true'
-        with:
-          path: frontend/dist
 
-  deploy:
-    name: Deploy
-    needs: build
-    if: needs.build.outputs.present == 'true'
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Package for Vercel (Build Output API v3)
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          rm -rf .vercel/output
+          mkdir -p .vercel/output
+          cp -r frontend/dist .vercel/output/static
+          # Serve real files first, then send every other path to the app so deep links load.
+          cat > .vercel/output/config.json <<'JSON'
+          {
+            "version": 3,
+            "routes": [
+              { "src": "/assets/(.*)", "headers": { "cache-control": "public, max-age=31536000, immutable" }, "continue": true },
+              { "handle": "filesystem" },
+              { "src": "/(.*)", "dest": "/index.html" }
+            ]
+          }
+          JSON
+
+      - id: upload
+        name: Upload to Vercel
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          PROD=""
+          [ "${{ github.event_name }}" != "pull_request" ] && PROD="--prod"
+          url=$(npx --yes vercel@latest deploy --prebuilt $PROD --token "$VERCEL_TOKEN" --yes)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployed to $url" >> "$GITHUB_STEP_SUMMARY"
