@@ -13,7 +13,8 @@ This repository follows a plan-driven, incremental process in the style of Somme
 7. [Changing a baselined requirement](#changing-a-baselined-requirement)
 8. [Definition of done](#definition-of-done)
 9. [Project board](#project-board)
-10. [Repository settings](#repository-settings)
+10. [Hosting](#hosting)
+11. [Repository settings](#repository-settings)
 
 ## Process at a glance
 
@@ -58,7 +59,7 @@ Every issue belongs to the milestone of the release that will deliver it.
 
 ## Branches
 
-`main` always builds and is what GitHub Pages serves. Nobody pushes to it directly; every change arrives through a pull request.
+`main` always builds and is what the production site on Vercel serves. Nobody pushes to it directly; every change arrives through a pull request.
 
 Name branches `type/short-description` in lower case with hyphens:
 
@@ -111,7 +112,7 @@ A breaking change adds `!` after the type or scope (`feat(api)!: rename order st
 - Set the milestone to the release the change belongs to.
 - **CI** (docs, front end, Rust) and **PR checks** (title, branch name) must pass.
 - UI changes include a screenshot or a short recording and are checked against the design spec, including reduced motion and keyboard use.
-- Add a line under **Unreleased** in `CHANGELOG.md` for anything a user would notice.
+- Do not edit `CHANGELOG.md` in a topic pull request. Describe anything a user would notice under a **Changelog** heading in the pull request description; those lines are collected into `CHANGELOG.md` in the `chore(release)` commit.
 
 Merging is done by the repository owner. Topic pull requests into a `release/` branch use **Squash and merge**. Release pull requests (`chore(release): vX.Y.Z`) into `main` use **Create a merge commit**, because each release branch builds on the last and squashing would make every later release pull request conflict; see [RELEASING.md](RELEASING.md).
 
@@ -162,7 +163,7 @@ An issue is done when:
 - the acceptance criteria on the issue are ticked;
 - tests that verify the requirement exist and pass, and their IDs appear in the traceability matrix;
 - user-facing behaviour matches the design spec on a phone and a desktop width, with keyboard access and reduced motion respected;
-- `CHANGELOG.md` is updated where users would notice.
+- user-visible changes are described under **Changelog** in the pull request description.
 
 ## Project board
 
@@ -178,11 +179,30 @@ The repository's work is tracked on a GitHub Projects board with these columns:
 
 Views: **Board** (by status), **By release** (table grouped by milestone), **Requirements** (filtered to `type : functional` and `type : non-functional`, showing priority and status) and **Roadmap** (milestones on a timeline).
 
+## Hosting
+
+The app is a set of static files hosted on [Vercel](https://vercel.com) (ADR-0013). It is built in GitHub Actions, because Vercel's build machines have no Rust toolchain for the WebAssembly core, and uploaded with the Vercel CLI (`vercel build`, then `vercel deploy --prebuilt`).
+
+- Every pull request from this repository gets a preview, linked in a comment and as **View deployment** on the pull request. Pull requests from forks get none.
+- Every push to `main` deploys production.
+- `frontend/vercel.json` sets the security headers, caching and the rewrite that lets client-side routes load on refresh, and turns off Vercel's own Git builds.
+
+### One-time setup
+
+1. Sign up at [vercel.com/signup](https://vercel.com/signup) with **Continue with GitHub** and pick the free **Hobby** plan.
+2. In Vercel, open **Account Settings > Tokens**, create a token (for example `foodorder-github-actions`) for your personal account, and copy it.
+3. In this repository, open **Settings > Secrets and variables > Actions > New repository secret** and save it as `VERCEL_TOKEN`.
+4. Open **Actions > Deploy to Vercel > Run workflow**. With only the token set, the run creates the Vercel project `foodorder-system` and prints `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` in its summary. Save both as repository secrets the same way.
+5. After the first deploy from `main`, copy the production address from the Vercel project page (usually `https://foodorder-system.vercel.app`) and save it under **Settings > Secrets and variables > Actions > Variables** as `LIVE_APP_URL`. The **Release** workflow puts it at the top of each release's notes.
+6. Optional: Vercel asks visitors to sign in before they can open preview addresses. To make previews public, turn off **Vercel Authentication** under the project's **Settings > Deployment Protection**.
+
+To use another project name, set the repository variable `VERCEL_PROJECT_NAME` before step 4.
+
 ## Repository settings
 
 Settings that sit with the repository owner:
 
 - **Rules for `main`** (Settings > Rules > Rulesets, or Settings > Branches): require a pull request before merging, require the status checks **CI passed** and **Conventional Commits title**, block force pushes and deletion. Leave required approvals at 0 while there is a single maintainer, since GitHub does not let an author approve their own pull request.
 - **Merge button** (Settings > General > Pull Requests): allow squash merging and merge commits, turn off rebase merging, default the squash commit message to the pull request title, and tick *Automatically delete head branches*.
-- **Pages** (Settings > Pages): set the source to **GitHub Actions**.
+- **Hosting**: see [Hosting](#hosting).
 - **Security** (Settings > Code security): turn on Dependabot alerts, Dependabot security updates and private vulnerability reporting.
