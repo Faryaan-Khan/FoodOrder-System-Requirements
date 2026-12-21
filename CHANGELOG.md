@@ -6,6 +6,10 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+### Added
+
+- MIT licence.
+
 ## [0.1.0] - 2026-12-20
 
 Requirements baseline. No application code yet: this release fixes what the
