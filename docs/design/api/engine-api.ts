@@ -37,6 +37,13 @@ export interface Account {
   /** Set for kitchen and owner accounts; null for customer and admin (NFR12). */
   stall_id: Id | null;
   created_at: IsoDateTime;
+  /**
+   * True for accounts made by `createStall`, `createStaffAccount` and `assignStallOwner`,
+   * which start with a temporary password (FR18 fit 5, FR20). While true, every call except
+   * `changePassword`, `signOut` and `currentSession` fails with `forbidden` and the message
+   * "Please choose a new password first."
+   */
+  must_change_password: boolean;
 }
 
 export interface Session {
@@ -379,6 +386,24 @@ export interface CreateStallInput {
   owner: { name: string; email: string; temporary_password: string };
 }
 
+/** What a fresh browser needs to know to show the set-up screen. */
+export interface CentreStatus {
+  /** False until "Set up your centre" or "Load sample centre" has run in this browser. */
+  has_admin: boolean;
+  has_stalls: boolean;
+  /** True when the data came from "Load sample centre". */
+  sample_loaded: boolean;
+}
+
+/** A published sample sign-in, shown on the sign-in screen when the sample centre is loaded. */
+export interface SampleLogin {
+  role: Role;
+  name: string;
+  email: string;
+  password: string;
+  stall_name: string | null;
+}
+
 /** Hawker-centre-wide settings, edited by the administrator. */
 export interface PlatformSettings {
   /** Flat fee per order (FR05). Default 50 sen. */
@@ -413,7 +438,8 @@ export type EngineEvent =
   | { type: 'menu.changed'; stall_id: Id; updated_at: IsoDateTime }
   | { type: 'stall.changed'; stall_id: Id }
   | { type: 'settings.changed'; settings: PlatformSettings }
-  | { type: 'session.ended'; account_id: Id };
+  | { type: 'session.ended'; account_id: Id }
+  | { type: 'centre.reset' };
 
 export type Unsubscribe = () => void;
 
@@ -459,12 +485,35 @@ export interface EngineError {
  * engine (NFR12), never only in the view.
  */
 export interface OrderEngine {
+  // First run (FR21): no server, so each browser starts empty
+  getCentreStatus(): Promise<CentreStatus>; // public
+  /** Anonymous, only while no administrator exists: creates the first administrator and signs the tab in. Otherwise `forbidden`. */
+  setUpCentre(input: RegisterInput): Promise<Session>;
+  /**
+   * Anonymous, only while there is no administrator and no stall: writes the sample
+   * stalls, menus and one account per role, and returns their sign-ins. Otherwise `forbidden`.
+   */
+  loadSampleCentre(): Promise<SampleLogin[]>;
+  /** Public; empty unless the sample centre is loaded. */
+  getSampleLogins(): Promise<SampleLogin[]>;
+  /**
+   * Administrator only, and only while `sample_loaded`: deletes every record in this
+   * browser's database, ends all sessions and publishes `centre.reset`, so every tab
+   * returns to the set-up screen (FR21).
+   */
+  removeSampleCentre(): Promise<void>;
+
   // Session and account (FR01, NFR05)
   register(input: RegisterInput): Promise<Session>;
   signIn(input: SignInInput): Promise<Session>;
   signOut(): Promise<void>;
   currentSession(): Promise<Session | null>;
   deleteAccount(password: string): Promise<void>;
+  /**
+   * Any signed-in role. `next` follows the FR01 rules (at least 8 characters) and must
+   * differ from `current`. Clears `must_change_password` and ends the account's other sessions.
+   */
+  changePassword(current: string, next: string): Promise<Session>;
 
   // Addresses (FR11), customer only
   listAddresses(): Promise<Address[]>;
@@ -521,6 +570,8 @@ export interface OrderEngine {
   listAllStalls(): Promise<Stall[]>;
   createStall(input: CreateStallInput): Promise<Stall>;
   setStallSuspended(stallId: Id, suspended: boolean): Promise<Stall>;
+  /** Creates the owner account for a stall that has none; `validation_failed` if it already has one. */
+  assignStallOwner(stallId: Id, input: CreateStaffInput): Promise<Account>;
   getPlatformSettings(): Promise<PlatformSettings>;
   updatePlatformSettings(input: PlatformSettingsInput): Promise<PlatformSettings>;
 
@@ -563,6 +614,8 @@ export type TransitionAction =
 export type OrderAction = 'accept' | 'reject' | 'start_preparing' | 'mark_ready' | 'cancel' | 'rate';
 
 export type CoreAction =
+  | 'set_up_centre'
+  | 'remove_sample_centre'
   | 'view_order'
   | 'place_order'
   | 'manage_addresses'
@@ -606,7 +659,17 @@ export interface FosCore {
   authorize(actor: ActorContext, action: CoreAction, resource: { stall_id: Id | null; customer_id: Id | null }): CoreResult<null>;
   allowed_actions(order: Order, actor: ActorContext, now: IsoDateTime): OrderAction[];
 
-  // Accounts (FR01, FR11, NFR05, FR20)
+  // First run (FR21)
+  /** `forbidden` when an administrator already exists; otherwise validates like registration. */
+  validate_centre_setup(input: RegisterInput, has_admin: boolean): CoreResult<null>;
+  /** `forbidden` unless there is no administrator and no stall. */
+  can_load_sample(has_admin: boolean, has_stalls: boolean): CoreResult<null>;
+  /** `forbidden` unless the actor is an administrator and the sample centre is loaded. */
+  can_remove_sample(actor: ActorContext, sample_loaded: boolean): CoreResult<null>;
+
+  // Accounts (FR01, FR11, NFR05, FR18, FR20)
+  /** FR01 password rules plus "differs from the current password". */
+  validate_password_change(new_password: string, same_as_current: boolean): CoreResult<null>;
   validate_registration(input: RegisterInput): CoreResult<null>;
   validate_address(input: AddressInput): CoreResult<null>;
   /** Default after removal: the most recently added remaining address (FR11). */
