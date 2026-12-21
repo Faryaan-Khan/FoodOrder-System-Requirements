@@ -53,6 +53,7 @@ Sommerville notes that stakeholders' requirements often conflict and that negoti
 | CF-03 | Customers expect real card payment; real payment processing needs a merchant account and a server, which breaks the zero budget | SH-01, SH-07 | Release 1 offers cash on delivery and a simulated card step that validates format only (validation check V-07) | FR09, NFR04, NFR09 |
 | CF-04 | Kitchen staff want orders pushed instantly; static hosting has no server to push from | SH-03, SH-07 | Release 1 delivers events through a simulated provider shared between browser tabs on the same device; the `DeliveryProvider` interface keeps a real server possible later | FR06, FR14, NFR09, NFR11 |
 | CF-05 | Customers want one order that mixes stalls of the hawker centre; each stall prepares and hands over its food separately, and one stall per order keeps one kitchen queue entry and one status timeline per order | SH-01, SH-04, SH-06 | One stall per cart in release 1, with a confirmation before the cart is replaced; multi-stall orders recorded as expected evolution (SRS section 9) | FR04 |
+| CF-06 | The project owner wants a live link anyone can open and try; static hosting has no server to create or check accounts, and published logins normally weaken security | SH-07, SH-08, SH-05 | First-run set-up per browser plus an optional sample centre whose logins are shown on sign-in and unlock only local sample data (FR21, SRS assumption AS-05) | FR21, NFR04 |
 
 ## 5. Out of scope for release 1 ("won't have")
 

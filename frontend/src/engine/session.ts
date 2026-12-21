@@ -1,45 +1,44 @@
 /**
- * Sessions live per tab in sessionStorage, so a customer tab and a kitchen
- * tab on the same device can be signed in with different roles.
+ * The tab's session token. It lives in sessionStorage, so a customer tab and
+ * a kitchen tab on the same device can be signed in as different people. With
+ * "remember me" it is also kept in localStorage so it survives closing the
+ * tab. The worker can't reach either store, so the main thread keeps the token
+ * and hands it to the worker when it starts.
  */
-export type TabSession = {
-  userId: string;
-  role: string;
-  /** Opaque token issued by the engine; checked by the engine on each call. */
-  token: string;
-  expiresAt: number;
-};
+const KEY = 'fos:session-token';
 
-const KEY = 'fos:session';
+type Stores = { session?: Storage; local?: Storage };
 
-export function readSession(storage: Storage | undefined = safeSessionStorage(), now = Date.now()): TabSession | null {
-  try {
-    const raw = storage?.getItem(KEY);
-    if (!raw) return null;
-    const session = JSON.parse(raw) as TabSession;
-    if (typeof session.expiresAt !== 'number' || session.expiresAt <= now) {
-      storage?.removeItem(KEY);
-      return null;
+function stores(): Stores {
+  const get = (name: 'sessionStorage' | 'localStorage') => {
+    try {
+      return typeof globalThis[name] === 'undefined' ? undefined : globalThis[name];
+    } catch {
+      return undefined;
     }
-    return session;
+  };
+  return { session: get('sessionStorage'), local: get('localStorage') };
+}
+
+export function readToken(s: Stores = stores()): string | null {
+  try {
+    return s.session?.getItem(KEY) ?? s.local?.getItem(KEY) ?? null;
   } catch {
     return null;
   }
 }
 
-export function writeSession(session: TabSession | null, storage: Storage | undefined = safeSessionStorage()): void {
+export function writeToken(token: string | null, remember: boolean, s: Stores = stores()): void {
   try {
-    if (session) storage?.setItem(KEY, JSON.stringify(session));
-    else storage?.removeItem(KEY);
+    if (token) {
+      s.session?.setItem(KEY, token);
+      if (remember) s.local?.setItem(KEY, token);
+      else s.local?.removeItem(KEY);
+    } else {
+      s.session?.removeItem(KEY);
+      s.local?.removeItem(KEY);
+    }
   } catch {
-    /* blocked storage: session lasts until the tab reloads */
-  }
-}
-
-function safeSessionStorage(): Storage | undefined {
-  try {
-    return typeof sessionStorage === 'undefined' ? undefined : sessionStorage;
-  } catch {
-    return undefined;
+    /* blocked storage: the session lasts until the tab reloads */
   }
 }

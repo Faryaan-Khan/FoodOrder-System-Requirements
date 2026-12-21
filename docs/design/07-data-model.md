@@ -29,6 +29,7 @@ erDiagram
         string name
         string email UK "lower-cased"
         Id stall_id FK "owner and kitchen only"
+        bool must_change_password "temporary password (FR18, FR20)"
         datetime created_at
     }
     CREDENTIAL {
@@ -159,7 +160,7 @@ Schema version 1. Upgrades are numbered and run in `onupgradeneeded`; each upgra
 | `idempotency` | `key` | `created_at` | Entries older than 24 hours are purged on start |
 | `cart` | `id` (always `"device"`) | | One cart per device, works signed out |
 | `settings` | `id` (always `"platform"`) | | `PlatformSettings` |
-| `meta` | `id` | | `schema_version`, `seed_version` |
+| `meta` | `id` | | `schema_version`, `setup` (`none`, `centre` or `sample`) |
 
 ### Transactions
 
@@ -188,14 +189,15 @@ Schema version 1. Upgrades are numbered and run in `onupgradeneeded`; each upgra
 | Order number unique per stall per day | `order_counters` in the placing transaction | FR05 |
 | After account deletion: no account, credential, address, cart; orders anonymised | `deleteAccount` transaction | NFR05 |
 
-## 7.4 Seed data
+## 7.4 First-run and sample data
 
-`frontend/public/seed.json` is loaded on first start and whenever its `seed_version` is newer than `meta.seed_version`.
+A new browser has an empty database and nothing is seeded automatically. Until an administrator exists, the app shows the set-up screen (engine contract, first run).
 
-| Content | Purpose |
+| Choice | What is written |
 | --- | --- |
-| Platform settings (service fee 50 sen, travel 15 minutes) | FR05 defaults |
-| One administrator, and for each stall an owner and one kitchen account, with published demo passwords | Lets reviewers try every role; real deployments would change them |
-| About 8 stalls of the hawker centre, each with sections, items, option groups, opening hours and some ratings | Enough for ranking, search and filters (FR02, FR07) |
+| Set up your centre | One administrator in `accounts` and `credentials`, a session, `settings` with defaults (service fee 50 sen, travel 15 minutes), `meta.setup = "centre"` |
+| Load sample centre | From the front end's `SampleCentreSeed` module: `settings`, at least three sample stalls with sections, items, option groups, opening hours and ratings, and sample accounts with made-up names and `example.com` emails (at least one per role, an owner and a kitchen account for at least two stalls, and a customer with one saved address); `meta.setup = "sample"` |
 
-Seeding adds or updates catalogue records by id and never deletes orders or customer accounts.
+Removing the sample centre (administrator only) deletes every record in the `fos` database and returns the browser to the set-up screen.
+
+The sample passwords are public by design and are shown on the sign-in screen, and sample accounts are never asked to change them. The host hashes them with PBKDF2 before writing `credentials`, so storage holds no plain-text password (NFR04).

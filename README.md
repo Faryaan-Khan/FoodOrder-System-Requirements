@@ -24,7 +24,8 @@ increment is delivered as a tested, versioned release.
 
 ## How it is built
 
-The release runs entirely in the browser and is hosted free on GitHub Pages.
+The release runs entirely in the browser and is hosted free on Vercel as a
+static site, with a preview address for every pull request.
 The order engine (pricing, cart rules, the order state machine and kitchen
 queue) is written in Rust and compiled to WebAssembly, where it runs in a Web
 Worker behind a typed `OrderEngine` interface. The client is React and
@@ -143,6 +144,10 @@ its own milestone, branch (`release/vX.Y.Z`) and pull request.
    tagged and released.
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full workflow.
+
+## Licence
+
+Released under the [MIT Licence](LICENSE).
 
 ## Author
 
