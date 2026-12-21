@@ -2,7 +2,7 @@
 
 # Requirements Traceability Matrix
 
-Forward traceability from each requirement and fit criterion to the test cases that verify it, generated against requirements catalogue version 1.6.0. Test case details are in the [test case specification](test-cases.md).
+Forward traceability from each requirement and fit criterion to the test cases that verify it, generated against requirements catalogue version 1.7.0. Test case details are in the [test case specification](test-cases.md).
 
 ## Coverage summary
 
@@ -25,13 +25,14 @@ Forward traceability from each requirement and fit criterion to the test cases t
 | FR15 | Kitchen status updates | must | v0.6.0 | 3 | 3/3 | CT-KITCHEN-02, ST-09, UAT-02, UAT-04, UT-CORE-05 |
 | FR16 | Menu and availability management | should | v1.0.0 | 3 | 3/3 | CT-REST-01, ST-10, UAT-05 |
 | FR17 | Opening hours and preparation time | should | v1.0.0 | 3 | 3/3 | CT-REST-02, UAT-05, UT-CORE-06, UT-CORE-12 |
-| FR18 | Stall administration | could | v1.0.0 | 4 | 4/4 | CT-ADMIN-01, UAT-09 |
+| FR18 | Stall administration | could | v1.0.0 | 5 | 5/5 | CT-ADMIN-01, UAT-09, UT-AUTH-05 |
 | FR19 | Rate a delivered order | should | v1.0.0 | 4 | 4/4 | CT-TRACK-04, UAT-07, UT-CORE-13 |
-| FR20 | Stall staff accounts | should | v1.0.0 | 3 | 3/3 | CT-REST-03, UT-AUTH-04 |
+| FR20 | Stall staff accounts | should | v1.0.0 | 4 | 4/4 | CT-REST-03, UT-AUTH-04, UT-AUTH-05 |
+| FR21 | First-run set-up and sample centre | must | v0.4.0 | 7 | 7/7 | CT-SETUP-01, CT-SETUP-02, ST-13, UAT-09 |
 | NFR01 | Load performance | must | v1.0.0 | 2 | 2/2 | PT-01, PT-02 |
 | NFR02 | Responsiveness and smooth motion | must | v1.0.0 | 3 | 3/3 | AT-05, AT-09, PT-03 |
 | NFR03 | Accessibility | must | v1.0.0 | 3 | 3/3 | AT-01, AT-02, AT-03, AT-04, AT-06, AT-07, AT-08, AT-11, AT-12, AT-13, AT-14, UAT-03, VT-02 |
-| NFR04 | Security of credentials and payment data | must | v0.5.0 | 3 | 3/3 | CT-CHECKOUT-02, ST-06, UT-AUTH-02 |
+| NFR04 | Security of credentials and payment data | must | v0.5.0 | 5 | 5/5 | CT-CHECKOUT-02, CT-SETUP-02, ST-06, ST-13, UT-AUTH-02, UT-AUTH-05 |
 | NFR05 | Personal data protection | must | v0.4.0 | 3 | 3/3 | CT-ACC-02, CT-AUTH-01, UAT-10 |
 | NFR06 | Reliability of the cart | should | v0.5.0 | 2 | 2/2 | UAT-08, UT-WEB-01 |
 | NFR07 | Portability and responsive layout | must | v1.0.0 | 2 | 2/2 | AT-10, AT-13, ST-07, VT-01 |
@@ -201,6 +202,7 @@ Forward traceability from each requirement and fit criterion to the test cases t
 | 2 | Suspending hides the stall from customers at once; its owner can still sign in and see past orders. | CT-ADMIN-01, UAT-09 | component, acceptance |
 | 3 | Only an administrator can reach these screens (NFR12). | CT-ADMIN-01 | component |
 | 4 | Changing the service fee applies to orders placed afterwards; earlier orders keep the fee they were placed with. | CT-ADMIN-01 | component |
+| 5 | A stall owner who signs in with a temporary password must set a new password before reaching any other screen. | UT-AUTH-05, CT-ADMIN-01, UAT-09 | unit, component, acceptance |
 
 ### FR19 Rate a delivered order
 
@@ -218,6 +220,19 @@ Forward traceability from each requirement and fit criterion to the test cases t
 | 1 | A staff account created by the owner of stall A sees only stall A's queue. | UT-AUTH-04, CT-REST-03 | unit, component |
 | 2 | A staff account cannot reach menu, settings or staff screens. | CT-REST-03 | component |
 | 3 | After removal, the staff account can no longer sign in and any open session is signed out. | CT-REST-03 | component |
+| 4 | A kitchen staff member who signs in with a temporary password must set a new password before reaching any other screen. | UT-AUTH-05, CT-REST-03 | unit, component |
+
+### FR21 First-run set-up and sample centre
+
+| # | Fit criterion | Test cases | Levels |
+|---|---|---|---|
+| 1 | In a browser with no administrator, opening the app shows the set-up screen with both choices. | CT-SETUP-01, UAT-09 | component, acceptance |
+| 2 | Set up your centre creates exactly one administrator and signs them in; trying it again once an administrator exists is refused by the order engine. | CT-SETUP-01, UAT-09 | component, acceptance |
+| 3 | Load sample centre creates at least three stalls with menus and at least one account for each role, with an owner and a kitchen staff account for at least two stalls, and the sign-in screen lists the sample logins. | CT-SETUP-02 | component |
+| 4 | Sample data loaded in one browser does not appear in another browser or on another device. | CT-SETUP-02, ST-13 | component, system |
+| 5 | Sample accounts use made-up names and example.com email addresses. | CT-SETUP-02 | component |
+| 6 | Sample accounts are not asked to change their password at sign-in. | CT-SETUP-02 | component |
+| 7 | The administrator can remove the sample centre, which deletes all sample data and shows the set-up screen again. | CT-SETUP-02 | component |
 
 ### NFR01 Load performance
 
@@ -249,6 +264,8 @@ Forward traceability from each requirement and fit criterion to the test cases t
 | 1 | Searching local storage after registration finds no plain-text password. | UT-AUTH-02, ST-06 | unit, system |
 | 2 | Searching storage after a card payment finds no card number. | CT-CHECKOUT-02, ST-06 | component, system |
 | 3 | The deployed page has a Content Security Policy without unsafe-inline for scripts. | ST-06 | system |
+| 4 | Temporary passwords (FR18) and sample account passwords (FR21) are stored only as salted PBKDF2-SHA-256 hashes, like every other password. | UT-AUTH-05 | unit |
+| 5 | Sample accounts exist only in a browser where the sample centre was loaded, and give access only to that browser's own sample data. | CT-SETUP-02, ST-13 | component, system |
 
 ### NFR05 Personal data protection
 
@@ -321,7 +338,7 @@ Forward traceability from each requirement and fit criterion to the test cases t
 |---|---|
 | v0.2.0 | ST-08, CT-ENG-01, CI-01, CI-02 |
 | v0.3.0 | UT-CORE-01, CT-BROWSE-01, CT-BROWSE-02, UT-CORE-07, CT-BROWSE-03, ST-02, UT-CORE-09, AT-01, AT-03, AT-04, AT-05, AT-06, AT-07, AT-08, AT-10, AT-11, AT-12, AT-13, VT-01, VT-02 |
-| v0.4.0 | UT-AUTH-01, UT-AUTH-02, CT-AUTH-01, ST-01, UT-ACC-01, CT-ACC-01, CT-ACC-02, UAT-10 |
+| v0.4.0 | UT-AUTH-01, UT-AUTH-02, CT-AUTH-01, ST-01, UT-AUTH-05, CT-SETUP-01, CT-SETUP-02, ST-13, UT-ACC-01, CT-ACC-01, CT-ACC-02, UAT-10 |
 | v0.5.0 | UT-CORE-02, UT-CORE-03, UT-CORE-10, UT-CORE-04, UT-CORE-08, CT-CART-01, CT-CART-02, CT-CART-03, CT-CHECKOUT-01, CT-CHECKOUT-02, UT-WEB-01, ST-03, ST-06, AT-02, UAT-01 |
 | v0.6.0 | UT-AUTH-03, CT-AUTH-02, UT-CORE-05, UT-CORE-06, UT-CORE-14, CT-TRACK-01, CT-TRACK-02, CT-TRACK-03, UT-CORE-11, CT-KITCHEN-01, CT-KITCHEN-02, ST-04, ST-05, ST-09, CT-ENG-02, PT-04, AT-14, UAT-02, UAT-04, UAT-06 |
 | v1.0.0 | UT-CORE-12, CT-REST-01, CT-REST-02, ST-10, CT-ADMIN-01, UT-CORE-13, CT-TRACK-04, UT-AUTH-04, CT-REST-03, ST-07, ST-11, PT-01, PT-02, PT-03, AT-09, UAT-03, UAT-05, UAT-07, UAT-08, UAT-09 |

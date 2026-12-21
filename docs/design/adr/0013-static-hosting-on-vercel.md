@@ -15,10 +15,10 @@ ADR-0002 placed the built site on GitHub Pages. The project has since chosen Ver
 - Build in GitHub Actions, not on Vercel. Vercel's build image has no Rust toolchain or `wasm-pack`, so the CI workflow builds `fos-engine` to WebAssembly and then the Vite client, and deploys the result with the Vercel CLI as a prebuilt output (`vercel build`, then `vercel deploy --prebuilt`).
 - **Preview per pull request:** every pull request from a branch in this repository gets a preview deployment, and its URL is posted on the pull request. Pull requests from forks get no preview, because they have no access to the Vercel token.
 - **Production from `main`:** a push to `main` (a merged release) deploys to the production URL with `vercel deploy --prebuilt --prod`.
-- Turn off Vercel's own Git integration builds for this project, so every deployment comes from the CI build that passed the checks.
-- Secrets in the repository: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`.
+- Turn off Vercel's own Git integration builds for this project (`"git": { "deploymentEnabled": false }` in `vercel.json`), so every deployment comes from the CI build that passed the checks.
+- Secrets in the repository: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`. Running the deploy workflow once by hand with only the token set creates the Vercel project and prints the other two.
 - `vercel.json` in `frontend/` sets:
-  - the Content Security Policy as a real response header, replacing the meta tag of ADR-0002: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'`;
+  - the Content Security Policy as a real response header, replacing the meta tag of ADR-0002: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`;
   - `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and `Permissions-Policy` with camera, microphone and geolocation off;
   - long-lived caching for hashed files under `/assets/`, and `no-cache` for `index.html` and the service worker file so releases are picked up;
   - a rewrite of every non-file path to `/index.html`, so client-side routes load on refresh.

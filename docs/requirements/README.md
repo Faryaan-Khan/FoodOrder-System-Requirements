@@ -9,7 +9,7 @@ Requirements for the Food Ordering System: a delivery app for one hawker centre,
 | [stakeholders.md](stakeholders.md) | Stakeholder register and personas | Elicitation (§4.3) |
 | [elicitation.md](elicitation.md) | Process, sessions, conflicts, won't-have list, interview script | Elicitation and analysis (§4.3) |
 | [srs.md](srs.md) | Software Requirements Specification: user and system requirements, models, assumptions, change log | Specification (§4.4) |
-| [use-cases.md](use-cases.md) | Actors, use case diagram, 14 use cases with flows and acceptance criteria | Specification and modelling (§4.3.2, §5.2) |
+| [use-cases.md](use-cases.md) | Actors, use case diagram, 15 use cases with flows and acceptance criteria | Specification and modelling (§4.3.2, §5.2) |
 | [validation.md](validation.md) | Validation checks, checklist and review record | Validation (§4.6) |
 | [traceability.md](traceability.md) | Requirement to source, use case, issue, design, test and release; dependency matrix; coverage | Requirements management (§4.7) |
 | [requirements.yml](requirements.yml) | The catalogue: single source of truth for every requirement | All |

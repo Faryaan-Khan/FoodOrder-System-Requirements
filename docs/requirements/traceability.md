@@ -1,6 +1,6 @@
 # Traceability matrix
 
-Part of the [Food Ordering System requirements](README.md). Generated from [`requirements.yml`](requirements.yml) by [`tools/trace.py`](tools/trace.py); do not edit by hand. Catalogue version 1.6.0, baseline 2026-12-20.
+Part of the [Food Ordering System requirements](README.md). Generated from [`requirements.yml`](requirements.yml) by [`tools/trace.py`](tools/trace.py); do not edit by hand. Catalogue version 1.7.0, baseline 2026-12-20.
 
 Traceability links each requirement back to where it came from and forward to the use cases, GitHub issues, design elements and tests that realise and verify it (Sommerville, *Software Engineering*, 10th ed., §4.6.2). Design elements and test identifiers are defined in `docs/design/` and `docs/testing/`.
 
@@ -25,13 +25,14 @@ Traceability links each requirement back to where it came from and forward to th
 | [FR15](srs.md#fr15) | Kitchen status updates | must | Assumed persona session (K1) | UC-10, UC-06 | [#26](https://github.com/faryaan-khan/foodorder-system-requirements/issues/26) | KitchenQueueView, OrderStateMachine, OrderEventBus | UT-CORE-05, CT-KITCHEN-02, ST-09, UAT-02, UAT-04 | v0.6.0 | proposed |
 | [FR16](srs.md#fr16) | Menu and availability management | should | Assumed persona session (R1) | UC-11 | [#27](https://github.com/faryaan-khan/foodorder-system-requirements/issues/27) | MenuEditorView, CatalogService | CT-REST-01, ST-10, UAT-05 | v1.0.0 | proposed |
 | [FR17](srs.md#fr17) | Opening hours and preparation time | should | Assumed persona session (R1) | UC-11 | [#28](https://github.com/faryaan-khan/foodorder-system-requirements/issues/28) | StallSettingsView, eta_minutes | UT-CORE-12, CT-REST-02, UAT-05, UT-CORE-06 | v1.0.0 | proposed |
-| [FR18](srs.md#fr18) | Stall administration | could | Assumed persona session (A1) | UC-12 | [#29](https://github.com/faryaan-khan/foodorder-system-requirements/issues/29) | AdminStallsView, CatalogService | CT-ADMIN-01, UAT-09 | v1.0.0 | proposed |
+| [FR18](srs.md#fr18) | Stall administration | could | Assumed persona session (A1) | UC-12 | [#29](https://github.com/faryaan-khan/foodorder-system-requirements/issues/29) | AdminStallsView, CatalogService | CT-ADMIN-01, UAT-09, UT-AUTH-05 | v1.0.0 | changed |
 | [FR19](srs.md#fr19) | Rate a delivered order | should | Assumed persona session (C1) | UC-13 | [#30](https://github.com/faryaan-khan/foodorder-system-requirements/issues/30) | RatingPrompt, rank_stalls | UT-CORE-13, CT-TRACK-04, UAT-07 | v1.0.0 | proposed |
-| [FR20](srs.md#fr20) | Stall staff accounts | should | Assumed persona sessions (R1, K1) | UC-11 | [#35](https://github.com/faryaan-khan/foodorder-system-requirements/issues/35) | StaffAccountsView, AuthService, Permission | CT-REST-03, UT-AUTH-04 | v1.0.0 | proposed |
+| [FR20](srs.md#fr20) | Stall staff accounts | should | Assumed persona sessions (R1, K1) | UC-11 | [#35](https://github.com/faryaan-khan/foodorder-system-requirements/issues/35) | StaffAccountsView, AuthService, Permission | CT-REST-03, UT-AUTH-04, UT-AUTH-05 | v1.0.0 | changed |
+| [FR21](srs.md#fr21) | First-run set-up and sample centre | must | Project owner's decision (CR-05); conflict CF-06 | UC-15 | [#52](https://github.com/faryaan-khan/foodorder-system-requirements/issues/52) | SetupView, SampleCentreSeed, AuthService | CT-SETUP-01, CT-SETUP-02, UT-AUTH-05, ST-13, UAT-09 | v0.4.0 | proposed |
 | [NFR01](srs.md#nfr01) | Load performance | must | Assumed workshop (W1); assumed persona session (C3, slow mobile data) | UC-02, UC-03 | [#13](https://github.com/faryaan-khan/foodorder-system-requirements/issues/13) | ADR-0003, code splitting | PT-01, PT-02 | v1.0.0 | baselined |
 | [NFR02](srs.md#nfr02) | Responsiveness and smooth motion | must | Assumed workshop (W1); design direction | UC-03, UC-04, UC-06 | [#14](https://github.com/faryaan-khan/foodorder-system-requirements/issues/14) | ADR-0004, MotionSystem | PT-03, AT-05, AT-09 | v1.0.0 | baselined |
 | [NFR03](srs.md#nfr03) | Accessibility | must | WCAG 2.2 (D3); assumed persona session (C3) | all | [#15](https://github.com/faryaan-khan/foodorder-system-requirements/issues/15) | MotionSystem, design tokens | AT-01, AT-02, UAT-03, AT-03, AT-04, AT-06, AT-07, AT-08, AT-11, AT-12, AT-13, AT-14, VT-02 | v1.0.0 | baselined |
-| [NFR04](srs.md#nfr04) | Security of credentials and payment data | must | OWASP ASVS 4.0 level 1 (D4) | UC-01, UC-05 | [#16](https://github.com/faryaan-khan/foodorder-system-requirements/issues/16) | AuthService, PaymentStep, ADR-0002 | UT-AUTH-02, ST-06, CT-CHECKOUT-02 | v0.5.0 | baselined |
+| [NFR04](srs.md#nfr04) | Security of credentials and payment data | must | OWASP ASVS 4.0 level 1 (D4) | UC-01, UC-05 | [#16](https://github.com/faryaan-khan/foodorder-system-requirements/issues/16) | AuthService, PaymentStep, ADR-0002 | UT-AUTH-02, ST-06, CT-CHECKOUT-02, CT-SETUP-02, ST-13, UT-AUTH-05 | v0.5.0 | changed |
 | [NFR05](srs.md#nfr05) | Personal data protection | must | Personal Data Protection Act 2010, Malaysia (D2) | UC-01, UC-14 | [#17](https://github.com/faryaan-khan/foodorder-system-requirements/issues/17) | AccountStore, ProfileView | CT-ACC-02, CT-AUTH-01, UAT-10 | v0.4.0 | baselined |
 | [NFR06](srs.md#nfr06) | Reliability of the cart | should | Assumed paper prototype walkthrough (P1) | UC-04 | [#18](https://github.com/faryaan-khan/foodorder-system-requirements/issues/18) | CartRepository, schema validation | UT-WEB-01, UAT-08 | v0.5.0 | baselined |
 | [NFR07](srs.md#nfr07) | Portability and responsive layout | must | Assumed workshop (W1) | all | [#19](https://github.com/faryaan-khan/foodorder-system-requirements/issues/19) | layout tokens | ST-07, AT-10, AT-13, VT-01 | v1.0.0 | baselined |
@@ -60,6 +61,7 @@ Traceability links each requirement back to where it came from and forward to th
 | [UC-12 Manage stalls](use-cases.md#uc-12-manage-stalls) | FR18, NFR12 |
 | [UC-13 Rate delivered order](use-cases.md#uc-13-rate-delivered-order) | FR19 |
 | [UC-14 Delete account](use-cases.md#uc-14-delete-account) | NFR05 |
+| [UC-15 Set up the hawker centre](use-cases.md#uc-15-set-up-the-hawker-centre) | FR21 |
 | Every use case | NFR03, NFR07 |
 
 ## 3. Requirement dependencies
@@ -86,6 +88,7 @@ A row depends on each column marked **D**. Read across to see what a requirement
 | FR18 |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  | D |
 | FR19 |  | D |  |  |  | D |  |  |  |  |  |  |  |  |  |  |
 | FR20 |  |  |  |  |  |  |  |  |  |  |  |  | D |  |  | D |
+| FR21 | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | NFR04 | D |  |  |  |  |  |  | D |  |  |  |  |  |  |  |  |
 | NFR05 | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | NFR06 |  |  |  |  |  |  | D |  |  |  |  |  |  |  |  |  |
@@ -97,9 +100,9 @@ A row depends on each column marked **D**. Read across to see what a requirement
 
 | Measure | Value |
 |---|---|
-| Requirements | 33 (20 functional, 13 non-functional) |
-| MoSCoW | must 22, should 9, could 2, wont 0 |
-| Linked to a use case | 33 of 33 |
-| Linked to a GitHub issue | 33 of 33 |
-| Linked to at least one test | 33 of 33 |
-| Per release | v0.2.0 2, v0.3.0 4, v0.4.0 3, v0.5.0 7, v0.6.0 7, v1.0.0 10 |
+| Requirements | 34 (21 functional, 13 non-functional) |
+| MoSCoW | must 23, should 9, could 2, wont 0 |
+| Linked to a use case | 34 of 34 |
+| Linked to a GitHub issue | 34 of 34 |
+| Linked to at least one test | 34 of 34 |
+| Per release | v0.2.0 2, v0.3.0 4, v0.4.0 4, v0.5.0 7, v0.6.0 7, v1.0.0 10 |
