@@ -110,7 +110,7 @@ The host is TypeScript, so these run in Vitest with `fake-indexeddb` and a stub 
 | No secrets at rest | ST-06 dumps every storage area after registration and a card payment |
 | Card data never reaches the engine | CT-CHECKOUT-02 asserts the engine input and the stored order hold no card fields |
 | Role checks in the engine, not only the view | UT-AUTH-03, CT-ENG-02, ST-06 |
-| Content Security Policy | ST-06 reads the meta policy: no `unsafe-inline` for scripts, `wasm-unsafe-eval` only for the engine, no third-party script origins |
+| Content Security Policy | ST-06 reads the policy the host sends as a response header (ADR-0013): no `unsafe-inline` for scripts, `wasm-unsafe-eval` only for the engine, no third-party script origins, `frame-ancestors 'none'` |
 
 ## 7. Quality gates in CI
 

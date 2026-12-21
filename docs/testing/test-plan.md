@@ -37,7 +37,7 @@ Testing shows the presence of defects, not their absence (Dijkstra). The goal is
 ### 2.2 Out of scope
 
 - Real payment processing. Payment is simulated (FR09); only format checks and the absence of stored card data are tested.
-- A server. The system runs entirely in the browser and is hosted as static files on GitHub Pages (NFR09).
+- A server. The system runs entirely in the browser and is hosted as static files on a free static host, Vercel (NFR09, ADR-0013).
 - Multi-device load. All data lives on one device (NFR09, NFR11), so there is no server load to test; performance testing covers the client only.
 - Third-party services' internal behaviour (hosting, CDN, fonts). Only our integration with them is tested.
 
@@ -196,8 +196,8 @@ Each defect links to the failing test case ID and the requirement ID. A fix PR a
 |---|---|---|
 | Local | Developer runs unit and component tests | Seeded fixtures |
 | CI (GitHub Actions, `ubuntu-latest`) | Every push and PR: lint, type check, unit, component, contract, E2E, axe, visual | Seed catalogue loaded into a fresh browser profile per test |
-| Preview deployment | Per-PR or per-release preview for alpha and beta testing | Demo seed (sample menu) |
-| Production demo | Tagged releases only | Demo seed, reset on deploy |
+| Preview deployment (Vercel) | One per pull request from a branch in this repository, built by CI; used for review, end-to-end checks and alpha and beta testing | Each tester's own browser storage; sample centre loaded from the set-up screen (FR21) |
+| Production (Vercel) | Deployed from `main` after a release is merged | Each visitor's own browser storage; nothing is shared between browsers |
 
 Browsers for E2E: Chromium, Firefox and WebKit through Playwright, plus a mobile viewport (Pixel 7 and iPhone 14 device profiles).
 
