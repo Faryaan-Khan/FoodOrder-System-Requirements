@@ -6,9 +6,31 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
+Walking skeleton. The React front end, the engine host in a Web Worker and the
+Rust order engine compiled to WebAssembly now run together end to end. This
+release proves the architecture; the order rules arrive release by release
+from v0.3.0, which is the first version with screens to use.
+
 ### Added
 
-- MIT licence.
+- Rust order engine workspace in `backend/`: the `fos-core` rules library and the `fos-engine` WebAssembly package. This release's slice formats prices in ringgit from integer sen (NFR10). (#44)
+- React and TypeScript front end in `frontend/`: app shell with routes for stalls, cart, checkout, orders, kitchen and stall management, and motion that follows the device's reduced-motion setting with an in-app override (NFR02, NFR03). (#37)
+- Engine host that serves the engine contract from a Web Worker on top of the Rust core, with IndexedDB storage and version checks, live updates between tabs and PBKDF2 password hashing. (#43)
+- Engine check screen at the start page: shows that the WebAssembly core is loaded, its version, and a price formatted by the Rust core. (#54)
+- FR21 first-run set-up and sample centre, specified through change request CR-05 and added to the engine contract with temporary passwords. (#45, #48)
+- CI: engine smoke test, front end tests against the real Rust core, Playwright end-to-end tests, and release notes that open with the live app link. (#40, #55)
+- MIT licence. (#53)
+
+### Changed
+
+- NFR09: the app is hosted free on Vercel instead of GitHub Pages, with a preview address for every pull request (change request CR-06, ADR-0013). (#55, #56, #57)
+- Changelog notes are now written in pull request descriptions and collected into this file at release. (#55)
+
+### Fixed
+
+- The front end's test core implements the first-run checks added to the contract. (#63)
 
 ## [0.1.0] - 2026-12-20
 
@@ -24,7 +46,7 @@ system must do, how it is designed and how it will be verified.
 - CI for documentation, the React front end and the Rust code, which runs each part once its folder exists.
 - Pull request checks for Conventional Commits titles, branch names and area labels.
 - GitHub Pages deployment of the front end from `main`.
-- A manual **Release** workflow that tags `main`, publishes notes from this changelog with built files attached, and closes the milestone.
+- A manual **Release** workflow that tags `main`, publishes notes from this changelog with a link to the live app and built files attached, and closes the milestone.
 - Dependabot updates for GitHub Actions, npm and Cargo.
 - `CONTRIBUTING.md` with the branch, commit, pull request, versioning, release and change control rules, and `SECURITY.md`.
 - Requirements engineering documents in `docs/requirements/`: stakeholders and personas, elicitation record, SRS, 14 use cases, validation record and a traceability matrix generated from the requirements catalogue.
@@ -37,5 +59,6 @@ system must do, how it is designed and how it will be verified.
 
 - FR14: the kitchen queue groups orders as New, Accepted, Preparing and Ready (change request CR-04).
 
-[Unreleased]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/releases/tag/v0.1.0

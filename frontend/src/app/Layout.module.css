@@ -1,0 +1,73 @@
+/* Structural layout only. The look arrives with the design direction. */
+.shell {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.skip {
+  position: absolute;
+  left: var(--sp-3);
+  top: calc(-1 * var(--sp-7));
+  z-index: 10;
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--fg);
+  color: var(--bg);
+}
+.skip:focus {
+  top: var(--sp-3);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--sp-3) var(--gutter);
+  border-bottom: var(--rule);
+}
+
+.brand {
+  font-weight: 800;
+  text-decoration: none;
+  min-height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+}
+
+.nav {
+  display: flex;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  text-decoration: none;
+}
+.active {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+.alert {
+  max-width: var(--content-max);
+  margin: var(--sp-3) auto 0;
+  padding: var(--sp-3) var(--gutter);
+  border: var(--rule);
+}
+
+.main {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--sp-5) var(--gutter) var(--sp-7);
+}
+.main:focus {
+  outline: none;
+}

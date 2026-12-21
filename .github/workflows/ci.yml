@@ -22,6 +22,7 @@ jobs:
       backend: ${{ steps.parts.outputs.backend }}
       docs: ${{ steps.parts.outputs.docs }}
       wasm: ${{ steps.parts.outputs.wasm }}
+      engine: ${{ steps.parts.outputs.engine }}
     steps:
       - uses: actions/checkout@v4
       - id: parts
@@ -30,6 +31,7 @@ jobs:
           [ -f frontend/package.json ] && echo "frontend=true" >> "$GITHUB_OUTPUT" || echo "frontend=false" >> "$GITHUB_OUTPUT"
           [ -f backend/Cargo.toml ] && echo "backend=true" >> "$GITHUB_OUTPUT" || echo "backend=false" >> "$GITHUB_OUTPUT"
           [ -f backend/Cargo.toml ] && echo "wasm=true" >> "$GITHUB_OUTPUT" || echo "wasm=false" >> "$GITHUB_OUTPUT"
+          [ -f backend/crates/fos-engine/Cargo.toml ] && echo "engine=true" >> "$GITHUB_OUTPUT" || echo "engine=false" >> "$GITHUB_OUTPUT"
           [ -d docs ] && echo "docs=true" >> "$GITHUB_OUTPUT" || echo "docs=false" >> "$GITHUB_OUTPUT"
           echo "### Parts found" >> "$GITHUB_STEP_SUMMARY"
           for p in frontend/package.json backend/Cargo.toml docs; do
@@ -127,14 +129,46 @@ jobs:
         if: needs.detect.outputs.wasm == 'true'
         run: cargo install wasm-pack --version 0.13.1 --locked
       - run: npm ci
+      - name: Build the Rust core for the tests
+        if: needs.detect.outputs.engine == 'true'
+        run: npm run wasm --if-present
       - name: Lint
         run: npm run lint --if-present
       - name: Type check
         run: npm run typecheck --if-present
+      - name: Unit and component tests (against the real Rust core)
+        if: needs.detect.outputs.engine == 'true'
+        env:
+          # Set only when the engine exists: the host suite then fails instead of
+          # falling back to the TypeScript test double if the core does not load.
+          FOS_ENGINE_PKG: ${{ github.workspace }}/backend/crates/fos-engine/pkg
+        run: npm test --if-present
       - name: Unit and component tests
+        if: needs.detect.outputs.engine != 'true'
         run: npm test --if-present
       - name: Build
         run: npm run build
+      - id: e2e
+        name: Check for end-to-end tests
+        run: |
+          if [ "$(npm pkg get 'scripts.test:e2e')" != "{}" ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "present=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Install the Playwright browser
+        if: steps.e2e.outputs.present == 'true'
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests
+        if: steps.e2e.outputs.present == 'true'
+        run: npm run test:e2e
+      - name: Keep the Playwright report
+        if: failure() && steps.e2e.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          if-no-files-found: ignore
+          retention-days: 7
 
   backend:
     name: Rust (fmt, clippy, test)
@@ -169,10 +203,47 @@ jobs:
           rustup component add llvm-tools-preview
           cargo llvm-cov -p fos-core --fail-under-lines 85 --summary-only
 
+  wasm-smoke:
+    name: WebAssembly engine smoke test
+    needs: detect
+    if: needs.detect.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - id: smoke
+        name: Skip until the smoke test exists
+        run: |
+          if [ -f crates/fos-engine/tests/smoke.mjs ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "No backend/crates/fos-engine/tests/smoke.mjs yet, smoke test skipped." >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.smoke.outputs.present == 'true'
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        if: steps.smoke.outputs.present == 'true'
+        with:
+          workspaces: backend
+      - uses: actions/setup-node@v4
+        if: steps.smoke.outputs.present == 'true'
+        with:
+          node-version: 22
+      - name: Install wasm-pack
+        if: steps.smoke.outputs.present == 'true'
+        run: cargo install wasm-pack --version 0.13.1 --locked
+      - name: Build the engine for Node
+        if: steps.smoke.outputs.present == 'true'
+        run: wasm-pack build crates/fos-engine --target nodejs --out-dir pkg-node
+      - name: Run the smoke test
+        if: steps.smoke.outputs.present == 'true'
+        run: node crates/fos-engine/tests/smoke.mjs crates/fos-engine/pkg-node
+
   ci-ok:
     name: CI passed
     if: always()
-    needs: [detect, docs, frontend, backend]
+    needs: [detect, docs, frontend, backend, wasm-smoke]
     runs-on: ubuntu-latest
     steps:
       - name: Fail if any required job failed

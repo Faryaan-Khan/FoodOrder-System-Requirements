@@ -57,6 +57,9 @@ jobs:
           echo "Releasing v$VERSION (previous: ${LATEST:-none})"
 
       - name: Take the notes for this version from CHANGELOG.md
+        env:
+          # Production address on Vercel; set it under Settings > Secrets and variables > Actions > Variables.
+          LIVE_APP_URL: ${{ vars.LIVE_APP_URL }}
         run: |
           python3 - <<'PY'
           import os, re, sys
@@ -66,7 +69,9 @@ jobs:
           if not m or not m.group(1).strip():
               print(f"::error::CHANGELOG.md has no '## [{v}]' section. Move the Unreleased entries under a new heading '## [{v}] - YYYY-MM-DD' in the release PR, merge it, then run this again.")
               sys.exit(1)
-          open('release-notes.md', 'w', encoding='utf-8').write(m.group(1).strip() + '\n')
+          live = os.environ.get('LIVE_APP_URL', '').strip()
+          head = f"**Live app:** {live}\n\n" if live else ""
+          open('release-notes.md', 'w', encoding='utf-8').write(head + m.group(1).strip() + '\n')
           PY
 
       - name: Package the documentation
