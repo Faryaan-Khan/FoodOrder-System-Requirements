@@ -94,6 +94,29 @@ export function createFakeCore(): FosCore {
     },
     allowed_actions: () => [] as OrderAction[],
 
+    // First run (FR21), mirroring fos-core's auth.rs.
+    validate_centre_setup(input, hasAdmin) {
+      return hasAdmin ? err('forbidden', 'This centre has already been set up.') : core.validate_registration(input);
+    },
+    can_load_sample: (hasAdmin, hasStalls) =>
+      hasAdmin || hasStalls
+        ? err('forbidden', 'The sample centre can only be loaded into an empty browser.')
+        : ok(null),
+    can_remove_sample: (actor, sampleLoaded) => {
+      if (actor.role !== 'admin') return err('forbidden', 'Only the administrator can do that.');
+      return sampleLoaded ? ok(null) : err('forbidden', 'There is no sample centre to remove.');
+    },
+    validate_password_change: (newPassword, sameAsCurrent) => {
+      const field_errors =
+        [...newPassword].length < 8
+          ? [{ field: 'new_password', message: 'must be at least 8 characters' }]
+          : sameAsCurrent
+            ? [{ field: 'new_password', message: 'must be different from your current password' }]
+            : [];
+      return field_errors.length
+        ? { ok: false, error: { code: 'validation_failed', message: 'Choose a different password.', field_errors } }
+        : ok(null);
+    },
     validate_registration: (input) => {
       const field_errors = [
         ...(input.name.trim().length >= 1 && input.name.length <= 80
