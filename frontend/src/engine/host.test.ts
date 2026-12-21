@@ -484,7 +484,7 @@ describe.each(cores)('engine host on the %s', (_name, core) => {
       const other = await openTab({ sample: false });
       await expect(
         other.setUpCentre({ name: 'Someone', email: 'other@example.com', password: 'another password' }),
-      ).rejects.toMatchObject({ code: 'forbidden' });
+      ).rejects.toMatchObject({ code: 'forbidden', message: 'This centre has already been set up.' });
     });
 
     it('makes a stall owner choose a new password before anything else', async () => {
@@ -507,6 +507,11 @@ describe.each(cores)('engine host on the %s', (_name, core) => {
       });
       await expect(owner.changePassword('temporary 1', 'temporary 1')).rejects.toMatchObject({
         code: 'validation_failed',
+        field_errors: [{ field: 'new_password', message: 'must be different from your current password' }],
+      });
+      await expect(owner.changePassword('temporary 1', 'short')).rejects.toMatchObject({
+        code: 'validation_failed',
+        field_errors: [{ field: 'new_password', message: 'must be at least 8 characters' }],
       });
       await expect(owner.changePassword('wrong', 'my own password')).rejects.toMatchObject({
         code: 'invalid_credentials',
@@ -595,7 +600,14 @@ describe.each(partialCores)('CT-ENG-01 engine host on a core without every funct
   });
 
   it('refuses work that needs a later core with a clear engine error, not a crash', async () => {
-    await expect(engine.listStalls()).rejects.toMatchObject({
+    // Pick an operation whose core function this build lacks.
+    const has = coreFunctions(partial());
+    const call = !has.includes('rank_stalls')
+      ? () => engine.listStalls()
+      : !has.includes('can_load_sample')
+        ? () => engine.loadSampleCentre()
+        : () => engine.setUpCentre({ name: 'Mei Lin Tan', email: 'boss@example.com', password: 'centre password' });
+    await expect(call()).rejects.toMatchObject({
       code: 'internal',
       message: 'This part of the ordering system arrives in a later release.',
     });
