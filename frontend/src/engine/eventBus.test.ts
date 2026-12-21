@@ -78,6 +78,7 @@ describe('UT-CORE-14 event bus across channel objects', () => {
     subscriber.deliver({ hello: 'world' } as unknown as EngineEvent);
     expect(listener).not.toHaveBeenCalled();
     expect(isEngineEvent(placed('a', 1))).toBe(true);
+    expect(isEngineEvent({ type: 'centre.reset' })).toBe(true);
   });
 
   it('keeps delivering when one listener throws', () => {

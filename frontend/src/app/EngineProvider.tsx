@@ -2,7 +2,13 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { startEngine, type EngineClient } from '../engine/host';
 
 type EngineState =
-  { status: 'starting' } | { status: 'ready'; engine: EngineClient } | { status: 'failed'; error: Error };
+  | { status: 'starting' }
+  | {
+      status: 'ready';
+      engine: EngineClient;
+      /** Counts centre.reset events, so screens reload (FR21). */ resets: number;
+    }
+  | { status: 'failed'; error: Error };
 
 const EngineContext = createContext<EngineState>({ status: 'starting' });
 
@@ -15,7 +21,18 @@ type Props = {
 
 /** Starts the engine worker for this tab and shares it with every screen. */
 export function EngineProvider({ children, engine, start = startEngine }: Props) {
-  const [state, setState] = useState<EngineState>(engine ? { status: 'ready', engine } : { status: 'starting' });
+  const [state, setState] = useState<EngineState>(
+    engine ? { status: 'ready', engine, resets: 0 } : { status: 'starting' },
+  );
+  const ready = state.status === 'ready' ? state.engine : null;
+
+  useEffect(() => {
+    if (!ready) return;
+    return ready.subscribe((event) => {
+      if (event.type !== 'centre.reset') return;
+      setState((current) => (current.status === 'ready' ? { ...current, resets: current.resets + 1 } : current));
+    });
+  }, [ready]);
 
   useEffect(() => {
     if (engine) return;
@@ -24,7 +41,7 @@ export function EngineProvider({ children, engine, start = startEngine }: Props)
     start().then(
       (client) => {
         started = client;
-        if (live) setState({ status: 'ready', engine: client });
+        if (live) setState({ status: 'ready', engine: client, resets: 0 });
         else client.dispose();
       },
       (error: unknown) =>

@@ -1,11 +1,11 @@
 import { systemClock, type Clock } from './clock';
-import { openDatabase, transact, type DbSchema } from './storage';
+import type { EngineEvent, FosCore } from './contract';
+import { createHostEngine, type HostDeps, type HostEngine } from './orderEngine';
+import { openDatabase, type DbSchema } from './storage';
 
 /**
- * Engine running inside the worker. It owns storage and the event bus; order
- * decisions come from the Rust core (fos-engine, WebAssembly) once the engine
- * contract in docs/design/api/engine-api.ts lands. Until then it exposes the
- * plumbing calls the app shell needs.
+ * IndexedDB layout for the engine host. Bump `version` and add to `stores`
+ * when the layout changes; openDatabase only adds what is missing.
  */
 export const ENGINE_SCHEMA: DbSchema = {
   name: 'fos',
@@ -16,7 +16,7 @@ export const ENGINE_SCHEMA: DbSchema = {
       name: 'accounts',
       keyPath: 'id',
       indexes: [
-        { name: 'by_email', keyPath: 'email', unique: true },
+        { name: 'by_email', keyPath: 'email_key', unique: true },
         { name: 'by_stall', keyPath: 'stall_id' },
       ],
     },
@@ -32,6 +32,7 @@ export const ENGINE_SCHEMA: DbSchema = {
       keyPath: 'id',
       indexes: [
         { name: 'by_customer', keyPath: 'customer_id' },
+        { name: 'by_status', keyPath: 'status' },
         { name: 'by_stall_status', keyPath: ['stall_id', 'status'] },
       ],
     },
@@ -40,30 +41,31 @@ export const ENGINE_SCHEMA: DbSchema = {
   ],
 };
 
-export type EngineHealth = { ready: true; schemaVersion: number; startedAt: number; now: number };
-
-export interface EngineCore {
-  health(): Promise<EngineHealth>;
-}
-
 export type EngineDeps = {
+  core: FosCore;
   clock?: Clock;
   indexedDB?: IDBFactory;
+  publish: (event: EngineEvent) => void;
+  onToken?: (token: string | null, remember: boolean) => void;
+  iterations?: number;
+  online?: () => boolean;
+  info?: HostDeps['info'];
 };
 
-export async function createEngine(deps: EngineDeps = {}): Promise<EngineCore> {
+/** Opens storage and returns the host engine. An empty browser starts at the first-run screen. */
+export async function createEngine(deps: EngineDeps): Promise<HostEngine> {
   const clock = deps.clock ?? systemClock;
   const db = await openDatabase(ENGINE_SCHEMA, deps.indexedDB ?? indexedDB);
-  const startedAt = clock.now();
-
-  await transact(db, 'meta', 'readwrite', async (tx) => {
-    const existing = await tx.get<{ key: string; value: number }>('meta', 'created_at');
-    if (!existing) await tx.put('meta', { key: 'created_at', value: startedAt });
+  return createHostEngine({
+    db,
+    core: deps.core,
+    clock,
+    publish: deps.publish,
+    onToken: deps.onToken,
+    iterations: deps.iterations,
+    online: deps.online,
+    info: deps.info,
   });
-
-  return {
-    async health() {
-      return { ready: true, schemaVersion: ENGINE_SCHEMA.version, startedAt, now: clock.now() };
-    },
-  };
 }
+
+export type { HostEngine };
