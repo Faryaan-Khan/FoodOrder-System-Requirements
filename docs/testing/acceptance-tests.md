@@ -19,7 +19,7 @@ flowchart LR
 | 1. Define acceptance criteria | Written as fit criteria for each requirement in the catalogue. Each one is measurable. | `fit` entries in `requirements.yml` |
 | 2. Plan acceptance testing | Decide who tests, on which devices, which scenarios and when, for this release. | Section 4 of the release test report |
 | 3. Derive acceptance tests | Turn the fit criteria into the scenarios below, written from the personas. | `UAT-*` cases |
-| 4. Run acceptance tests | Run on the preview deployment, on the testers' own phones and laptops, with the seed hawker centre. | Results in the release test report |
+| 4. Run acceptance tests | Run on the preview deployment, on the testers' own phones and laptops, with the sample centre loaded (FR21). | Results in the release test report |
 | 5. Negotiate test results | Each failure is reviewed: a defect, a requirement change request, or acceptable for this release. The outcome is recorded. | Bug issues or change requests |
 | 6. Accept or reject | The product owner records the decision and the reason. | "Accepted" or "Rejected" in the release test report |
 
@@ -36,7 +36,7 @@ Because the system keeps its data in the browser (NFR09), roles that must see ea
 
 ## 3. Scenarios
 
-Each scenario runs from a fresh browser profile with the seed data loaded, unless it says otherwise. The **pass rule** is what the product owner checks to call the scenario passed.
+Each scenario runs from a fresh browser profile with the sample centre loaded from the set-up screen (FR21), unless it says otherwise. The sample logins shown on the sign-in screen give the stall owner, kitchen staff and customer roles. The **pass rule** is what the product owner checks to call the scenario passed.
 
 ### UAT-01 First order on a phone
 
@@ -120,15 +120,16 @@ Each scenario runs from a fresh browser profile with the seed data loaded, unles
 
 **Pass rule:** the stall list and menus load offline with a clear banner; the cart is still there; ordering explains that it needs a connection and works once the connection is back.
 
-### UAT-09 Onboard and suspend a stall
+### UAT-09 Set up a centre, onboard and suspend a stall
 
-> The hawker centre administrator adds a new stall and later suspends another.
+> A hawker centre manager starts the app for the first time, adds a stall and later suspends another.
 
-1. As the administrator, create a stall with its owner account.
-2. As the new owner, add one available item and create a kitchen staff account.
-3. As the administrator, suspend a different stall.
+1. In a fresh browser profile, choose **Set up your centre** and create the administrator account.
+2. Create a stall and assign its owner account with a temporary password.
+3. Sign in as the new owner with the temporary password, set a new password, add one available item and create a kitchen staff account.
+4. As the administrator, create a second stall, then suspend it.
 
-**Pass rule:** the new stall appears to customers only once it has an available item; the staff account sees only its own stall's queue; the suspended stall disappears from customers at once while its owner can still sign in and read past orders.
+**Pass rule:** the set-up screen appears only on the first run; the owner can do nothing until a new password is set; the new stall appears to customers only once it has an available item; the staff account sees only its own stall's queue; the suspended stall disappears from customers at once while its owner can still sign in and read past orders.
 
 ### UAT-10 Manage my account and delete my data
 
