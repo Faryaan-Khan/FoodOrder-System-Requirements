@@ -81,6 +81,10 @@ export class Tx {
     await request(this.raw.objectStore(store).put(value));
   }
 
+  async clear(store: string): Promise<void> {
+    await request(this.raw.objectStore(store).clear());
+  }
+
   async delete(store: string, key: IDBValidKey): Promise<void> {
     await request(this.raw.objectStore(store).delete(key));
   }

@@ -104,6 +104,7 @@ const EVENT_TYPES = new Set([
   'stall.changed',
   'settings.changed',
   'session.ended',
+  'centre.reset',
 ]);
 
 export function isEngineEvent(value: unknown): value is EngineEvent {

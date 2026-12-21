@@ -6,7 +6,8 @@ import { paths } from './paths';
 import styles from './Layout.module.css';
 
 const nav = [
-  { to: paths.home, label: 'Stalls', end: true },
+  { to: paths.home, label: 'Engine', end: true },
+  { to: paths.stalls, label: 'Stalls' },
   { to: paths.cart, label: 'Cart' },
   { to: paths.orders, label: 'Orders' },
 ];
@@ -55,7 +56,8 @@ export function Layout() {
       </header>
       {engine.status === 'failed' && (
         <p role="alert" className={styles.alert}>
-          This browser could not open local storage, so orders can't be saved. Private browsing can cause this.
+          The ordering system couldn't start in this browser. Try reloading, or a different browser if you're in private
+          browsing.
         </p>
       )}
       <main id="main" tabIndex={-1} className={styles.main}>

@@ -1,21 +1,23 @@
 # Web front end
 
 React 19 + TypeScript + Vite. The whole system runs in the browser and is
-served as static files from GitHub Pages (NFR09, ADR-0002).
+served as static files from Vercel (NFR09, ADR-0002, ADR-0013).
 
 ## Commands
 
-| Command             | What it does                                                                  |
-| ------------------- | ----------------------------------------------------------------------------- |
-| `npm ci`            | Install exact dependency versions from `package-lock.json`                    |
-| `npm run dev`       | Start the dev server on http://localhost:5173                                 |
-| `npm run lint`      | ESLint (including accessibility rules) and Prettier check                     |
-| `npm run typecheck` | TypeScript in strict mode, app and tooling                                    |
-| `npm test`          | Unit and component tests with Vitest                                          |
-| `npm run build`     | Production build to `dist/`, plus `dist/404.html` so deep links load on Pages |
-| `npm run format`    | Rewrite files with Prettier                                                   |
+| Command             | What it does                                               |
+| ------------------- | ---------------------------------------------------------- |
+| `npm ci`            | Install exact dependency versions from `package-lock.json` |
+| `npm run dev`       | Start the dev server on http://localhost:5173              |
+| `npm run lint`      | ESLint (including accessibility rules) and Prettier check  |
+| `npm run typecheck` | TypeScript in strict mode, app and tooling                 |
+| `npm test`          | Unit and component tests with Vitest                       |
+| `npm run build`     | Production build to `dist/`                                |
+| `npm run format`    | Rewrite files with Prettier                                |
 
-Set `VITE_BASE_PATH=/foodorder-system-requirements/` when building for Pages.
+Vercel serves the app from the site root and sends every unknown path to
+`index.html`, so deep links load. `VITE_BASE_PATH` overrides the base path if
+the app is ever hosted under a sub-path.
 
 ## Layout
 
@@ -49,9 +51,30 @@ Views never touch storage. They call one async `OrderEngine` interface
 - **Sessions** (`engine/session.ts`): per tab in `sessionStorage`, so a
   customer tab and a kitchen tab can run side by side.
 - **Clock** (`engine/clock.ts`): system, scaled (demo speed) and manual (tests).
-- **Core port** (`engine/core.ts`): the pure functions the Rust core exposes
-  through WebAssembly. The host does the I/O around them and holds no business
-  rules.
+- **Core port** (`engine/core.ts`): the `FosCore` functions the Rust core
+  exposes through WebAssembly. The host does the I/O around them and holds no
+  business rules.
+- **Host** (`engine/orderEngine.ts`): every `OrderEngine` operation. It
+  re-reads the session and account on each call, asks the core to decide,
+  writes the result in one transaction with a version check and publishes the
+  event after the commit. Each open tab ticks the simulated delivery provider
+  once a second.
+- **First run** (`engine/sample.ts`, `engine/sampleCentreSeed.ts`): every
+  browser holds its own centre, so an empty browser starts at the set-up
+  screen. "Set up your centre" creates the administrator; "Load sample centre"
+  writes six sample stalls with menus and one sample account per role. The
+  sample passwords are in the code by design and listed on the sign-in screen;
+  they are hashed like any other password (NFR04). The administrator can
+  remove the sample centre to start again. Accounts made with a temporary
+  password must choose a new one at first sign-in (FR18).
+
+### Engine tests
+
+`src/engine/host.test.ts` drives the host over the same RPC path the worker
+uses. It always runs against a test double of the core, and also against the
+real `fos-engine` package once `npm run wasm` has built it (or when
+`FOS_ENGINE_PKG` points at a wasm-pack `pkg` folder), so the TypeScript host and
+the Rust core are checked against each other.
 
 ## Motion
 
@@ -62,7 +85,7 @@ movement becomes a short cross-fade and GSAP timelines finish instantly.
 
 ## Security
 
-The build adds a Content Security Policy meta tag (Pages cannot send
-headers): everything from this origin only, with `'wasm-unsafe-eval'` so the
-engine can load WebAssembly. Fonts are self-hosted from npm packages; nothing
+Vercel sends the Content Security Policy and the other security headers from
+`vercel.json` (ADR-0013): everything from this origin only, with
+`'wasm-unsafe-eval'` so the engine can load WebAssembly. Fonts are self-hosted from npm packages; nothing
 is fetched from another origin.
