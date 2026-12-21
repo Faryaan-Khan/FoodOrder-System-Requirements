@@ -1,6 +1,6 @@
 # ADR-0002: Static, in-browser architecture on GitHub Pages
 
-- **Status:** Accepted
+- **Status:** Accepted; hosting part superseded by [ADR-0013](0013-static-hosting-on-vercel.md) (Vercel instead of GitHub Pages)
 - **Date:** 2026-12-20
 - **Requirements:** NFR09, NFR04, FR09
 

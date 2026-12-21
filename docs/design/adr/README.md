@@ -5,7 +5,7 @@ Each record follows the same format: context, decision, consequences and alterna
 | ADR | Decision | Requirements | Status |
 | --- | --- | --- | --- |
 | [ADR-0001](0001-monorepo-with-ci-gated-pull-requests-and-recorded-decisions.md) | Monorepo with CI-gated pull requests and recorded decisions | NFR08 | Accepted |
-| [ADR-0002](0002-static-in-browser-architecture-on-github-pages.md) | Static, in-browser architecture on GitHub Pages | NFR09, NFR04, FR09 | Accepted |
+| [ADR-0002](0002-static-in-browser-architecture-on-github-pages.md) | Static, in-browser architecture on GitHub Pages | NFR09, NFR04, FR09 | Accepted; hosting superseded by ADR-0013 |
 | [ADR-0003](0003-react-typescript-and-vite-with-route-level-code-splitting.md) | React, TypeScript and Vite with route-level code splitting | NFR01, NFR07 | Accepted |
 | [ADR-0004](0004-motion-system-on-the-compositor-respecting-reduced-motion.md) | Motion system on the compositor, respecting reduced motion | NFR02, NFR03 | Accepted |
 | [ADR-0005](0005-rust-functional-core-with-a-typescript-imperative-shell.md) | Rust functional core with a TypeScript imperative shell | NFR08, NFR10, NFR12, FR06 | Accepted |
@@ -16,3 +16,4 @@ Each record follows the same format: context, decision, consequences and alterna
 | [ADR-0010](0010-simulated-delivery-through-a-deterministic-plan.md) | Simulated delivery through a deterministic plan | FR06, NFR11 | Accepted |
 | [ADR-0011](0011-offline-start-with-a-service-worker.md) | Offline start with a service worker | NFR13, NFR06 | Accepted |
 | [ADR-0012](0012-engine-contract-as-typescript-not-openapi.md) | Engine contract as TypeScript, not OpenAPI | NFR08, NFR09, NFR12 | Accepted |
+| [ADR-0013](0013-static-hosting-on-vercel.md) | Static hosting on Vercel | NFR09, NFR04, NFR13 | Accepted |
