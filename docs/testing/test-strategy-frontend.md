@@ -36,7 +36,7 @@ Part of the [Master Test Plan](test-plan.md). Applies to everything under `front
 
 ## 5. End-to-end tests
 
-Playwright runs against the built static site (`vite preview` locally, the GitHub Pages deployment after release) with the seed catalogue. Each test gets a fresh browser context, so IndexedDB starts empty and tests can run in parallel. Customer and kitchen views run in separate tabs of the same context, which share IndexedDB and BroadcastChannel as they would on a real device.
+Playwright runs against the built static site (`vite preview` locally, the pull request's preview deployment in review, and the production deployment after release) with the seed catalogue. Each test gets a fresh browser context, so IndexedDB starts empty and tests can run in parallel. Customer and kitchen views run in separate tabs of the same context, which share IndexedDB and BroadcastChannel as they would on a real device.
 
 Projects: Chromium, Firefox, WebKit, plus `Pixel 7` and `iPhone 14` device profiles.
 

@@ -17,6 +17,10 @@ Closes #
 - [ ] CI, tooling or repository process
 - [ ] Breaking change (needs a major or, before 1.0.0, a minor version bump)
 
+## Changelog
+
+<!-- What a user would notice, one line each, written for the release notes. Write "None" for internal changes. Do not edit CHANGELOG.md here. -->
+
 ## How it was verified
 
 <!-- Test case IDs run, commands, screenshots or a short screen recording for UI work. -->
@@ -27,6 +31,6 @@ Closes #
 - [ ] The branch name follows `CONTRIBUTING.md`
 - [ ] CI passes
 - [ ] Traceability is updated: requirement IDs appear in the code, tests or docs this PR touches
-- [ ] `CHANGELOG.md` has a line under **Unreleased** for anything a user would notice
+- [ ] User-visible changes are listed under **Changelog** above (`CHANGELOG.md` is updated only in the release commit)
 - [ ] UI work was checked against the design spec, including reduced motion and keyboard use
 - [ ] The milestone is set to the release this PR belongs to
