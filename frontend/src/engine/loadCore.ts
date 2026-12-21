@@ -18,6 +18,16 @@ export async function loadCore(): Promise<FosCore> {
   return pkg as unknown as FosCore;
 }
 
+const manifests = import.meta.glob<string>('../../../backend/crates/fos-engine/pkg/package.json', {
+  eager: true,
+  import: 'version',
+});
+
+/** The fos-engine package version from wasm-pack's manifest, or null before it is built. */
+export function coreVersion(): string | null {
+  return Object.values(manifests)[0] ?? null;
+}
+
 export function coreIsBuilt(): boolean {
   return Object.keys(packages).length > 0;
 }

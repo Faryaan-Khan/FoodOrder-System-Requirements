@@ -1,6 +1,6 @@
 import type { EngineError, EngineEvent, OrderEngine } from './contract';
 import type { EngineDeps, HostEngine } from './engine';
-import type { FirstRunOperations } from './orderEngine';
+import type { DiagnosticOperations, FirstRunOperations } from './orderEngine';
 import { createSubscriber } from './eventBus';
 import { createRpcClient, exposeRpc, RemoteError, type AsyncApi } from './rpc';
 import { readToken, writeToken } from './session';
@@ -8,7 +8,8 @@ import type { WorkerNotice } from './worker';
 
 /** What the views use: the contract's OrderEngine and the first-run operations, plus cleanup. */
 export type EngineClient = Omit<OrderEngine, 'subscribe'> &
-  FirstRunOperations & {
+  FirstRunOperations &
+  DiagnosticOperations & {
     /** Like OrderEngine.subscribe, with `centre.reset` included (see contract.ts). */
     subscribe(listener: (event: EngineEvent) => void): () => void;
     dispose(): void;

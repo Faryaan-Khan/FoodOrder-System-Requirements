@@ -588,6 +588,12 @@ describe.each(partialCores)('CT-ENG-01 engine host on a core without every funct
   });
   afterEach(() => engine.dispose());
 
+  it('starts and reports which core functions the build has', async () => {
+    const info = await engine.getEngineInfo();
+    expect(info.core.functions).toContain('format_myr');
+    expect(info.core.sample_price).toBe('RM 12.90');
+  });
+
   it('refuses work that needs a later core with a clear engine error, not a crash', async () => {
     await expect(engine.listStalls()).rejects.toMatchObject({
       code: 'internal',

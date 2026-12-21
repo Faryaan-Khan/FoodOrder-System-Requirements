@@ -28,15 +28,15 @@ function renderAt(path: string, engine: EngineClient | 'fail' = fakeEngine) {
 }
 
 describe('app shell', () => {
-  it('renders the stall list at the root with one main landmark', async () => {
-    renderAt('/');
+  it('renders the stall list with one main landmark', async () => {
+    renderAt('/stalls');
     expect(await screen.findByRole('heading', { level: 1, name: 'Stalls' })).toBeInTheDocument();
     expect(screen.getAllByRole('main')).toHaveLength(1);
     await waitFor(() => expect(document.title).toBe('Stalls · Food Order'));
   });
 
   it('offers a skip link to the main content', async () => {
-    renderAt('/');
+    renderAt('/stalls');
     const skip = await screen.findByRole('link', { name: 'Skip to content' });
     expect(skip).toHaveAttribute('href', '#main');
   });
@@ -50,7 +50,7 @@ describe('app shell', () => {
 
   it('navigates between screens', async () => {
     setMotionSetting('reduced');
-    renderAt('/');
+    renderAt('/stalls');
     await screen.findByRole('heading', { name: 'Stalls' });
     await userEvent.click(screen.getByRole('link', { name: 'Orders' }));
     const heading = await screen.findByRole('heading', { name: 'Your orders' });
@@ -60,14 +60,14 @@ describe('app shell', () => {
   });
 
   it('does not move focus on the first page load', async () => {
-    renderAt('/');
+    renderAt('/stalls');
     const heading = await screen.findByRole('heading', { name: 'Stalls' });
     expect(heading).not.toHaveFocus();
   });
 
   it('lets the new page take clicks while the old one is still leaving', async () => {
     setMotionSetting('full');
-    renderAt('/');
+    renderAt('/stalls');
     await screen.findByRole('heading', { name: 'Stalls' });
     await userEvent.click(screen.getByRole('link', { name: 'Orders' }));
     await screen.findByRole('heading', { name: 'Your orders' });
@@ -99,12 +99,12 @@ describe('app shell', () => {
   });
 
   it('tells the visitor when local storage could not open', async () => {
-    renderAt('/', 'fail');
+    renderAt('/stalls', 'fail');
     expect(await screen.findByRole('alert')).toHaveTextContent("couldn't start in this browser");
   });
 
   it('AT-01 has no detectable accessibility problems on the shell', async () => {
-    const { container } = renderAt('/');
+    const { container } = renderAt('/stalls');
     await screen.findByRole('heading', { name: 'Stalls' });
     expect(await axeViolations(container)).toEqual([]);
   });
