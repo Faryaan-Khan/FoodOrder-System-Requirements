@@ -17,6 +17,7 @@ classDiagram
         +String email
         +Id? stall_id
         +DateTime created_at
+        +bool must_change_password
     }
     class Credential {
         +Id account_id
@@ -332,7 +333,8 @@ The React side is owned by the front end work; this outline names the components
 | `CheckoutView`, `PaymentStep` | Address, payment, place order | FR05, FR09 |
 | `TrackingView`, `RatingPrompt` | Status timeline, ETA, rating | FR06, FR12, FR19 |
 | `HistoryView` | Past orders and reorder | FR10 |
-| `SignInView`, `RegisterView`, `ProfileView`, `AddressForm` | Accounts and addresses | FR01, FR11, NFR05 |
+| `SetupView` | "Set up your centre" or "Load sample centre" in a new browser | NFR09, NFR12 |
+| `SignInView`, `RegisterView`, `ProfileView`, `AddressForm` | Accounts and addresses; the sign-in screen lists sample logins when the sample centre is loaded | FR01, FR11, NFR05 |
 | `KitchenQueueView` | Queue columns and one-tap moves | FR14, FR15 |
 | `MenuEditorView`, `StallSettingsView`, `StaffAccountsView` | Stall owner screens | FR16, FR17, FR20 |
 | `AdminStallsView`, `PlatformSettingsView` | Administrator screens | FR05, FR18 |

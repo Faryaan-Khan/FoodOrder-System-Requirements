@@ -56,6 +56,7 @@ flowchart LR
 
 | Use case | Requirements | Engine operations (`OrderEngine`) | Core functions (`FosCore`) | Detailed in |
 | --- | --- | --- | --- | --- |
+| UC-15 Set up the centre or load the sample centre | FR21, NFR09, NFR12 | `getCentreStatus`, `setUpCentre`, `loadSampleCentre`, `getSampleLogins` | `validate_centre_setup`, `can_load_sample` | [3.7](03-sequence-diagrams.md#37-first-run-in-a-new-browser) |
 | UC-01 Register and sign in | FR01, NFR04, NFR05 | `register`, `signIn`, `signOut`, `currentSession` | `validate_registration` | [3.5](03-sequence-diagrams.md#35-sign-in-per-tab-uc-01-fr01-nfr12) |
 | UC-02 Browse and search stalls | FR02, FR07, NFR13 | `listStalls` | `open_state`, `stall_summary`, `rank_stalls`, `search_catalogue` | 4.1, ADR-0003 |
 | UC-03 View menu and customise item | FR03, FR13 | `getMenu`, `addToCart` | `validate_option_selection`, `price_line`, `cart_add` | 4.1 |
@@ -67,7 +68,7 @@ flowchart LR
 | UC-09 Manage delivery addresses | FR11 | `listAddresses`, `addAddress`, `updateAddress`, `removeAddress`, `setDefaultAddress` | `validate_address`, `next_default_address` | 4.1 |
 | UC-10 Process incoming orders | FR14, FR15, NFR11, NFR12 | `getKitchenQueue`, `acceptOrder`, `rejectOrder`, `startPreparing`, `markReady`, `subscribe` | `authorize`, `transition`, `allowed_actions` | [3.2](03-sequence-diagrams.md#32-kitchen-accepts-and-moves-an-order-uc-10-fr14-fr15-nfr11), 5.4 |
 | UC-11 Manage menu, hours and staff | FR16, FR17, FR20, NFR12 | `getMyStall`, `updateStallSettings`, section and item operations, `setItemAvailability`, staff account operations | `validate_menu_item`, `build_menu_item`, `validate_stall_settings`, `authorize` | [3.6](03-sequence-diagrams.md#36-owner-removes-a-staff-account-uc-11-fr20) |
-| UC-12 Manage stalls | FR05, FR18, NFR12 | `listAllStalls`, `createStall`, `setStallSuspended`, `getPlatformSettings`, `updatePlatformSettings` | `authorize`, `validate_platform_settings` | 4.1 |
+| UC-12 Manage stalls | FR05, FR18, NFR12 | `listAllStalls`, `createStall`, `setStallSuspended`, `assignStallOwner`, `getPlatformSettings`, `updatePlatformSettings` | `authorize`, `validate_platform_settings` | 4.1 |
 | UC-13 Rate delivered order | FR19 | `rateOrder` | `rate` | 5.1 |
 | UC-14 Delete account | NFR05 | `deleteAccount` | `anonymise_order` | 4.1 |
 

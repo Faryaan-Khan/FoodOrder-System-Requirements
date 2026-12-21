@@ -42,6 +42,7 @@ flowchart LR
     UC12((UC-12 Manage stalls))
     UC13((UC-13 Rate delivered order))
     UC14((UC-14 Delete account))
+    UC15((UC-15 Set up the hawker centre))
   end
   Visitor --- UC01
   Visitor --- UC02
@@ -58,6 +59,7 @@ flowchart LR
   Owner --- UC11
   Owner --- UC10
   Admin --- UC12
+  Visitor --- UC15
   Provider --- UC06
   UC05 -. includes .-> UC04
   UC07 -. extends .-> UC06
@@ -82,6 +84,7 @@ flowchart LR
 | UC-12 | Manage stalls | Administrator | FR18, NFR12 | v1.0.0 |
 | UC-13 | Rate delivered order | Customer | FR19 | v1.0.0 |
 | UC-14 | Delete account | Customer | NFR05 | v0.4.0 |
+| UC-15 | Set up the hawker centre | Visitor | FR21, NFR04 | v0.4.0 |
 
 NFR03 (accessibility) and NFR07 (portability) apply to every use case: each flow below must be completable by keyboard alone and at 360 px width.
 
@@ -485,3 +488,36 @@ Each description follows the tabular form Sommerville uses (Figure 5.4): actors,
 
 - [ ] AC-14.1 After deletion, storage holds no account, credential, address or cart for the customer (NFR05).
 - [ ] AC-14.2 Past orders remain for the stall as "Deleted customer" with no personal data (NFR05).
+
+### UC-15 Set up the hawker centre
+
+| | |
+|---|---|
+| Actors | Visitor (primary), who becomes the Administrator |
+| Requirements | FR21, FR18, NFR04 |
+| Preconditions | No administrator account exists in this browser. |
+| Trigger | The visitor opens the app. |
+| Postconditions | The browser holds either a new centre with one administrator, or the sample centre with one account per role. |
+
+**Main flow (set up your centre)**
+
+1. The system shows the set-up screen with Set up your centre and Load sample centre.
+2. The visitor chooses Set up your centre and enters name, email address and password.
+3. The system creates the administrator account, stores the password only as a salted hash and signs the administrator in.
+4. The administrator creates stalls and assigns each stall's owner with a temporary password (UC-12).
+5. Each owner signs in, sets a new password and creates kitchen staff accounts with temporary passwords (UC-11); each staff member sets a new password at first sign-in.
+
+**Alternative flows**
+
+- 2a. Load sample centre: the system creates sample stalls, menus and one account per role, signs nobody in, and shows the sample logins on the sign-in screen.
+- 2b. An administrator already exists (for example another tab finished set-up first): the system refuses and shows sign in.
+- 6a. Later, the administrator removes the sample centre: the system deletes all sample data and shows the set-up screen again.
+
+**Acceptance criteria**
+
+- [ ] AC-15.1 With no administrator, the set-up screen appears with both choices (FR21).
+- [ ] AC-15.2 A second attempt to create the first administrator is refused (FR21).
+- [ ] AC-15.3 The sample centre has at least three stalls, at least one account per role, and an owner and a kitchen staff account for at least two stalls; its logins are shown on sign-in (FR21).
+- [ ] AC-15.4 Sample data never appears in a different browser (FR21, NFR04).
+- [ ] AC-15.5 An owner with a temporary password must set a new one before anything else (FR18).
+- [ ] AC-15.6 Removing the sample centre deletes all sample data and shows the set-up screen (FR21).

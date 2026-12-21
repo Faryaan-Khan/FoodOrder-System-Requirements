@@ -37,8 +37,10 @@ The core checks every action against this matrix (NFR12). The view hides what a 
 
 | Operation group | Anonymous | Customer | Kitchen | Stall owner | Admin |
 | --- | :-: | :-: | :-: | :-: | :-: |
+| `getCentreStatus`, `getSampleLogins` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `setUpCentre` (only while no administrator exists), `loadSampleCentre` (only while no administrator and no stall exist) | ✓ | | | | |
 | `register`, `signIn` | ✓ | | | | |
-| `signOut`, `currentSession` | | ✓ | ✓ | ✓ | ✓ |
+| `signOut`, `currentSession`, `changePassword` | | ✓ | ✓ | ✓ | ✓ |
 | `deleteAccount` | | ✓ | | | |
 | Addresses | | ✓ | | | |
 | `listStalls`, `getMenu` | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -48,13 +50,23 @@ The core checks every action against this matrix (NFR12). The view hides what a 
 | `cancelOrder` | | own, while `placed` or `accepted` | | | |
 | Kitchen queue and moves | | | own stall | own stall | |
 | Menu, stall settings, staff accounts | | | | own stall | |
-| Stall administration, platform settings | | | | | ✓ |
+| Stall administration, platform settings, `removeSampleCentre` | | | | | ✓ |
 
 Suspended stalls are invisible to customers and anonymous visitors (FR18). Their staff can still sign in and read past orders, but the core refuses new orders and kitchen moves for them.
 
 ## 3. Operations
 
 Only behaviour that is not obvious from the types is listed.
+
+### First run (FR21, UC-15)
+Every browser starts with an empty database, so the first visit needs a way to create the first administrator. Nothing is seeded automatically.
+- `getCentreStatus`: when `has_admin` is false the app opens on the set-up screen with two choices instead of the stall list.
+- **Set up your centre** → `setUpCentre`: creates the first administrator (name, email, password, validated like registration) and signs the tab in. The core's `validate_centre_setup` refuses with `forbidden` once any administrator exists, so a second visitor cannot claim the role.
+- The administrator then creates stalls with their owners (`createStall`), or gives a stall without an owner its owner (`assignStallOwner`, `validation_failed` if it already has one). Each owner creates kitchen staff (FR20). Owner and staff accounts get a temporary password from the person who creates them, and must change it at their first sign-in (FR18): their account has `must_change_password` set, and every call except `changePassword`, `signOut` and `currentSession` fails with `forbidden` and the message "Please choose a new password first." until they do. `changePassword` clears the flag and ends the account's other sessions. Sample accounts are not temporary.
+- **Load sample centre** → `loadSampleCentre`: allowed only while there is no administrator and no stall (`can_load_sample`). Writes at least three sample stalls with menus and ratings, and sample accounts with made-up names and `example.com` emails: at least one per role, with an owner and a kitchen account for at least two stalls, and a customer with one saved address. The exact set is whatever `SampleCentreSeed` contains. It returns their sign-ins, which `getSampleLogins` also returns for the sign-in screen. The sample passwords are public by design and live only in the front end's `SampleCentreSeed` module, which is loaded only when this choice is made.
+- Sample accounts are never asked to change their password.
+- **Remove sample centre** → `removeSampleCentre`: administrator only, only while the sample centre is loaded (`can_remove_sample`). It deletes every record in this browser's database (sample data and anything created on top of it), ends all sessions and publishes `centre.reset`, so every open tab returns to the set-up screen.
+- The choice is recorded in the `meta` store; nothing else differs afterwards.
 
 ### Accounts (FR01, FR11, NFR04, NFR05)
 - `register`: name 1 to 80 characters, valid email, password at least 8 characters. The host hashes with PBKDF2-SHA-256, 16-byte random salt, 310 000 iterations (above the 210 000 floor in FR01), via Web Crypto. Duplicate email fails with `email_taken`; the message does not confirm the address exists to anyone signing in.
@@ -111,6 +123,7 @@ Only the owning customer, only `delivered` orders, once, up to and including 604
 - `setItemAvailability`, menu edits and settings changes publish `menu.changed` or `stall.changed`; open customer views re-fetch the menu, so a sold-out item greys out without a reload.
 - `createStall` (administrator) creates the stall and its owner account in one transaction. The new stall appears to customers once it has an available item. Only an administrator can create owner accounts (NFR12).
 - Staff accounts (FR20): the owner lists, creates and removes kitchen accounts for their own stall only. Removal ends the account's sessions (section 2).
+- `assignStallOwner` (administrator) creates the owner for a stall that has none; a stall that already has an owner fails with `validation_failed`.
 - `updatePlatformSettings` (administrator) changes the service fee and travel time for new orders and publishes `settings.changed`; placed orders keep their amounts.
 
 ## 4. Events and ordering (NFR11)
@@ -144,6 +157,8 @@ The exact signatures, argument order and result types are the `FosCore` interfac
 
 | Function | Requirement |
 | --- | --- |
+| `validate_centre_setup`, `can_load_sample`, `can_remove_sample` | FR21, NFR12 |
+| `validate_password_change` | FR18, FR20 |
 | `authorize`, `allowed_actions` | NFR12, FR12, FR14, FR19 |
 | `validate_registration`, `validate_address`, `next_default_address`, `anonymise_order` | FR01, FR11, NFR05 |
 | `open_state`, `stall_summary`, `rank_stalls`, `search_catalogue` | FR02, FR03, FR07, FR17 |
@@ -164,7 +179,7 @@ IDs and order numbers are generated by the host (UUIDv7 from `crypto.getRandomVa
 | Code | When |
 | --- | --- |
 | `unauthenticated` | No session, or it expired |
-| `forbidden` | Role or stall does not allow the action |
+| `forbidden` | Role or stall does not allow the action; also any call but `changePassword`, `signOut` and `currentSession` while `must_change_password` is set (FR18), `setUpCentre` once an administrator exists and `loadSampleCentre` once an administrator or a stall exists |
 | `not_found` | No such record, or not visible to this account |
 | `validation_failed` | Input breaks a field rule; `field_errors` lists them |
 | `email_taken` | Registration with an existing email |

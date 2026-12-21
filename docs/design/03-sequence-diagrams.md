@@ -197,3 +197,43 @@ sequenceDiagram
     HS->>HS: clear token, show signed-out view
     Note over HS: Even if the message is missed, the next call<br/>re-reads the session, finds it gone and fails with unauthenticated.
 ```
+
+## 3.7 First run in a new browser
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Visitor
+    participant V as SetupView
+    participant H as Host
+    participant K as Core (WASM)
+    participant DB as IndexedDB
+
+    V->>H: getCentreStatus()
+    H->>DB: count administrators and stalls
+    H-->>V: {has_admin: false, has_stalls: false}
+    alt Set up your centre
+        U->>V: name, email, password
+        V->>H: setUpCentre(input)
+        H->>DB: count administrators again
+        H->>K: validate_centre_setup(input, has_admin)
+        alt an administrator exists by now
+            K-->>H: Err(forbidden)
+            H-->>V: forbidden, show sign-in
+        else first administrator
+            K-->>H: ok
+            H->>H: PBKDF2 hash (Web Crypto)
+            H->>DB: tx: settings, account, credential, session, meta.setup = centre
+            H-->>V: Session (admin), open admin screens
+        end
+    else Load sample centre
+        U->>V: Load sample centre
+        V->>H: loadSampleCentre()
+        H->>K: can_load_sample(has_admin, has_stalls)
+        K-->>H: ok
+        H->>H: import `SampleCentreSeed` module, hash sample passwords
+        H->>DB: tx: settings, stalls, sections, items, accounts, credentials, address, meta.setup = sample
+        H-->>V: SampleLogin[]
+        V-->>U: Sign-in screen listing the sample logins
+    end
+```
