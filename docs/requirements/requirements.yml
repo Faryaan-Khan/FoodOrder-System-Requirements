@@ -621,6 +621,7 @@ requirements:
       - The page's language attribute matches the chosen language, so screen readers read it with the right voice.
     depends: [NFR10]
     release: v0.5.0
+    issue: 79
     use_cases: [all]
     design: [I18nProvider, LanguageSwitch]
     tests: [UT-WEB-02, CT-I18N-01, AT-15]
@@ -963,6 +964,7 @@ requirements:
       - Dates show in the chosen language's format, and prices still render as RM with two decimals in both languages.
     depends: [NFR10]
     release: v1.0.0
+    issue: 80
     use_cases: [all]
     design: [messages.en.json, messages.ms.json, i18n key check]
     tests: [UT-WEB-03, AT-16]
