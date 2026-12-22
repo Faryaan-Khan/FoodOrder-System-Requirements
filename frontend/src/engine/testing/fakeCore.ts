@@ -139,8 +139,29 @@ export function createFakeCore(): FosCore {
       address: { label: '', line1: '', line2: null, postcode: '', city: '' },
     }),
 
-    open_state: (stall) =>
-      stall.paused ? { kind: 'paused' } : { kind: 'open', closes_at: '2099-01-01T00:00:00.000Z' },
+    // Mirrors fos-core catalogue.rs open_state: weekly windows in Malaysian time.
+    open_state(stall, now) {
+      if (stall.suspended) return { kind: 'closed', opens_at: null };
+      if (stall.paused) return { kind: 'paused' };
+      const WEEK = 7 * 1440;
+      const days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+      const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+      const ms = Date.parse(now);
+      const myt = new Date(ms + 8 * 3600_000);
+      const position = ((myt.getUTCDay() + 6) % 7) * 1440 + myt.getUTCHours() * 60 + myt.getUTCMinutes();
+      const startOfMinute = Math.floor(ms / 60_000) * 60_000;
+      const at = (weekMinute: number) => new Date(startOfMinute + (weekMinute - position) * 60_000).toISOString();
+      const windows = stall.opening_hours.flatMap((p) => {
+        const start = days.indexOf(p.day) * 1440 + minutes(p.open);
+        let end = days.indexOf(p.day) * 1440 + minutes(p.close);
+        if (end <= start) end += 1440;
+        return [-WEEK, 0, WEEK].map((shift) => [start + shift, end + shift] as const);
+      });
+      const current = windows.filter(([a, b]) => a <= position && position < b);
+      if (current.length) return { kind: 'open', closes_at: at(Math.max(...current.map(([, b]) => b))) };
+      const next = windows.map(([a]) => a).filter((a) => a > position);
+      return { kind: 'closed', opens_at: next.length ? at(Math.min(...next)) : null };
+    },
     stall_summary(stall, items, settings, now): StallSummary {
       return {
         id: stall.id,

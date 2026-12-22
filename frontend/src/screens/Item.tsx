@@ -3,7 +3,8 @@ import type { EngineEvent, OptionGroup } from '../engine/contract';
 import { useEngineData } from '../hooks/useEngineData';
 import { formatSen } from '../lib/money';
 import { paths } from '../app/paths';
-import { Tags } from '../components/Tags';
+import { DietTags } from '../components/DietTags';
+import { HandTag } from '../components/HandTag';
 import { PriceLine } from '../components/PriceLine';
 import { Screen } from './Screen';
 import styles from './Item.module.css';
@@ -50,12 +51,20 @@ export default function Item() {
     <Screen
       title={item.name}
       requirements={['FR03', 'FR04', 'FR07', 'FR13']}
-      plate={{
-        eyebrow: stall.name,
+      plaque={{
+        size: 'title',
         meta: (
-          <p className={item.available ? styles.price : styles.soldOut}>
-            {item.available ? formatSen(item.price_sen) : 'Sold out today'}
-          </p>
+          <>
+            <p>{stall.name}</p>
+            {item.available ? (
+              <p className={styles.price}>{formatSen(item.price_sen)}</p>
+            ) : (
+              <p className={styles.soldOut}>
+                <HandTag word="Habis" />
+                Sold out today
+              </p>
+            )}
+          </>
         ),
       }}
     >
@@ -63,7 +72,7 @@ export default function Item() {
         <span aria-hidden="true">←</span> {stall.name}
       </Link>
       {item.description && <p className={styles.description}>{item.description}</p>}
-      <Tags tags={item.tags} />
+      <DietTags tags={item.tags} />
 
       {item.option_groups.map((group) => (
         <section key={group.id} className={styles.group} aria-labelledby={`g-${group.id}`}>
@@ -74,7 +83,7 @@ export default function Item() {
             {group.choices.map((choice) => (
               <li key={choice.id}>
                 {choice.price_delta_sen > 0 ? (
-                  <PriceLine name={choice.name} sen={choice.price_delta_sen} />
+                  <PriceLine name={choice.name} sen={choice.price_delta_sen} plus />
                 ) : (
                   <span className={styles.free}>{choice.name}</span>
                 )}

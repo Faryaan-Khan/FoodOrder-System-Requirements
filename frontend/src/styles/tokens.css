@@ -1,31 +1,31 @@
 /*
- * Design tokens: the Kedai kopi direction. A morning kopitiam: green wall
- * tiles, marble table tops, white enamel, kopi brown, and the blue of a
- * carbon-copy order pad. Components read these custom properties, never raw
- * values, so a change to the look happens here.
- *
- * Contrast (WCAG 2.2, checked): ink on marble 13.8:1, muted on marble 5.4:1,
- * tile-ink on marble 5.3:1, tile on enamel 4.8:1, white on tile 5.0:1,
- * carbon on enamel 8.8:1, board red on enamel 5.1:1, white on board red 5.2:1.
+ * Design tokens: the Kedai kopi direction, locked 22 Dec 2026. A kopitiam
+ * inside a hawker centre: green and white wall tiles, marble tables, enamel
+ * plates with a green rim, and orders written on a carbon pad. Components read
+ * these custom properties, never raw values.
  */
 :root {
-  /* Colour: day (customer) */
-  --c-marble: #e9eae5;
-  --c-marble-vein: #d7d8d2;
-  --c-enamel: #fbfbf7;
-  --c-ink: #1c1f1c;
-  --c-muted: #4f534d;
-  --c-tile: #2e7d5b; /* wall tiles, fills */
-  --c-tile-ink: #276b4e; /* tile green as text on marble */
-  --c-tile-pale: #cfe0d6; /* grout */
-  --c-kopi: #5b3a21;
-  --c-carbon: #2b3f9f; /* ballpoint and carbon copy */
-  --c-carbon-line: #bfd3ea; /* ruled pad lines */
-  --c-board: #d1261f; /* the red number board */
-  --c-on-tile: #ffffff;
-  --c-leader: #8f928b; /* dotted price leaders, decorative only */
+  /* Colour: customer surfaces (marble, enamel, tiles) */
+  --c-paper: #f4f4f0; /* marble-white ground */
+  --c-paper-shade: #e9eae5; /* marble grey: hover, header band, skeletons */
+  --c-ink: #1c1f1c; /* 15.1:1 on paper */
+  --c-muted: #5b5f59; /* 5.9:1 on paper, 5.4:1 on paper-shade */
+  --c-stool: #256b4c; /* primary action, tile green; 5.8:1 on paper, white on it 6.2:1 */
+  --c-leaf: #4f7a28; /* vegetarian and vegan tags; 4.6:1 on paper */
+  --c-kunyit: #e5a118; /* focus ring and warnings only */
+  --c-on-stool: #fbfbf7;
 
-  /* Colour: night (kitchen, admin) */
+  --c-enamel: #fbfbf7; /* new: plates, order pad, raised rows */
+  --c-tile: #2e7d5b; /* new: wall tile pattern only, never text */
+  --c-grout: #cfe0d6; /* new: tile grout lines */
+  --c-chilli: #c42a1f; /* new: spicy tag, errors; 5.2:1 on paper, white on it 5.5:1 */
+  --c-carbon: #2b3f9f; /* new: handwriting and carbon copy ink; 8.2:1 on paper */
+  --c-kopi: #5b3a21; /* new: plate fallback initials, prices on the pad; 9.2:1 on paper */
+  --c-board: #121110; /* new: number board background */
+  --c-board-led: #ff3b2e; /* new: number board digits; 5.3:1 on board */
+  --c-board-led-ready: #3be07a; /* new: SIAP digits on the board */
+
+  /* Colour: night (kitchen, admin). Unchanged until the kitchen spec (v0.6.0). */
   --c-wok: #13110e;
   --c-wok-raised: #1c1915;
   --c-wok-line: #2f2a23;
@@ -34,30 +34,34 @@
   --c-night-red: #eb5a3c;
   --c-night-leaf: #4fa35f;
 
-  /* Semantic, overridden per surface below */
-  --bg: var(--c-marble);
-  --surface: var(--c-enamel);
+  /* Semantic */
+  --bg: var(--c-paper);
   --fg: var(--c-ink);
   --fg-muted: var(--c-muted);
-  --accent: var(--c-tile);
-  --accent-ink: var(--c-tile-ink);
-  --on-accent: var(--c-on-tile);
-  --ok: var(--c-tile-ink);
-  --alert: var(--c-board);
-  --line: var(--c-marble-vein);
+  --accent: var(--c-stool);
+  --on-accent: var(--c-on-stool);
+  --ok: var(--c-stool);
+  --warn: var(--c-kunyit);
+  --danger: var(--c-chilli); /* new */
+  --line: rgb(28 31 28 / 0.16);
+  --surface: var(--c-enamel); /* raised: plaques, plates, fields */
+  --accent-ink: var(--c-stool); /* green as text */
 
-  /* Type: painted shop-sign letters for everything; handwriting only on the pad */
-  --font-display: 'Gabarito Variable', 'Gabarito', system-ui, sans-serif;
-  --font-hand: 'Reenie Beanie', 'Segoe Print', cursive;
+  /* Type */
+  --font-display:
+    'Gabarito Variable', 'Gabarito', system-ui, sans-serif; /* all interface text; prices use tabular-nums */
+  --font-hand: 'Reenie Beanie', 'Segoe Print', cursive; /* new: handwriting on tags and the order pad only */
+  --font-mono: 'Martian Mono', ui-monospace, monospace; /* number board digits only */
   --fs-label: 0.8125rem; /* 13 */
-  --fs-small: 0.875rem; /* 14 */
   --fs-body: 1rem; /* 16 */
-  --fs-item: 1.0625rem; /* 17 */
-  --fs-title: clamp(1.35rem, 1.15rem + 0.8vw, 1.75rem);
-  --fs-display: clamp(2rem, 1.4rem + 2.6vw, 3.4rem);
-  --fs-hand: 1.6rem;
+  --fs-small: 0.9375rem; /* 15: secondary lines */
+  --fs-item: 1.0625rem; /* 17: dish names */
+  --fs-row: 1.1875rem; /* new: 19, stall and dish names */
+  --fs-title: clamp(1.5rem, 1.25rem + 0.9vw, 2rem); /* 24 to 32 */
+  --fs-display: clamp(2.25rem, 1.7rem + 2.4vw, 3.5rem); /* 36 to 56 */
+  --fs-hand: 1.625rem; /* new: 26, Reenie Beanie runs small */
+  --fs-timer: 1.75rem;
   --lh-body: 1.5;
-  --tracking-label: 0.06em;
 
   /* Space: uneven steps on purpose */
   --sp-1: 4px;
@@ -68,37 +72,33 @@
   --sp-6: 52px;
   --sp-7: 84px;
 
-  /* Shape: enamel signs are softly rounded, tiles are square */
-  --r-tag: 3px;
-  --r-control: 6px;
-  --r-plate: 8px;
-  --r-sheet: 14px;
+  /* Shape */
+  --r-tag: 2px;
+  --r-control: 8px;
+  --r-sheet: 12px;
+  --r-frame: 22px;
+  --r-plate: 50%; /* new: enamel plate thumbnails */
   --rule: 1px solid var(--line);
-  --shadow-lift: 0 10px 22px -14px rgb(28 31 28 / 0.55); /* the only shadow */
-
-  /* Tiles: squares with 2px grout, laid in a checker of green and white */
-  --tile: 22px;
-  --tiles:
-    linear-gradient(90deg, var(--c-tile-pale) 2px, transparent 2px) 0 0 / var(--tile) var(--tile),
-    linear-gradient(var(--c-tile-pale) 2px, transparent 2px) 0 0 / var(--tile) var(--tile),
-    conic-gradient(var(--c-tile) 25%, var(--c-enamel) 0 50%, var(--c-tile) 0 75%, var(--c-enamel) 0) 0 0 /
-      calc(var(--tile) * 2) calc(var(--tile) * 2);
-  /* Marble: soft veins from fractal noise, drawn once as an inline SVG */
-  --marble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='400'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .02' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .56 0 0 0 0 .53 0 0 0 -2.4 1.25'/%3E%3C/filter%3E%3Crect width='600' height='400' filter='url(%23m)' opacity='.5'/%3E%3C/svg%3E");
+  --rule-dashed: 1.5px dotted rgb(28 31 28 / 0.35); /* price leaders */
+  --shadow-lift: 0 14px 30px -18px rgb(28 31 28 / 0.45); /* the only shadow: order pad and open sheets */
+  --tile-size: 22px; /* new: one wall tile */
+  --tile-band: 56px; /* new: tile strip height, 72px from 768px */
 
   /* Layout */
-  --content-max: 760px;
+  --content-max: 1240px;
   --gutter: 16px;
   --tap: 44px;
-  --focus: 3px solid var(--c-carbon);
+  --focus: 3px solid var(--c-carbon); /* carbon blue: 8.2:1 on paper, agreed in review */
 
-  /* Motion */
+  /* Motion (unchanged, matches src/motion/tokens.ts) */
   --e-snap: cubic-bezier(0.2, 0.9, 0.1, 1);
   --e-out: cubic-bezier(0.16, 1, 0.3, 1);
   --e-io: cubic-bezier(0.65, 0, 0.35, 1);
+  --e-print: steps(6);
   --d-tap: 120ms;
   --d-quick: 220ms;
   --d-roll: 550ms;
+  --d-print: 600ms;
   --d-sheet: 420ms;
   --d-route: 650ms;
   --d-stamp: 420ms;
@@ -107,11 +107,26 @@
 @media (min-width: 768px) {
   :root {
     --gutter: 24px;
-    --tile: 26px;
+    --tile-band: 72px;
+  }
+}
+@media (min-width: 1280px) {
+  :root {
+    --gutter: 32px;
   }
 }
 
-/* Night surface: kitchen, admin, and anywhere marked data-surface="night" */
+/* The wall tile strip: two-colour check with grout, pure CSS. */
+.tile-band {
+  height: var(--tile-band);
+  background:
+    linear-gradient(90deg, var(--c-grout) 2px, transparent 2px) 0 0 / var(--tile-size) var(--tile-size),
+    linear-gradient(var(--c-grout) 2px, transparent 2px) 0 0 / var(--tile-size) var(--tile-size),
+    conic-gradient(var(--c-tile) 25%, var(--c-enamel) 0 50%, var(--c-tile) 0 75%, var(--c-enamel) 0) 0 0 /
+      calc(var(--tile-size) * 2) calc(var(--tile-size) * 2);
+}
+
+/* Night surface: kitchen, admin, and anywhere marked data-surface="night" (own spec in v0.6.0) */
 [data-surface='night'] {
   --bg: var(--c-wok);
   --surface: var(--c-wok-raised);
@@ -121,7 +136,7 @@
   --accent-ink: var(--c-night-leaf);
   --on-accent: var(--c-wok);
   --ok: var(--c-night-leaf);
-  --alert: var(--c-night-red);
+  --danger: var(--c-night-red);
   --line: var(--c-wok-line);
   color-scheme: dark;
 }

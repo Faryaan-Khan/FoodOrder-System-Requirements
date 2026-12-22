@@ -1,53 +1,45 @@
-/* A strip of green wall tiles with the enamel name plate hung over its lower edge. */
+/* The wall tile strip with an enamel plaque hung over its lower edge by 24px. */
 .signboard {
-  position: relative;
   margin: calc(-1 * var(--sp-5)) calc(-1 * var(--gutter)) var(--sp-4);
 }
 
-.tiles {
-  height: calc(var(--tile) * 3);
-  background: var(--tiles);
-}
-
-.plate {
+.plaque {
   position: relative;
-  margin: calc(-1 * var(--tile)) var(--gutter) 0;
-  padding: var(--sp-3) var(--sp-4) var(--sp-3);
-  background: var(--surface);
-  border-radius: var(--r-plate);
-  box-shadow: var(--shadow-lift);
+  margin: -24px var(--gutter) 0;
+  padding: var(--sp-3) 16px;
+  background: var(--c-enamel);
+  border-radius: var(--r-sheet);
+  max-width: max-content;
 }
 
-/* Enamel signs are never quite level. */
-.plate::after {
-  content: '';
-  position: absolute;
-  inset: 5px;
-  border: 1.5px solid var(--c-tile);
-  border-radius: calc(var(--r-plate) - 3px);
-  pointer-events: none;
-  opacity: 0.55;
+.withBadge {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  max-width: none;
 }
 
-.eyebrow {
-  font-size: var(--fs-label);
-  font-weight: 700;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  color: var(--accent-ink);
-}
-
-.plateTitle {
-  font-size: var(--fs-display);
+.displaySize,
+.titleSize {
   font-weight: 800;
+  line-height: 1.02;
   letter-spacing: -0.01em;
-  line-height: 1;
-  color: var(--fg);
   text-wrap: balance;
+}
+.displaySize {
+  font-size: var(--fs-display);
+}
+.titleSize {
+  font-size: var(--fs-title);
 }
 
 .meta {
-  margin-top: var(--sp-2);
+  margin-top: var(--sp-1);
   font-size: var(--fs-small);
   color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.meta p + p {
+  margin-top: 2px;
 }

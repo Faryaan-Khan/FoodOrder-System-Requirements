@@ -8,7 +8,7 @@
   gap: var(--sp-1);
   min-height: var(--tap);
   font-weight: 700;
-  color: var(--accent-ink);
+  color: var(--c-stool);
   text-decoration: none;
 }
 .back:hover {
@@ -16,13 +16,14 @@
   text-underline-offset: 4px;
 }
 .price {
-  font-size: var(--fs-title);
-  font-weight: 800;
+  font-size: var(--fs-row);
+  font-weight: 700;
   color: var(--fg);
+  font-variant-numeric: tabular-nums;
 }
 .soldOut {
-  font-weight: 800;
-  color: var(--alert);
+  display: flex;
+  align-items: baseline;
 }
 .description {
   margin: var(--sp-2) 0 var(--sp-3);
@@ -33,10 +34,9 @@
 
 .group {
   margin-top: var(--sp-5);
-  padding: var(--sp-3) var(--sp-4);
-  background: var(--surface);
-  border-radius: var(--r-plate);
-  box-shadow: var(--shadow-lift);
+  max-width: 560px;
+  padding-top: var(--sp-3);
+  border-top: var(--rule);
 }
 .groupTitle {
   display: flex;
@@ -44,14 +44,12 @@
   align-items: baseline;
   gap: var(--sp-3);
   font-size: var(--fs-item);
-  font-weight: 800;
+  font-weight: 700;
 }
 .rule {
-  font-size: var(--fs-label);
-  font-weight: 700;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  color: var(--c-kopi);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--fg-muted);
 }
 .choices {
   display: grid;
@@ -72,7 +70,7 @@
   font-size: var(--fs-hand);
   line-height: 1.1;
   color: var(--c-carbon);
-  background: repeating-linear-gradient(var(--c-enamel) 0 30px, var(--c-carbon-line) 30px 31px);
+  background: repeating-linear-gradient(var(--c-enamel) 0 30px, var(--c-grout) 30px 31px);
   border-radius: var(--r-tag);
   transform: rotate(-0.6deg);
 }

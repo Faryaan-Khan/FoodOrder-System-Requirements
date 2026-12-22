@@ -10,14 +10,14 @@ afterEach(stopTestEngines);
 describe('app shell', () => {
   it('opens on the stall list with one main landmark', async () => {
     renderApp('/', await startTestEngine());
-    expect(await screen.findByRole('heading', { level: 1, name: 'Stalls' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Medan Selera Seri Pagi' })).toBeInTheDocument();
     expect(screen.getAllByRole('main')).toHaveLength(1);
     await waitFor(() => expect(document.title).toBe('Stalls · Food Order'));
   });
 
   it('sends the old stall address to the stall list', async () => {
     const { router } = renderApp('/stalls', await startTestEngine());
-    await screen.findByRole('heading', { level: 1, name: 'Stalls' });
+    await screen.findByRole('heading', { level: 1, name: 'Medan Selera Seri Pagi' });
     expect(router.state.location.pathname).toBe('/');
   });
 
@@ -36,7 +36,7 @@ describe('app shell', () => {
 
   it('navigates between screens and moves focus to the new heading', async () => {
     renderApp('/', await startTestEngine());
-    await screen.findByRole('heading', { level: 1, name: 'Stalls' });
+    await screen.findByRole('heading', { level: 1, name: 'Medan Selera Seri Pagi' });
     await userEvent.click(screen.getByRole('link', { name: 'Settings' }));
     const heading = await screen.findByRole('heading', { level: 1, name: 'Settings' });
     // Focus moves to the new page's heading so keyboard and screen reader users start there.
@@ -45,24 +45,24 @@ describe('app shell', () => {
 
   it('does not move focus on the first page load', async () => {
     renderApp('/', await startTestEngine());
-    const heading = await screen.findByRole('heading', { level: 1, name: 'Stalls' });
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Medan Selera Seri Pagi' });
     expect(heading).not.toHaveFocus();
   });
 
   it('lets the new page take clicks while the old one is still leaving', async () => {
     renderApp('/', await startTestEngine(), 'full');
-    await screen.findByRole('heading', { level: 1, name: 'Stalls' });
+    await screen.findByRole('heading', { level: 1, name: 'Medan Selera Seri Pagi' });
     await userEvent.click(screen.getByRole('link', { name: 'Settings' }));
     await screen.findByRole('heading', { level: 1, name: 'Settings' });
     // The leaving page, if still mounted, is inert and still shows its own screen; the new one is not inert.
     for (const page of document.querySelectorAll('[data-route-key]')) {
       const leaving = page.getAttribute('data-route-key') !== '/settings';
       expect(page.hasAttribute('inert')).toBe(leaving);
-      expect(page.querySelector('h1')?.textContent).toBe(leaving ? 'Stalls' : 'Settings');
+      expect(page.querySelector('h1')?.textContent).toBe(leaving ? 'Medan Selera Seri Pagi' : 'Settings');
     }
     expect(screen.getAllByRole('heading', { level: 1, name: 'Settings' })).toHaveLength(1);
     await userEvent.click(screen.getByRole('link', { name: 'Stalls' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Stalls' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Medan Selera Seri Pagi' })).toBeInTheDocument();
   });
 
   it('routes nested stall and dish paths', async () => {

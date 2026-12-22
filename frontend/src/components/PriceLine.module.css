@@ -1,38 +1,23 @@
 .line {
-  display: flex;
-  align-items: baseline;
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(var(--sp-4), 1fr) auto;
+  align-items: start;
   gap: var(--sp-1);
-  min-width: 0;
 }
 
 .name {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: pretty;
 }
 
+/* The leader sits on the baseline of the name's first line. */
 .leader {
-  flex: 1 1 var(--sp-4);
-  min-width: var(--sp-4);
-  border-bottom: 2px dotted var(--c-leader);
-  transform: translateY(-4px);
+  margin-top: 1.05em;
+  border-bottom: var(--rule-dashed);
 }
 
 .price {
-  flex: none;
   font-weight: 600;
-}
-
-.soldOut .name {
-  text-decoration: line-through;
-  text-decoration-thickness: 1.5px;
-  color: var(--fg-muted);
-}
-.soldOut .price {
-  color: var(--alert);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
-  font-size: var(--fs-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }

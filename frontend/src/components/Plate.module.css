@@ -1,0 +1,43 @@
+/* A white enamel plate: 3px of white, then a 4px green rim. */
+.plate {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: var(--r-plate);
+  background: var(--c-enamel);
+  box-shadow:
+    inset 0 0 0 3px var(--c-enamel),
+    inset 0 0 0 7px var(--c-stool);
+  color: var(--c-kopi);
+  font-weight: 800;
+  line-height: 1;
+  overflow: hidden;
+  transition: transform var(--d-quick) var(--e-out);
+}
+
+.row {
+  width: 64px;
+  height: 64px;
+  font-size: 25.6px; /* 40% of the plate */
+}
+
+.header {
+  width: 96px;
+  height: 96px;
+  font-size: 38.4px;
+}
+
+@media (min-width: 768px) {
+  .row {
+    width: 72px;
+    height: 72px;
+    font-size: 28.8px;
+  }
+}
+
+.photo {
+  width: calc(100% - 14px);
+  height: calc(100% - 14px);
+  border-radius: 50%;
+  object-fit: cover;
+}

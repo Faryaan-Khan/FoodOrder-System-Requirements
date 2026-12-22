@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router/dom';
 import { EngineProvider } from '../app/EngineProvider';
 import { routes } from '../app/routes';
 import { startInThread, type EngineClient } from '../engine/host';
+import type { Clock } from '../engine/clock';
 import type { FosCore } from '../engine/contract';
 import { createFakeCore } from '../engine/testing/fakeCore';
 import { MotionProvider, setMotionSetting, type MotionSetting } from '../motion';
@@ -14,11 +15,12 @@ export type TestEngine = EngineClient & { tickDelivery(): Promise<number> };
 const started: TestEngine[] = [];
 
 /** A real engine host on the main thread, with the core test double and in-memory IndexedDB. */
-export async function startTestEngine(options: { core?: FosCore; factory?: IDBFactory } = {}) {
+export async function startTestEngine(options: { core?: FosCore; factory?: IDBFactory; clock?: Clock } = {}) {
   const engine = (await startInThread({
     core: options.core ?? createFakeCore(),
     indexedDB: options.factory ?? new IDBFactory(),
     iterations: 1_000,
+    clock: options.clock,
     channelName: `fos-ui-${Math.random()}`,
   })) as TestEngine;
   started.push(engine);
