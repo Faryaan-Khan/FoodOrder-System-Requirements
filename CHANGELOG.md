@@ -26,6 +26,8 @@ searched and filtered.
 ### Changed
 
 - The engine check page moved from the start page to Settings. (#66)
+- Stall pages open at the top, and Back to the stall list returns to where you were. (#69)
+- A stall's plate grows from the tapped row into the stall header from wherever the row was on screen. (#69)
 
 ## [0.2.0] - 2026-12-22
 
