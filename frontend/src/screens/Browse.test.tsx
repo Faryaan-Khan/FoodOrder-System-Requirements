@@ -49,7 +49,7 @@ describe('Browsing a loaded centre (FR02, FR21)', () => {
     renderApp('/', await sampleEngine());
     await listOf(6);
     expect(screen.getByRole('heading', { level: 1, name: 'Medan Selera Seri Pagi' })).toBeInTheDocument();
-    expect(document.title).toBe('Stalls · Food Order');
+    expect(document.title).toBe('Stalls | Food Order');
   });
 });
 
@@ -66,7 +66,7 @@ describe('CT-BROWSE-01 stall rows (FR02 fit 3, 4)', () => {
     const row = page().getByRole('link', { name: /^Ah Seng Char Kway Teow/ });
     expect(row).toHaveTextContent('Chinese');
     expect(row).toHaveTextContent('No ratings yet');
-    expect(row).toHaveTextContent(/\d+ min · RM \d+\.\d\d delivery/);
+    expect(row).toHaveTextContent(/About \d+ min, RM \d+\.\d\d delivery/);
     expect(within(row).getByText('AS')).toBeInTheDocument(); // initials on the plate
   });
 
@@ -181,7 +181,7 @@ describe('CT-BROWSE-02 stall menu (FR03 fit 1, 2, 3, 4)', () => {
     await waitFor(() => expect(page().getByRole('heading', { level: 1 })).toHaveTextContent('Pak Mat Satay'));
     const header = page().getByRole('banner');
     expect(within(header).getByText('PM')).toBeInTheDocument(); // the plate came across with the row
-    expect(header).toHaveTextContent(/min · RM \d+\.\d\d delivery/);
+    expect(header).toHaveTextContent(/min, RM \d+\.\d\d delivery/);
     expect(page().getByRole('status')).toHaveTextContent('Loading the menu');
     expect(page().queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
   });

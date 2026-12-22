@@ -42,7 +42,7 @@ export function Screen({
   const headingId = useId();
 
   useEffect(() => {
-    document.title = `${documentTitle ?? title} · Food Order`;
+    document.title = `${documentTitle ?? title} | Food Order`;
   }, [title, documentTitle]);
 
   const heading = (

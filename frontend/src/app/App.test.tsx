@@ -19,7 +19,7 @@ describe('app shell', () => {
     renderApp('/', await loadedEngine());
     expect(await screen.findByRole('heading', { level: 1, name: 'Medan Selera Seri Pagi' })).toBeInTheDocument();
     expect(screen.getAllByRole('main')).toHaveLength(1);
-    await waitFor(() => expect(document.title).toBe('Stalls · Food Order'));
+    await waitFor(() => expect(document.title).toBe('Stalls | Food Order'));
   });
 
   it('sends the old stall address to the stall list', async () => {
