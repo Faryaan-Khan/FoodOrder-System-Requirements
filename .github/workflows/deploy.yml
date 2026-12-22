@@ -3,14 +3,15 @@ name: Deploy to Vercel
 # Builds the app here (Vercel's build machines have no Rust toolchain) with
 # `vercel build`, then uploads the result with `vercel deploy --prebuilt` (ADR-0013).
 #   - every pull request from this repository gets a preview, linked on the pull request;
-#   - every push to main deploys production.
+#   - every push to main deploys production;
+#   - every push to staging deploys a preview and points the fixed staging address at it.
 # Secrets: VERCEL_TOKEN (required), VERCEL_ORG_ID and VERCEL_PROJECT_ID.
 # Run it once by hand from Actions with only VERCEL_TOKEN set: it creates the Vercel
 # project and prints the two IDs to add as secrets.
 
 on:
   push:
-    branches: [main]
+    branches: [main, staging]
   pull_request:
   workflow_dispatch:
 
@@ -26,15 +27,17 @@ concurrency:
 env:
   VERCEL_TELEMETRY_DISABLED: "1"
   PROJECT_NAME: ${{ vars.VERCEL_PROJECT_NAME || 'foodorder-system' }}
+  # Fixed address for the staging branch, so reviewers keep one link between pushes.
+  STAGING_HOST: ${{ vars.VERCEL_STAGING_HOST || 'foodorder-system-staging.vercel.app' }}
 
 jobs:
   deploy:
-    name: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && 'Production' || 'Preview' }}
+    name: ${{ github.event_name == 'pull_request' && 'Preview' || github.ref == 'refs/heads/main' && 'Production' || github.ref == 'refs/heads/staging' && 'Staging' || 'Preview' }}
     runs-on: ubuntu-latest
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     environment:
-      name: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && 'production' || 'preview' }}
-      url: ${{ steps.upload.outputs.url }}
+      name: ${{ github.event_name == 'pull_request' && 'preview' || github.ref == 'refs/heads/main' && 'production' || github.ref == 'refs/heads/staging' && 'staging' || 'preview' }}
+      url: ${{ steps.staging.outputs.url || steps.upload.outputs.url }}
     defaults:
       run:
         working-directory: frontend
@@ -130,6 +133,16 @@ jobs:
           url=$(vercel deploy --prebuilt $PROD --token "$VERCEL_TOKEN")
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Deployed ($TARGET): $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - id: staging
+        name: Point the staging address at this build
+        if: steps.check.outputs.ready == 'true' && steps.check.outputs.link_only != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/staging'
+        env:
+          URL: ${{ steps.upload.outputs.url }}
+        run: |
+          vercel alias set "$URL" "$STAGING_HOST" --token "$VERCEL_TOKEN"
+          echo "url=https://$STAGING_HOST" >> "$GITHUB_OUTPUT"
+          echo "Staging: https://$STAGING_HOST (built from ${GITHUB_SHA:0:7})" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Link the preview on the pull request
         if: steps.check.outputs.ready == 'true' && steps.check.outputs.link_only != 'true' && github.event_name == 'pull_request'
