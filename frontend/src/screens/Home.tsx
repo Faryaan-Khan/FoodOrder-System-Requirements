@@ -337,10 +337,6 @@ function StallRow({ stall, matches }: { stall: StallSummary; matches: Highlighte
   const words = useI18n();
   const { t } = words;
   const status = stallStatus(stall.open_state, words);
-  const detailsId = useId();
-  const label = status.text
-    ? `${stall.name}, ${status.closed ? `${t('home.closedLabel')}, ` : ''}${status.text}`
-    : stall.name;
   const navigate = useNavigate();
   const calm = useCalmMotion();
   const { pathname } = useLocation();
@@ -372,22 +368,20 @@ function StallRow({ stall, matches }: { stall: StallSummary; matches: Highlighte
       state={{ sharedPlate: stall } satisfies SharedPlateState}
       onClick={open}
       className={status.closed ? `${styles.rowLink} ${styles.closed}` : styles.rowLink}
-      aria-label={label}
-      aria-describedby={detailsId}
     >
-      <span className={styles.dim}>
+      <span className={styles.plateSpot}>
         <Plate name={stall.name} imageUrl={stall.image_url} size="row" hidden={handedOver} />
       </span>
       <span className={styles.body}>
-        <span className={`${styles.name} ${styles.dim}`} translate="no">
+        <span className={styles.name} translate="no">
           {stall.name}
         </span>
-        <span id={detailsId} className={styles.details}>
-          <span className={`${styles.sub} ${styles.dim}`}>
+        <span className={styles.details}>
+          <span className={styles.sub}>
             <span translate="no">{stall.cuisine}</span>,{' '}
             <Rating avgX100={stall.rating_avg_x100} count={stall.rating_count} />
           </span>
-          <span className={`${styles.sub} ${styles.tabular} ${styles.dim}`}>
+          <span className={`${styles.sub} ${styles.tabular}`}>
             {t('common.etaFee', { n: stall.eta_minutes, fee: formatSen(stall.delivery_fee_sen) })}
           </span>
           {matches && <HasLine matches={matches} />}
