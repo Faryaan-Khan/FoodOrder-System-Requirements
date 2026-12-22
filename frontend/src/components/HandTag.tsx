@@ -4,8 +4,9 @@ type Word = 'Tutup' | 'Habis' | 'Baru' | 'Siap';
 
 /**
  * A word written at the stall in ballpoint: Tutup (closed), Habis (sold out),
- * Baru (new) or Siap (done). It is always followed by the same thing in plain English,
- * so screen readers skip the handwriting.
+ * Baru (new) or Siap (done). It stays in Malay in both languages, as the
+ * stall wrote it, and is always followed by the same thing in plain words in
+ * the chosen language, so screen readers skip the handwriting.
  */
 export function HandTag({ word }: { word: Word }) {
   return (

@@ -1,4 +1,12 @@
-import { useDeferredValue, useEffect, useId, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import {
+  useDeferredValue,
+  useEffect,
+  useId,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { Redirect } from '../components/Redirect';
 import { AnimatePresence, motion } from 'motion/react';
@@ -9,6 +17,7 @@ import { useSession } from '../app/SessionProvider';
 import { CENTRE_NAME } from '../lib/centre';
 import { dietFilters, highlightWords, stallStatus, tagLabel, type Highlighted } from '../lib/labels';
 import { formatSen } from '../lib/money';
+import { useI18n, useT } from '../i18n';
 import { duration, ease, exitFactor, staggerDelay, useCalmMotion } from '../motion';
 import { paths } from '../app/paths';
 import { HandTag } from '../components/HandTag';
@@ -36,6 +45,7 @@ export default function Home() {
   // FR21: a browser with no centre yet opens on the set-up screen instead.
   const centre = useCentreStatus();
   const { session } = useSession();
+  const t = useT();
   const [params, setParams] = useSearchParams();
   const text = params.get('q') ?? '';
   const cuisines = params.getAll('cuisine');
@@ -89,13 +99,14 @@ export default function Home() {
   return (
     <Screen
       title={CENTRE_NAME}
-      documentTitle="Stalls"
+      entered
+      documentTitle={t('home.documentTitle')}
       requirements={['FR02', 'FR07', 'NFR10', 'FR21']}
       plaque={{
         meta: all.data ? (
           <p>
-            {open.length} {open.length === 1 ? 'stall' : 'stalls'} open
-            {soonest !== null && <> · delivery about {soonest} min</>}
+            {t('home.openCount', { count: open.length })}
+            {soonest !== null && t('home.deliveryAbout', { min: soonest })}
           </p>
         ) : null,
       }}
@@ -105,47 +116,46 @@ export default function Home() {
         onChange={(value) => update((next) => (value ? next.set('q', value) : next.delete('q')))}
       />
 
-      <div className={styles.filters} role="group" aria-label="Filters">
+      <div className={styles.filters} role="group" aria-label={t('home.filters')}>
         {cuisineChoices.length > 1 &&
           cuisineChoices.map((cuisine) => (
             <Chip key={cuisine} on={cuisines.includes(cuisine)} onToggle={() => toggle('cuisine', cuisine)}>
-              {cuisine}
+              <span translate="no">{cuisine}</span>
             </Chip>
           ))}
         {cuisineChoices.length > 1 && <span className={styles.divider} aria-hidden="true" />}
         {dietFilters.map((tag) => (
           <Chip key={tag} on={dietary.includes(tag)} onToggle={() => toggle('diet', tag)}>
-            {tagLabel[tag]}
+            {tagLabel(t, tag)}
           </Chip>
         ))}
       </div>
 
       {filtering && shown && shown.length > 0 && (
         <div className={styles.resultLine}>
-          <p role="status">
-            {shown.length} {shown.length === 1 ? 'stall' : 'stalls'}
-          </p>
+          <p role="status">{t('home.resultCount', { count: shown.length })}</p>
           <button type="button" className={styles.textButton} onClick={clearAll}>
-            Clear all
+            {t('home.clearAll')}
           </button>
         </div>
       )}
 
       {centre.data?.sample_loaded && !session && (
         <p className={styles.note}>
-          This is the sample centre. <Link to={paths.signIn}>Sign in</Link> as one of its customers, cooks, stall owners
-          or its administrator.
+          {t('home.sampleNoteBefore')}
+          <Link to={paths.signIn}>{t('home.sampleNoteLink')}</Link>
+          {t('home.sampleNoteAfter')}
         </p>
       )}
       {error && (
         <div className={styles.problem} role="alert">
-          <p>Couldn't load the stalls.</p>
+          <p>{t('home.loadFailed')}</p>
           <button
             type="button"
             className={styles.textButton}
             onClick={() => (centre.reload(), all.reload(), results.reload())}
           >
-            Try again
+            {t('common.tryAgain')}
           </button>
         </div>
       )}
@@ -154,20 +164,20 @@ export default function Home() {
       {!filtering && all.data && all.data.length === 0 && (
         <div className={styles.empty}>
           <p role="status" className={styles.emptyTitle}>
-            No stalls are listed yet.
+            {t('home.noStalls')}
           </p>
-          <p>The centre's administrator adds stalls; they show here once they're set up.</p>
+          <p>{t('home.noStallsHint')}</p>
         </div>
       )}
 
       {filtering && shown && shown.length === 0 && (
         <div className={styles.empty}>
           <p role="status" className={styles.emptyTitle}>
-            {query.text ? `Nothing for “${query.text}”` : 'Nothing matches these filters'}
+            {query.text ? t('home.nothingFor', { text: query.text }) : t('home.nothingMatches')}
           </p>
-          <p>Try another dish or clear the filters.</p>
+          <p>{t('home.tryAnother')}</p>
           <button type="button" className={styles.primary} onClick={clearAll}>
-            Clear search and filters
+            {t('home.clearSearch')}
           </button>
         </div>
       )}
@@ -179,6 +189,7 @@ export default function Home() {
 
 function SearchField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const id = useId();
+  const t = useT();
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape' && value) {
       e.preventDefault();
@@ -188,7 +199,7 @@ function SearchField({ value, onChange }: { value: string; onChange: (value: str
   return (
     <form className={styles.search} role="search" onSubmit={(e) => e.preventDefault()}>
       <label htmlFor={id} className={styles.searchLabel}>
-        Search stalls or dishes
+        {t('home.searchLabel')}
       </label>
       <div className={styles.field}>
         <svg className={styles.magnifier} viewBox="0 0 20 20" aria-hidden="true">
@@ -199,14 +210,19 @@ function SearchField({ value, onChange }: { value: string; onChange: (value: str
           id={id}
           type="search"
           value={value}
-          placeholder="Nasi lemak, satay, cendol"
+          placeholder={t('home.searchPlaceholder')}
           autoComplete="off"
           enterKeyHint="search"
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
         />
         {value && (
-          <button type="button" className={styles.clearText} onClick={() => onChange('')} aria-label="Clear search">
+          <button
+            type="button"
+            className={styles.clearText}
+            onClick={() => onChange('')}
+            aria-label={t('home.clearSearchText')}
+          >
             <svg viewBox="0 0 20 20" aria-hidden="true">
               <path d="M5 5l10 10M15 5 5 15" />
             </svg>
@@ -217,7 +233,7 @@ function SearchField({ value, onChange }: { value: string; onChange: (value: str
   );
 }
 
-function Chip({ on, onToggle, children }: { on: boolean; onToggle: () => void; children: string }) {
+function Chip({ on, onToggle, children }: { on: boolean; onToggle: () => void; children: ReactNode }) {
   const calm = useCalmMotion();
   return (
     <button type="button" className={styles.chip} aria-pressed={on} onClick={onToggle}>
@@ -265,14 +281,15 @@ function Skeleton() {
 }
 
 function StallGroups({ stalls, menus, text }: { stalls: StallSummary[]; menus?: Map<string, Menu>; text: string }) {
-  const open = stalls.filter((s) => !stallStatus(s.open_state).closed);
-  const closed = stalls.filter((s) => stallStatus(s.open_state).closed);
+  const words = useI18n();
+  const open = stalls.filter((s) => !stallStatus(s.open_state, words).closed);
+  const closed = stalls.filter((s) => stallStatus(s.open_state, words).closed);
   return (
     <>
       {open.length > 0 && <StallList stalls={open} menus={menus} text={text} offset={0} />}
       {closed.length > 0 && (
         <>
-          <h2 className={styles.groupTitle}>Closed now</h2>
+          <h2 className={styles.groupTitle}>{words.t('home.closedNow')}</h2>
           <StallList stalls={closed} menus={menus} text={text} offset={open.length} />
         </>
       )}
@@ -329,9 +346,13 @@ function matchedDishes(menu: Menu | undefined, text: string): Highlighted[] | nu
 }
 
 function StallRow({ stall, matches }: { stall: StallSummary; matches: Highlighted[] | null }) {
-  const status = stallStatus(stall.open_state);
+  const words = useI18n();
+  const { t } = words;
+  const status = stallStatus(stall.open_state, words);
   const detailsId = useId();
-  const label = status.text ? `${stall.name}, ${status.closed ? 'closed, ' : ''}${status.text}` : stall.name;
+  const label = status.text
+    ? `${stall.name}, ${status.closed ? `${t('home.closedLabel')}, ` : ''}${status.text}`
+    : stall.name;
   const navigate = useNavigate();
   const calm = useCalmMotion();
   const { pathname } = useLocation();
@@ -370,13 +391,17 @@ function StallRow({ stall, matches }: { stall: StallSummary; matches: Highlighte
         <Plate name={stall.name} imageUrl={stall.image_url} size="row" hidden={handedOver} />
       </span>
       <span className={styles.body}>
-        <span className={`${styles.name} ${styles.dim}`}>{stall.name}</span>
+        <span className={`${styles.name} ${styles.dim}`} translate="no">
+          {stall.name}
+        </span>
         <span id={detailsId} className={styles.details}>
           <span className={`${styles.sub} ${styles.dim}`}>
-            {stall.cuisine} · <Rating avgX100={stall.rating_avg_x100} count={stall.rating_count} />
+            <span translate="no">{stall.cuisine}</span> ·{' '}
+            <Rating avgX100={stall.rating_avg_x100} count={stall.rating_count} />
           </span>
           <span className={`${styles.sub} ${styles.tabular} ${styles.dim}`}>
-            {stall.eta_minutes} min · {formatSen(stall.delivery_fee_sen)} delivery
+            {t('common.min', { n: stall.eta_minutes })} ·{' '}
+            {t('common.delivery', { fee: formatSen(stall.delivery_fee_sen) })}
           </span>
           {matches && <HasLine matches={matches} />}
           {status.text && (
@@ -394,11 +419,12 @@ function StallRow({ stall, matches }: { stall: StallSummary; matches: Highlighte
 function HasLine({ matches }: { matches: Highlighted[] }) {
   const shown = matches.slice(0, MATCHES_SHOWN);
   const more = matches.length - shown.length;
+  const t = useT();
   return (
     <span className={styles.has}>
-      Has:{' '}
+      {t('home.has')}{' '}
       {shown.map((parts, i) => (
-        <span key={i}>
+        <span key={i} translate="no">
           {i > 0 && ', '}
           {parts.map((p, j) =>
             p.hit ? (
@@ -411,7 +437,7 @@ function HasLine({ matches }: { matches: Highlighted[] }) {
           )}
         </span>
       ))}
-      {more > 0 && ` +${more} more`}
+      {more > 0 && t('home.more', { n: more })}
     </span>
   );
 }

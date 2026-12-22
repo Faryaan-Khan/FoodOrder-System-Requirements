@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
+import { I18nProvider } from '../i18n';
 import { MotionProvider } from '../motion';
 import { EngineProvider } from './EngineProvider';
 import { routes } from './routes';
@@ -8,11 +9,13 @@ import { routes } from './routes';
 export function App() {
   const [router] = useState(() => createBrowserRouter(routes, { basename: basename() }));
   return (
-    <MotionProvider>
-      <EngineProvider>
-        <RouterProvider router={router} />
-      </EngineProvider>
-    </MotionProvider>
+    <I18nProvider>
+      <MotionProvider>
+        <EngineProvider>
+          <RouterProvider router={router} />
+        </EngineProvider>
+      </MotionProvider>
+    </I18nProvider>
   );
 }
 

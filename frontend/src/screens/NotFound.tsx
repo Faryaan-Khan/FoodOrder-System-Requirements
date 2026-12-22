@@ -1,12 +1,14 @@
 import { Link } from 'react-router';
 import { paths } from '../app/paths';
+import { useT } from '../i18n';
 import { Screen } from './Screen';
 
 export default function NotFound() {
+  const t = useT();
   return (
-    <Screen title="Page not found">
+    <Screen title={t('notFound.title')}>
       <p>
-        That page isn't here. <Link to={paths.home}>Back to the stalls</Link>
+        {t('notFound.text')} <Link to={paths.home}>{t('common.backToStalls')}</Link>
       </p>
     </Screen>
   );

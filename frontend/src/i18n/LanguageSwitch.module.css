@@ -1,0 +1,31 @@
+/* Two short words side by side, the chosen one in tile green and underlined. */
+.switch {
+  display: inline-flex;
+  align-items: center;
+}
+
+.choice {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 var(--sp-2);
+  border: 0;
+  background: none;
+  color: var(--fg-muted);
+  font: inherit;
+  font-weight: 700;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+.choice + .choice {
+  border-left: var(--rule);
+}
+.choice[aria-pressed='true'] {
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+.choice:focus-visible {
+  outline: var(--focus);
+  outline-offset: 2px;
+}

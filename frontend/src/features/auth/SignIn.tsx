@@ -12,14 +12,15 @@ import { useEngineData } from '../../hooks/useEngineData';
 import { useFocusFirstError } from '../../hooks/useFocusFirstError';
 import { formErrors, noErrors, type FormErrors } from '../../lib/formErrors';
 import { duration, ease, useCalmMotion } from '../../motion';
+import { useT, type MessageKey } from '../../i18n';
 import { Screen } from '../../screens/Screen';
 import styles from './SignIn.module.css';
 
-const ROLE_NAMES: Record<Role, string> = {
-  customer: 'Customer',
-  kitchen: 'Kitchen staff',
-  owner: 'Stall owner',
-  admin: 'Administrator',
+const ROLE_NAMES: Record<Role, MessageKey> = {
+  customer: 'role.customer',
+  kitchen: 'role.kitchen',
+  owner: 'role.owner',
+  admin: 'role.admin',
 };
 
 /** Where to go once signed in: back to the page that asked, or the stall list. */
@@ -41,6 +42,7 @@ export default function SignIn() {
   const location = useLocation();
   const navigate = useNavigate();
   const calm = useCalmMotion();
+  const t = useT();
   const samples = useEngineData('sample-logins', (e) => e.getSampleLogins());
   const [errors, setErrors] = useState<FormErrors>(noErrors);
   const formRef = useFocusFirstError(errors);
@@ -69,11 +71,7 @@ export default function SignIn() {
       void navigate(returnTo(location.state), { replace: true });
     } catch (error) {
       // FR01 fit 2: never say whether an account with that email exists.
-      setErrors(
-        formErrors(error, {
-          email_taken: "We couldn't create an account with these details. If you've signed up before, sign in instead.",
-        }),
-      );
+      setErrors(formErrors(error, t, { email_taken: 'error.email_taken' }));
       setBusy(false);
     }
   }
@@ -106,18 +104,18 @@ export default function SignIn() {
 
   return (
     <Screen
-      title={registering ? 'Create your account' : 'Sign in'}
+      title={registering ? t('auth.createTitle') : t('auth.signInTitle')}
       requirements={['FR01', 'FR21', 'NFR05']}
       plaque={{
         size: 'title',
-        meta: <p>{registering ? 'To keep your addresses and orders.' : 'Welcome back.'}</p>,
+        meta: <p>{registering ? t('auth.createLead') : t('auth.signInLead')}</p>,
       }}
     >
       <div className={styles.layout}>
         <div>
-          <ul className={styles.tabs} aria-label="Sign in or create an account">
-            {tab(paths.signIn, 'Sign in', !registering)}
-            {tab(paths.register, 'Create account', registering)}
+          <ul className={styles.tabs} aria-label={t('auth.tabsLabel')}>
+            {tab(paths.signIn, t('auth.tabSignIn'), !registering)}
+            {tab(paths.register, t('auth.tabCreate'), registering)}
           </ul>
           <form ref={formRef} className={form.form} onSubmit={submit} noValidate>
             {errors.form && (
@@ -126,11 +124,11 @@ export default function SignIn() {
               </p>
             )}
             {registering && (
-              <Field label="Your name" name="name" autoComplete="name" required error={errors.fields.name} />
+              <Field label={t('field.yourName')} name="name" autoComplete="name" required error={errors.fields.name} />
             )}
             <Field
               ref={emailRef}
-              label="Email"
+              label={t('field.email')}
               name="email"
               type="email"
               autoComplete={registering ? 'email' : 'username'}
@@ -139,47 +137,44 @@ export default function SignIn() {
             />
             <Field
               ref={passwordRef}
-              label="Password"
+              label={t('field.password')}
               name="password"
               type="password"
               autoComplete={registering ? 'new-password' : 'current-password'}
-              hint={registering ? 'At least 8 characters.' : undefined}
+              hint={registering ? t('field.passwordHint') : undefined}
               required
               error={errors.fields.password}
             />
             {!registering && (
               <label className={form.checkbox}>
                 <input type="checkbox" name="remember" />
-                Keep me signed in on this device
+                {t('auth.remember')}
               </label>
             )}
             <button type="submit" className={form.primary} disabled={busy || !ready}>
               {busy
                 ? registering
-                  ? 'Creating your account…'
-                  : 'Signing in…'
+                  ? t('auth.creating')
+                  : t('auth.signingIn')
                 : registering
-                  ? 'Create account'
-                  : 'Sign in'}
+                  ? t('auth.create')
+                  : t('auth.signIn')}
             </button>
           </form>
-          {registering && <p className={styles.switch}>We only ask for your name, email and a password.</p>}
+          {registering && <p className={styles.switch}>{t('auth.onlyAsk')}</p>}
         </div>
 
         {samples.data && samples.data.length > 0 && (
           <section aria-labelledby="samples-heading">
             <h2 id="samples-heading" className={form.sectionTitle}>
-              Sample sign-ins
+              {t('auth.samplesHeading')}
             </h2>
-            <p className={form.lead}>
-              The sample centre is loaded in this browser, so you can sign in as any of these people. They only work
-              here.
-            </p>
+            <p className={form.lead}>{t('auth.samplesLead')}</p>
             <ul className={styles.samples}>
               {samples.data.map((login) => (
                 <li key={login.email}>
                   <span className={styles.who}>
-                    {login.name} <span className={styles.role}>· {ROLE_NAMES[login.role]}</span>
+                    {login.name} <span className={styles.role}>· {t(ROLE_NAMES[login.role])}</span>
                     {login.stall_name && <span className={styles.role}>, {login.stall_name}</span>}
                   </span>
                   <span className={styles.detail}>
@@ -189,9 +184,9 @@ export default function SignIn() {
                     type="button"
                     className={form.text}
                     onClick={() => fillSample(login)}
-                    aria-label={`Use ${login.name}'s sign-in, ${ROLE_NAMES[login.role]}`}
+                    aria-label={t('auth.useLabel', { name: login.name, role: t(ROLE_NAMES[login.role]) })}
                   >
-                    Use
+                    {t('auth.use')}
                   </button>
                 </li>
               ))}
