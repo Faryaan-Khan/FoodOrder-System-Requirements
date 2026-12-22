@@ -1,4 +1,4 @@
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
 import { Layout } from './Layout';
 import RouteError from '../screens/RouteError';
 
@@ -13,8 +13,8 @@ export const routes: RouteObject[] = [
     Component: Layout,
     errorElement: <RouteError />,
     children: [
-      { index: true, lazy: lazy(() => import('../screens/Skeleton')) },
-      { path: 'stalls', lazy: lazy(() => import('../screens/Home')) },
+      { index: true, lazy: lazy(() => import('../screens/Home')) },
+      { path: 'stalls', element: <Navigate to="/" replace /> },
       { path: 'stalls/:stallId', lazy: lazy(() => import('../screens/Stall')) },
       { path: 'stalls/:stallId/items/:itemId', lazy: lazy(() => import('../screens/Item')) },
       { path: 'cart', lazy: lazy(() => import('../screens/Cart')) },
@@ -25,6 +25,7 @@ export const routes: RouteObject[] = [
       { path: 'kitchen', lazy: lazy(() => import('../screens/Kitchen')) },
       { path: 'admin', lazy: lazy(() => import('../screens/Admin')) },
       { path: 'settings', lazy: lazy(() => import('../screens/Settings')) },
+      { path: 'engine', lazy: lazy(() => import('../screens/Skeleton')) },
       { path: '*', lazy: lazy(() => import('../screens/NotFound')) },
     ],
   },

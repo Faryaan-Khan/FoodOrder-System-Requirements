@@ -1,9 +1,253 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, useLocation, useParams } from 'react-router';
+import { motion } from 'motion/react';
+import type { EngineEvent, Menu, MenuItem, StallSummary } from '../engine/contract';
+import { useEngineData } from '../hooks/useEngineData';
+import { stallStatus } from '../lib/labels';
+import { sharedStall } from '../lib/sharedPlate';
+import { formatSen } from '../lib/money';
+import { duration, ease, useCalmMotion } from '../motion';
+import { paths } from '../app/paths';
+import { DietTags } from '../components/DietTags';
+import { HandTag } from '../components/HandTag';
+import { Plate } from '../components/Plate';
+import { Rating } from '../components/Rating';
 import { Screen } from './Screen';
+import styles from './Stall.module.css';
 
+/**
+ * One stall's menu (FR03, NFR10): its sections in a bar that stays in reach,
+ * and every dish as a row with its price. Sold-out dishes stay on the menu,
+ * marked and not tappable.
+ */
 export default function Stall() {
+  const { stallId = '' } = useParams();
+  const location = useLocation();
+  // The stall row that was tapped, if any: read once, so the header can be
+  // drawn on the first frame and the plate has somewhere to grow into.
+  const [handed] = useState(() => sharedStall(location.state, stallId));
+  const menu = useEngineData(
+    `menu:${stallId}`,
+    (engine) => engine.getMenu(stallId),
+    (e: EngineEvent) =>
+      (e.type === 'menu.changed' && e.stall_id === stallId) ||
+      (e.type === 'stall.changed' && e.stall_id === stallId) ||
+      e.type === 'settings.changed',
+  );
+
+  if (menu.error?.code === 'not_found') {
+    return (
+      <Screen title="Stall not found" requirements={['FR03']}>
+        <p className={styles.note}>This stall isn't in the centre any more.</p>
+        <Link to={paths.home} className={styles.back}>
+          Back to all stalls
+        </Link>
+      </Screen>
+    );
+  }
+
+  const problem = menu.error && (
+    <div className={styles.problem} role="alert">
+      <p>Couldn't load this menu.</p>
+      <button type="button" className={styles.textButton} onClick={menu.reload}>
+        Try again
+      </button>
+    </div>
+  );
+  const loading = !menu.data && !menu.error && (
+    <p role="status" className="visually-hidden">
+      Loading the menu
+    </p>
+  );
+
+  const stall = menu.data?.stall ?? handed;
+  if (!stall) {
+    return (
+      <Screen title="Stall menu" requirements={['FR03']}>
+        {problem}
+        {loading}
+      </Screen>
+    );
+  }
   return (
-    <Screen title="Stall menu" requirements={['FR03', 'FR13']}>
-      <p>The stall's dishes, grouped by section.</p>
+    <StallScreen stall={stall} arrivedWithPlate={handed !== null}>
+      {problem}
+      {loading}
+      {menu.data && <MenuSections menu={menu.data} />}
+    </StallScreen>
+  );
+}
+
+/**
+ * The stall's signboard and the parts that need only the stall itself, so it
+ * can show at once from the row that was tapped while the menu loads.
+ */
+function StallScreen({
+  stall,
+  arrivedWithPlate,
+  children,
+}: {
+  stall: StallSummary;
+  arrivedWithPlate: boolean;
+  children: ReactNode;
+}) {
+  const status = stallStatus(stall.open_state);
+  return (
+    <Screen
+      title={stall.name}
+      requirements={['FR03', 'FR13', 'FR17', 'NFR10']}
+      fadeAroundBadge={arrivedWithPlate}
+      plaque={{
+        size: 'title',
+        badge: <Plate name={stall.name} imageUrl={stall.image_url} size="header" layoutId={`plate-${stall.id}`} />,
+        meta: (
+          <>
+            <p>
+              {stall.cuisine} · <Rating avgX100={stall.rating_avg_x100} count={stall.rating_count} />
+            </p>
+            <p>
+              {stall.eta_minutes} min · {formatSen(stall.delivery_fee_sen)} delivery
+            </p>
+          </>
+        ),
+      }}
+    >
+      {status.closed && (
+        <p className={styles.closedNote}>
+          <HandTag word="Tutup" />
+          {stall.open_state.kind === 'paused'
+            ? 'Not taking orders right now.'
+            : `${status.text}. You can look at the menu; ordering opens then.`}
+        </p>
+      )}
+      {stall.image_url && <img src={stall.image_url} alt="" className={styles.photo} />}
+      <Link to={paths.home} className={styles.back}>
+        <span aria-hidden="true">←</span> All stalls
+      </Link>
+      {children}
     </Screen>
+  );
+}
+
+function MenuSections({ menu }: { menu: Menu }) {
+  const sections = menu.sections.filter((s) => s.items.length > 0);
+  return (
+    <>
+      {sections.length > 1 && <SectionBar sections={sections.map((s) => ({ id: s.id, name: s.name }))} />}
+      {sections.length === 0 && <p className={styles.note}>This stall hasn't put up its menu yet.</p>}
+      {sections.map((section) => (
+        <section
+          key={section.id}
+          id={`section-${section.id}`}
+          aria-labelledby={`h-${section.id}`}
+          className={styles.section}
+        >
+          <h2 id={`h-${section.id}`} className={styles.sectionTitle} tabIndex={-1}>
+            {section.name}
+          </h2>
+          <ul className={styles.items}>
+            {section.items.map((item) => (
+              <li key={item.id}>
+                <ItemRow item={item} stallId={menu.stall.id} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </>
+  );
+}
+
+function ItemRow({ item, stallId }: { item: MenuItem; stallId: string }) {
+  const content = (
+    <>
+      <span className={styles.itemText}>
+        <span className={styles.itemName}>{item.name}</span>
+        {item.description && <span className={styles.description}>{item.description}</span>}
+        <DietTags tags={item.tags} />
+        {!item.available && (
+          <span className={styles.soldOut}>
+            <HandTag word="Habis" />
+            Sold out
+          </span>
+        )}
+      </span>
+      <span className={styles.itemSide}>
+        {item.image_url && <img src={item.image_url} alt="" className={styles.thumb} />}
+        <span className={item.available ? styles.price : `${styles.price} ${styles.struck}`}>
+          {formatSen(item.price_sen)}
+        </span>
+      </span>
+    </>
+  );
+  if (!item.available) {
+    return (
+      <div className={`${styles.item} ${styles.unavailable}`} aria-disabled="true">
+        {content}
+      </div>
+    );
+  }
+  return (
+    <Link to={paths.item(stallId, item.id)} className={styles.item}>
+      {content}
+    </Link>
+  );
+}
+
+/**
+ * Section names in a bar that sticks under the top of the screen. The green
+ * line slides to the section you are reading, so it reports where you are.
+ */
+function SectionBar({ sections }: { sections: { id: string; name: string }[] }) {
+  const [current, setCurrent] = useState(sections[0]?.id);
+  const calm = useCalmMotion();
+
+  useEffect(() => {
+    if (typeof IntersectionObserver !== 'function') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]) setCurrent(visible[0].target.id.replace('section-', ''));
+      },
+      { rootMargin: '-80px 0px -60% 0px' },
+    );
+    for (const s of sections) {
+      const el = document.getElementById(`section-${s.id}`);
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, [sections]);
+
+  return (
+    <nav aria-label="Menu sections" className={styles.bar}>
+      <ul>
+        {sections.map((s) => (
+          <li key={s.id}>
+            <a
+              href={`#section-${s.id}`}
+              aria-current={current === s.id ? 'location' : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                setCurrent(s.id);
+                const target = document.getElementById(`section-${s.id}`);
+                target?.scrollIntoView?.({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+                target?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+              }}
+            >
+              {s.name}
+              {current === s.id && (
+                <motion.span
+                  layoutId="section-line"
+                  className={styles.line}
+                  transition={calm ? { duration: 0 } : { duration: duration.quick, ease: ease.out }}
+                />
+              )}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }

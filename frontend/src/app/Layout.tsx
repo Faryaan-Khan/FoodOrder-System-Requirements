@@ -1,20 +1,23 @@
 import { useEffect, useRef } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { NavLink, useLocation, useOutlet } from 'react-router';
 import { focusPageHeading, RouteTransition } from '../motion';
 import { useEngineState } from './EngineProvider';
+import { sharedStall } from '../lib/sharedPlate';
 import { paths } from './paths';
 import styles from './Layout.module.css';
 
+// Cart and orders join the bar when ordering opens (v0.5.0).
 const nav = [
-  { to: paths.home, label: 'Engine', end: true },
-  { to: paths.stalls, label: 'Stalls' },
-  { to: paths.cart, label: 'Cart' },
-  { to: paths.orders, label: 'Orders' },
+  { to: paths.home, label: 'Stalls', end: true },
+  { to: paths.settings, label: 'Settings' },
 ];
 
 /** Customer shell: skip link, header, one main landmark, route transitions. */
 export function Layout() {
   const location = useLocation();
+  // The element for this location, captured now: a leaving page keeps showing
+  // its own screen while it fades, instead of re-rendering the new route.
+  const outlet = useOutlet();
   const engine = useEngineState();
   const night = location.pathname.startsWith(paths.kitchen) || location.pathname.startsWith(paths.admin);
   const firstLoad = useRef(true);
@@ -61,8 +64,8 @@ export function Layout() {
         </p>
       )}
       <main id="main" tabIndex={-1} className={styles.main}>
-        <RouteTransition routeKey={location.pathname}>
-          <Outlet />
+        <RouteTransition routeKey={location.pathname} enter={sharedStall(location.state) ? 'shared' : 'slide'}>
+          {outlet}
         </RouteTransition>
       </main>
     </div>

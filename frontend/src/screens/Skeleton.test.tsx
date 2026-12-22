@@ -32,7 +32,7 @@ async function renderSkeleton(core: FosCore = createFakeCore()) {
   });
   engines.push(engine);
   setMotionSetting('reduced');
-  const router = createMemoryRouter(routes, { initialEntries: ['/'] });
+  const router = createMemoryRouter(routes, { initialEntries: ['/engine'] });
   const view = render(
     <MotionProvider>
       <EngineProvider engine={engine}>
