@@ -12,7 +12,7 @@ const tone: Record<DietaryTag, string> = {
   contains_seafood: styles.muted!,
 };
 
-/** Diet and allergen tags as plain words, "Halal · Spicy" (FR03, FR07). No pills, no logos. */
+/** Diet and allergen tags as plain words, "Halal  Spicy", set apart by space (FR03, FR07). No pills, no logos. */
 export function DietTags({ tags }: { tags: DietaryTag[] }) {
   const t = useT();
   if (tags.length === 0) return null;

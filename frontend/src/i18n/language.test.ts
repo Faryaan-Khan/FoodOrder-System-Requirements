@@ -27,9 +27,9 @@ describe('CT-I18N-01 message files (NFR14)', () => {
 
 describe('translate (FR22)', () => {
   it('fills placeholders and picks the one or other form by count', () => {
-    expect(translate('en', 'home.openCount', { count: 1 })).toBe('1 stall open');
-    expect(translate('en', 'home.openCount', { count: 3 })).toBe('3 stalls open');
-    expect(translate('ms', 'home.openCount', { count: 3 })).toBe('3 gerai dibuka');
+    expect(translate('en', 'home.openCount', { count: 1 })).toBe('1 stall is open.');
+    expect(translate('en', 'home.openCount', { count: 3 })).toBe('3 stalls are open.');
+    expect(translate('ms', 'home.openCount', { count: 3 })).toBe('3 gerai dibuka.');
     expect(translate('ms', 'status.opens', { time: '7:00 PG' })).toBe('Buka pukul 7:00 PG');
   });
 });

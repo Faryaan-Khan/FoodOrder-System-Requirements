@@ -173,12 +173,15 @@ export default function SignIn() {
             <ul className={styles.samples}>
               {samples.data.map((login) => (
                 <li key={login.email}>
-                  <span className={styles.who}>
-                    {login.name} <span className={styles.role}>· {t(ROLE_NAMES[login.role])}</span>
-                    {login.stall_name && <span className={styles.role}>, {login.stall_name}</span>}
+                  <span className={styles.who}>{login.name}</span>
+                  <span className={styles.role}>
+                    {login.stall_name
+                      ? t('auth.sampleRoleAt', { role: t(ROLE_NAMES[login.role]), stall: login.stall_name })
+                      : t(ROLE_NAMES[login.role])}
                   </span>
                   <span className={styles.detail}>
-                    {login.email} · {login.password}
+                    <span data-sample="email">{login.email}</span>
+                    <span data-sample="password">{t('auth.samplePassword', { password: login.password })}</span>
                   </span>
                   <button
                     type="button"

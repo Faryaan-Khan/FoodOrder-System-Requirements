@@ -105,7 +105,7 @@ export default function Home() {
       plaque={{
         meta: all.data ? (
           <p>
-            {t('home.openCount', { count: open.length })}
+            {open.length ? t('home.openCount', { count: open.length }) : t('home.openNone')}
             {soonest !== null && t('home.deliveryAbout', { min: soonest })}
           </p>
         ) : null,
@@ -396,12 +396,11 @@ function StallRow({ stall, matches }: { stall: StallSummary; matches: Highlighte
         </span>
         <span id={detailsId} className={styles.details}>
           <span className={`${styles.sub} ${styles.dim}`}>
-            <span translate="no">{stall.cuisine}</span> ·{' '}
+            <span translate="no">{stall.cuisine}</span>,{' '}
             <Rating avgX100={stall.rating_avg_x100} count={stall.rating_count} />
           </span>
           <span className={`${styles.sub} ${styles.tabular} ${styles.dim}`}>
-            {t('common.min', { n: stall.eta_minutes })} ·{' '}
-            {t('common.delivery', { fee: formatSen(stall.delivery_fee_sen) })}
+            {t('common.etaFee', { n: stall.eta_minutes, fee: formatSen(stall.delivery_fee_sen) })}
           </span>
           {matches && <HasLine matches={matches} />}
           {status.text && (

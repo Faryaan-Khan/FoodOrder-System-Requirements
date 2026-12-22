@@ -16,7 +16,8 @@ test('ST-13 the sample centre stays in the browser that loaded it', async ({ bro
   const samples = here.getByRole('region', { name: 'Sample sign-ins' });
   await expect(samples).toBeVisible();
   const customer = samples.getByRole('listitem').filter({ hasText: 'Customer' }).first();
-  const [email, password] = ((await customer.locator('[class*="_detail_"]').textContent()) ?? '').split(' · ');
+  const email = await customer.locator('[data-sample="email"]').textContent();
+  const password = ((await customer.locator('[data-sample="password"]').textContent()) ?? '').replace(/^Password /, '');
 
   const second = await browser.newContext();
   const elsewhere = await second.newPage();
