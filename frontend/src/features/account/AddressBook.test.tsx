@@ -38,7 +38,7 @@ function saved() {
     });
 }
 
-describe('CT-ACC-01 delivery address book (FR11 fit 1, 2, 3)', () => {
+describe('CT-ACC-01 delivery address book (FR11 fit 1, 3)', () => {
   it('CT-ACC-01 adds addresses, makes one the default, and edits one', async () => {
     const clock = manualClock(Date.UTC(2026, 11, 22, 2));
     const engine = await customer(clock);
@@ -58,7 +58,7 @@ describe('CT-ACC-01 delivery address book (FR11 fit 1, 2, 3)', () => {
     await waitFor(() => expect(saved()).toEqual(['Hostel', 'Faculty (default)']));
     expect(page().getByRole('status')).toHaveTextContent('Faculty is now your default address.');
     expect(page().getByRole('status')).not.toHaveTextContent('Siap');
-    // FR11 fit 2: the default is the one checkout will fill in (checkout itself arrives in v0.5.0).
+    // The default is the one checkout will fill in (FR11 fit 2, checked by CT-CHECKOUT-01 in v0.5.0).
     expect((await engine.listAddresses()).find((a) => a.is_default)?.label).toBe('Faculty');
 
     await userEvent.click(page().getByRole('button', { name: 'Edit Hostel' }));
