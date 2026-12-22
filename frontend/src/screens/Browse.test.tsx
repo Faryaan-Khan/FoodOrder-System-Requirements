@@ -184,7 +184,7 @@ describe('CT-BROWSE-02 stall menu (FR03 fit 1, 2, 3, 4)', () => {
     const header = page().getByRole('banner');
     expect(within(header).getByText('PM')).toBeInTheDocument(); // the plate came across with the row
     expect(header).toHaveTextContent(/min, RM \d+\.\d\d delivery/);
-    expect(page().getByRole('status')).toHaveTextContent('Loading the menu');
+    expect(await page().findByRole('status')).toHaveTextContent('Loading the menu');
     expect(page().queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
   });
 
