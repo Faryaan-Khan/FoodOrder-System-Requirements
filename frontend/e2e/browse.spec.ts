@@ -1,3 +1,4 @@
+/// <reference lib="dom" />
 import { expect, test } from '@playwright/test';
 
 // ST-02: a customer browses from the list into a menu, in a real browser on
