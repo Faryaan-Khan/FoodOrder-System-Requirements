@@ -25,7 +25,7 @@
 #   tests       Test identifiers that verify it (see docs/testing/).
 #   status      proposed | baselined | changed | implemented | verified
 
-version: 1.9.0
+version: 1.10.0
 baseline_date: 2026-12-20
 
 requirements:
@@ -595,6 +595,37 @@ requirements:
     tests: [CT-SETUP-01, CT-SETUP-02, UT-AUTH-05, ST-13, UAT-09]
     status: proposed
 
+  - id: FR22
+    title: English and Bahasa Melayu
+    kind: functional
+    category: usability
+    priority: should
+    source: Project owner's request (CR-08)
+    user: As a user, I want to use the app in English or Bahasa Melayu and switch between them so that I can read it in the language I am most comfortable with.
+    system: >-
+      The system shall offer its interface in English and Bahasa Melayu. A
+      language switch shall be reachable from every screen and shall change all
+      interface text at once without reloading the page or losing the current
+      screen, cart or form input. The choice shall be remembered on the device.
+      On a first visit the language shall follow the browser's preferred
+      language (Malay gives Bahasa Melayu, anything else gives English). Names
+      and descriptions that stalls enter, such as stall and dish names, shall
+      be shown as entered and not translated.
+    rationale: The project owner asked for the app in Bahasa Melayu as well as English; most customers and stall staff in a Malaysian hawker centre read Malay.
+    fit:
+      - The language switch is visible on every screen, and choosing a language changes all interface text without a page reload.
+      - Switching language keeps the current screen, the cart and any text already typed into a form.
+      - After a reload, the app opens in the language last chosen on that device.
+      - On a first visit with the browser language set to Malay the app opens in Bahasa Melayu; with any other browser language it opens in English.
+      - Stall names, dish names and descriptions appear exactly as the stall entered them in both languages.
+      - The page's language attribute matches the chosen language, so screen readers read it with the right voice.
+    depends: [NFR14]
+    release: v0.5.0
+    use_cases: [all]
+    design: [I18nProvider, LanguageSwitch]
+    tests: [UT-WEB-02, CT-I18N-01, AT-15]
+    status: proposed
+
   # ------------------------------------------------------------ Non-functional
   - id: NFR01
     title: Load performance
@@ -910,4 +941,29 @@ requirements:
     use_cases: [UC-02, UC-03]
     design: [ServiceWorker, OfflineBanner]
     tests: [ST-11, UAT-08]
+    status: proposed
+
+  - id: NFR14
+    title: Complete translations
+    kind: non-functional
+    category: product / usability
+    priority: should
+    source: Project owner's request (CR-08); WCAG 2.2 (D3)
+    user: Every word I see should be in the language I chose, never a mix.
+    system: >-
+      Every interface string shall exist in both English and Bahasa Melayu,
+      kept in one message file per language, and no interface text shall be
+      written directly in a component. Dates and times shall be formatted for
+      the chosen language, while money stays in the RM format of NFR10 and
+      times stay in the Asia/Kuala_Lumpur time zone.
+    rationale: A half-translated screen reads as broken; a build check is the only reliable way to stop missing translations reaching users.
+    fit:
+      - The build fails if any message key is missing, or empty, in either language file.
+      - An automated scan of every view in each language finds no text from the other language, apart from stall-entered names and descriptions.
+      - Dates show in the chosen language's format, and prices still render as RM with two decimals in both languages.
+    depends: [NFR10]
+    release: v0.5.0
+    use_cases: [all]
+    design: [messages.en.json, messages.ms.json, i18n key check]
+    tests: [UT-WEB-03, AT-16]
     status: proposed

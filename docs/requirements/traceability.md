@@ -1,6 +1,6 @@
 # Traceability matrix
 
-Part of the [Food Ordering System requirements](README.md). Generated from [`requirements.yml`](requirements.yml) by [`tools/trace.py`](tools/trace.py); do not edit by hand. Catalogue version 1.9.0, baseline 2026-12-20.
+Part of the [Food Ordering System requirements](README.md). Generated from [`requirements.yml`](requirements.yml) by [`tools/trace.py`](tools/trace.py); do not edit by hand. Catalogue version 1.10.0, baseline 2026-12-20.
 
 Traceability links each requirement back to where it came from and forward to the use cases, GitHub issues, design elements and tests that realise and verify it (Sommerville, *Software Engineering*, 10th ed., §4.6.2). Design elements and test identifiers are defined in `docs/design/` and `docs/testing/`.
 
@@ -29,6 +29,7 @@ Traceability links each requirement back to where it came from and forward to th
 | [FR19](srs.md#fr19) | Rate a delivered order | should | Assumed persona session (C1) | UC-13 | [#30](https://github.com/faryaan-khan/foodorder-system-requirements/issues/30) | RatingPrompt, rank_stalls | UT-CORE-13, CT-TRACK-04, UAT-07 | v1.0.0 | proposed |
 | [FR20](srs.md#fr20) | Stall staff accounts | should | Assumed persona sessions (R1, K1) | UC-11 | [#35](https://github.com/faryaan-khan/foodorder-system-requirements/issues/35) | StaffAccountsView, AuthService, Permission | CT-REST-03, UT-AUTH-04, UT-AUTH-05 | v1.0.0 | changed |
 | [FR21](srs.md#fr21) | First-run set-up and sample centre | must | Project owner's decision (CR-05); conflict CF-06 | UC-15 | [#52](https://github.com/faryaan-khan/foodorder-system-requirements/issues/52) | SetupView, SampleCentreSeed, AuthService | CT-SETUP-01, CT-SETUP-02, UT-AUTH-05, ST-13, UAT-09 | v0.4.0 | proposed |
+| [FR22](srs.md#fr22) | English and Bahasa Melayu | should | Project owner's request (CR-08) | all | to open | I18nProvider, LanguageSwitch | UT-WEB-02, CT-I18N-01, AT-15 | v0.5.0 | proposed |
 | [NFR01](srs.md#nfr01) | Load performance | must | Assumed workshop (W1); assumed persona session (C3, slow mobile data) | UC-02, UC-03 | [#13](https://github.com/faryaan-khan/foodorder-system-requirements/issues/13) | ADR-0003, code splitting | PT-01, PT-02 | v1.0.0 | baselined |
 | [NFR02](srs.md#nfr02) | Responsiveness and smooth motion | must | Assumed workshop (W1); design direction | UC-03, UC-04, UC-06 | [#14](https://github.com/faryaan-khan/foodorder-system-requirements/issues/14) | ADR-0004, MotionSystem | PT-03, AT-05, AT-09 | v1.0.0 | baselined |
 | [NFR03](srs.md#nfr03) | Accessibility | must | WCAG 2.2 (D3); assumed persona session (C3) | all | [#15](https://github.com/faryaan-khan/foodorder-system-requirements/issues/15) | MotionSystem, design tokens | AT-01, AT-02, UAT-03, AT-03, AT-04, AT-06, AT-07, AT-08, AT-11, AT-12, AT-13, AT-14, VT-02 | v1.0.0 | baselined |
@@ -42,6 +43,7 @@ Traceability links each requirement back to where it came from and forward to th
 | [NFR11](srs.md#nfr11) | Timeliness of order events | must | Assumed persona session (K1); conflict CF-04 | UC-06, UC-10 | [#31](https://github.com/faryaan-khan/foodorder-system-requirements/issues/31) | OrderEventBus, DeliveryProvider | ST-09, PT-04, CT-ENG-01, UAT-02, UT-CORE-14 | v0.6.0 | proposed |
 | [NFR12](srs.md#nfr12) | Role-based access control | must | Assumed persona session (A1); OWASP ASVS 4.0 level 1 (D4) | UC-10, UC-11, UC-12 | [#32](https://github.com/faryaan-khan/foodorder-system-requirements/issues/32) | AuthService, Permission, RouteGuard | UT-AUTH-03, CT-AUTH-02, ST-06, CT-ENG-02, UAT-04, UT-AUTH-04 | v0.6.0 | proposed |
 | [NFR13](srs.md#nfr13) | Availability and offline start | should | Assumed persona session (C1); NFR09 | UC-02, UC-03 | [#33](https://github.com/faryaan-khan/foodorder-system-requirements/issues/33) | ServiceWorker, OfflineBanner | ST-11, UAT-08 | v1.0.0 | proposed |
+| [NFR14](srs.md#nfr14) | Complete translations | should | Project owner's request (CR-08); WCAG 2.2 (D3) | all | to open | messages.en.json, messages.ms.json, i18n key check | UT-WEB-03, AT-16 | v0.5.0 | proposed |
 
 ## 2. Use cases to requirements
 
@@ -62,47 +64,49 @@ Traceability links each requirement back to where it came from and forward to th
 | [UC-13 Rate delivered order](use-cases.md#uc-13-rate-delivered-order) | FR19 |
 | [UC-14 Delete account](use-cases.md#uc-14-delete-account) | NFR05 |
 | [UC-15 Set up the hawker centre](use-cases.md#uc-15-set-up-the-hawker-centre) | FR21 |
-| Every use case | NFR03, NFR07 |
+| Every use case | FR22, NFR03, NFR07, NFR14 |
 
 ## 3. Requirement dependencies
 
 A row depends on each column marked **D**. Read across to see what a requirement needs; read down to see what a change would affect.
 
-| | FR01 | FR02 | FR03 | FR04 | FR05 | FR06 | FR08 | FR09 | FR11 | FR13 | FR14 | FR15 | FR18 | NFR06 | NFR09 | NFR12 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| FR03 |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| FR04 |  |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| FR05 | D |  |  | D |  |  |  | D | D |  |  |  |  |  |  |  |
-| FR06 |  |  |  |  | D |  |  |  |  |  | D | D |  |  |  |  |
-| FR07 |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| FR08 |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  |  |
-| FR09 |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  |  |
-| FR10 |  |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  |
-| FR11 | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| FR12 |  |  |  |  |  | D |  |  |  |  |  |  |  |  |  |  |
-| FR13 |  |  | D | D |  |  |  |  |  |  |  |  |  |  |  |  |
-| FR14 |  |  |  |  | D |  |  |  |  |  |  |  |  |  |  | D |
-| FR15 |  |  |  |  |  |  |  |  |  |  | D |  |  |  |  |  |
-| FR16 |  |  | D |  |  |  |  |  |  | D |  |  |  |  |  | D |
-| FR17 |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  | D |
-| FR18 |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  | D |
-| FR19 |  | D |  |  |  | D |  |  |  |  |  |  |  |  |  |  |
-| FR20 |  |  |  |  |  |  |  |  |  |  |  |  | D |  |  | D |
-| FR21 | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| NFR04 | D |  |  |  |  |  |  | D |  |  |  |  |  |  |  |  |
-| NFR05 | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| NFR06 |  |  |  |  |  |  | D |  |  |  |  |  |  |  |  |  |
-| NFR11 |  |  |  |  |  | D |  |  |  |  | D | D |  |  |  |  |
-| NFR12 | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| NFR13 |  |  |  |  |  |  |  |  |  |  |  |  |  | D | D |  |
+| | FR01 | FR02 | FR03 | FR04 | FR05 | FR06 | FR08 | FR09 | FR11 | FR13 | FR14 | FR15 | FR18 | NFR06 | NFR09 | NFR10 | NFR12 | NFR14 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| FR03 |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| FR04 |  |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| FR05 | D |  |  | D |  |  |  | D | D |  |  |  |  |  |  |  |  |  |
+| FR06 |  |  |  |  | D |  |  |  |  |  | D | D |  |  |  |  |  |  |
+| FR07 |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| FR08 |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| FR09 |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| FR10 |  |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| FR11 | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| FR12 |  |  |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  |  |
+| FR13 |  |  | D | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| FR14 |  |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  | D |  |
+| FR15 |  |  |  |  |  |  |  |  |  |  | D |  |  |  |  |  |  |  |
+| FR16 |  |  | D |  |  |  |  |  |  | D |  |  |  |  |  |  | D |  |
+| FR17 |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  | D |  |
+| FR18 |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  | D |  |
+| FR19 |  | D |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  |  |
+| FR20 |  |  |  |  |  |  |  |  |  |  |  |  | D |  |  |  | D |  |
+| FR21 | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| FR22 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | D |
+| NFR04 | D |  |  |  |  |  |  | D |  |  |  |  |  |  |  |  |  |  |
+| NFR05 | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| NFR06 |  |  |  |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  |
+| NFR11 |  |  |  |  |  | D |  |  |  |  | D | D |  |  |  |  |  |  |
+| NFR12 | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| NFR13 |  |  |  |  |  |  |  |  |  |  |  |  |  | D | D |  |  |  |
+| NFR14 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | D |  |  |
 
 ## 4. Coverage
 
 | Measure | Value |
 |---|---|
-| Requirements | 34 (21 functional, 13 non-functional) |
-| MoSCoW | must 23, should 9, could 2, wont 0 |
-| Linked to a use case | 34 of 34 |
-| Linked to a GitHub issue | 34 of 34 |
-| Linked to at least one test | 34 of 34 |
-| Per release | v0.2.0 2, v0.3.0 4, v0.4.0 4, v0.5.0 7, v0.6.0 7, v1.0.0 10 |
+| Requirements | 36 (22 functional, 14 non-functional) |
+| MoSCoW | must 23, should 11, could 2, wont 0 |
+| Linked to a use case | 36 of 36 |
+| Linked to a GitHub issue | 34 of 36 |
+| Linked to at least one test | 36 of 36 |
+| Per release | v0.2.0 2, v0.3.0 4, v0.4.0 4, v0.5.0 9, v0.6.0 7, v1.0.0 10 |
