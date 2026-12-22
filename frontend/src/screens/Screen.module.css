@@ -1,0 +1,45 @@
+/* The wall tile strip with an enamel plaque hung over its lower edge by 24px. */
+.signboard {
+  margin: calc(-1 * var(--sp-5)) calc(-1 * var(--gutter)) var(--sp-4);
+}
+
+.plaque {
+  position: relative;
+  margin: -24px var(--gutter) 0;
+  padding: var(--sp-3) 16px;
+  background: var(--c-enamel);
+  border-radius: var(--r-sheet);
+  max-width: max-content;
+}
+
+.withBadge {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  max-width: none;
+}
+
+.displaySize,
+.titleSize {
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.displaySize {
+  font-size: var(--fs-display);
+}
+.titleSize {
+  font-size: var(--fs-title);
+}
+
+.meta {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-small);
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.meta p + p {
+  margin-top: 2px;
+}

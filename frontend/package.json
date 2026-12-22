@@ -1,7 +1,7 @@
 {
   "name": "foodorder-web",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -27,8 +27,8 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
-    "@fontsource-variable/archivo": "^5.3.1",
-    "@fontsource/martian-mono": "^5.3.1",
+    "@fontsource-variable/gabarito": "^5.3.1",
+    "@fontsource/reenie-beanie": "^5.3.1",
     "@playwright/test": "^1.66.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",

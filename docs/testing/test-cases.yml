@@ -214,7 +214,7 @@ cases:
     verifies: {FR02: [3, 4]}
     steps: Render the list with open and closed stalls.
     expected: Each card shows name, cuisine, rating, delivery time and fee; closed stalls are marked and offer no way to order.
-    where: frontend/src/features/browse/StallList.test.tsx
+    where: frontend/src/screens/Browse.test.tsx
     release: v0.3.0
 
   - id: CT-BROWSE-02
@@ -224,7 +224,7 @@ cases:
     verifies: {FR03: [1, 2, 3, 4]}
     steps: Render a menu with three sections, an unavailable item and items with halal, vegetarian and spicy tags.
     expected: Items appear under their sections; prices read like RM 12.90; the unavailable item is marked and its add control is disabled; tags appear only where they apply.
-    where: frontend/src/features/browse/Menu.test.tsx
+    where: frontend/src/screens/Browse.test.tsx
     release: v0.3.0
 
   - id: UT-CORE-07
@@ -247,7 +247,7 @@ cases:
     verifies: {FR07: [2, 4]}
     steps: Combine two chips with a query, clear in one action, then search for text that matches nothing.
     expected: Chips combine; one action clears query and chips; no matches shows an empty state with a clear-filters action.
-    where: frontend/src/features/browse/Search.test.tsx
+    where: frontend/src/screens/Browse.test.tsx
     release: v0.3.0
 
   - id: ST-02

@@ -26,3 +26,6 @@ if (hasDom && !window.matchMedia) {
       dispatchEvent: () => false,
     }) as MediaQueryList;
 }
+
+// jsdom has no layout, so it can't scroll; scroll restoration and the plate move call this.
+if (hasDom) window.scrollTo = () => {};
