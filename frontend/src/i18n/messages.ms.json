@@ -261,5 +261,9 @@
   "auth.samplePassword": "Kata laluan {password}",
   "language.switchTo": "Tukar ke {language}",
   "stall.padTitle": "Pesanan anda",
-  "stall.padEmpty": "Pesanan anda masih kosong."
+  "stall.padEmpty": "Pesanan anda masih kosong.",
+  "handTag.Tutup": "Tutup.",
+  "handTag.Habis": "Habis.",
+  "handTag.Baru": "Baru.",
+  "handTag.Siap": "Siap."
 }

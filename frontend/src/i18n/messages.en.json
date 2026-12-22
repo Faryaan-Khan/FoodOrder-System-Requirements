@@ -261,5 +261,9 @@
   "auth.samplePassword": "Password {password}",
   "language.switchTo": "Switch to {language}",
   "stall.padTitle": "Your order",
-  "stall.padEmpty": "Your order is empty for now."
+  "stall.padEmpty": "Your order is empty for now.",
+  "handTag.Tutup": "Closed.",
+  "handTag.Habis": "Sold out.",
+  "handTag.Baru": "New.",
+  "handTag.Siap": "Done."
 }
