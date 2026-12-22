@@ -1,12 +1,16 @@
 import { useState } from 'react';
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, createHashRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { MotionProvider } from '../motion';
 import { EngineProvider } from './EngineProvider';
 import { routes } from './routes';
 
 export function App() {
-  const [router] = useState(() => createBrowserRouter(routes, { basename: basename() }));
+  const [router] = useState(() =>
+    import.meta.env.VITE_ROUTER === 'hash'
+      ? createHashRouter(routes)
+      : createBrowserRouter(routes, { basename: basename() }),
+  );
   return (
     <MotionProvider>
       <EngineProvider>
