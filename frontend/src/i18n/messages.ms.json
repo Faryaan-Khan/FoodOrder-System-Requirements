@@ -257,5 +257,9 @@
   "addr.useDefault": "Jadikan alamat utama saya",
   "addr.saving": "Sedang menyimpan…",
   "addr.save": "Simpan alamat",
-  "language.switchTo": "Tukar ke {language}"
+  "language.switchTo": "Tukar ke {language}",
+  "handTag.Tutup": "Tutup.",
+  "handTag.Habis": "Habis.",
+  "handTag.Baru": "Baru.",
+  "handTag.Siap": "Siap."
 }
