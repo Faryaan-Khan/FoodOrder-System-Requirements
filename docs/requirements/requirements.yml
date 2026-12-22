@@ -25,7 +25,7 @@
 #   tests       Test identifiers that verify it (see docs/testing/).
 #   status      proposed | baselined | changed | implemented | verified
 
-version: 1.8.0
+version: 1.9.0
 baseline_date: 2026-12-20
 
 requirements:
