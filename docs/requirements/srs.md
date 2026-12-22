@@ -561,13 +561,13 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 
 **User requirement.** As a user, I want to use the app in English or Bahasa Melayu and switch between them so that I can read it in the language I am most comfortable with.
 
-**System requirement.** The system shall offer its interface in English and Bahasa Melayu. A language switch shall be reachable from every screen and shall change all interface text at once without reloading the page or losing the current screen, cart or form input. The choice shall be remembered on the device. On a first visit the language shall follow the browser's preferred language (Malay gives Bahasa Melayu, anything else gives English). Names and descriptions that stalls enter, such as stall and dish names, shall be shown as entered and not translated.
+**System requirement.** The system shall offer its interface in English and Bahasa Melayu. A language switch shall be reachable from every screen and shall change all interface text at once without reloading the page or losing the current screen, cart or form input. The choice shall be remembered on the device. On a first visit the language shall follow the browser's preferred language (Malay gives Bahasa Melayu, anything else gives English). Names and descriptions that stalls enter, such as stall and dish names, shall be shown as entered and not translated. The hand-written stall tags Tutup, Habis, Baru and Siap are part of the signboard design and stay in Malay in both languages, with an English label for screen readers.
 
 **Rationale.** The project owner asked for the app in Bahasa Melayu as well as English; most customers and stall staff in a Malaysian hawker centre read Malay.
 
 **Fit criteria.**
 
-- The language switch is visible on every screen, and choosing a language changes all interface text without a page reload.
+- The language switch is visible on every screen, and choosing a language changes all interface text without a page reload, except the hand-written stall tags Tutup, Habis, Baru and Siap, which stay in Malay in both languages and carry an English label for screen readers in English.
 - Switching language keeps the current screen, the cart and any text already typed into a form.
 - After a reload, the app opens in the language last chosen on that device.
 - On a first visit with the browser language set to Malay the app opens in Bahasa Melayu; with any other browser language it opens in English.
@@ -849,7 +849,7 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 **Fit criteria.**
 
 - The build fails if any message key is missing, or empty, in either language file.
-- An automated scan of every view in each language finds no text from the other language, apart from stall-entered names and descriptions.
+- An automated scan of every view in each language finds no text from the other language, apart from stall-entered names and descriptions and the hand-written stall tags Tutup, Habis, Baru and Siap.
 - Dates show in the chosen language's format, and prices still render as RM with two decimals in both languages.
 
 | Category | Priority | Source | Depends on | Use cases | Release | Status |
@@ -923,7 +923,7 @@ Requirements change; Sommerville §4.7 describes managing that change through id
 | CR-05 | FR18, FR20, NFR04, new FR21 | With no server, accounts first exist through a set-up screen: the first visitor in a browser with no administrator either creates the administrator or loads a sample centre with one account per role; the administrator assigns stall owners with temporary passwords; owners create kitchen staff with temporary passwords (FR20); every temporary password must be changed at first sign-in, while sample accounts are exempt. Fit criteria appended at the end of FR18, FR20 and NFR04 | Static hosting has no server to create accounts, and the project owner wants a live link anyone can try (CF-06) | UC-12, UC-15; SetupView, SampleCentreSeed, AuthService; CT-SETUP-01, CT-SETUP-02, UT-AUTH-05 | Accepted |
 | CR-06 | NFR09, NFR13 | Hosting moves from GitHub Pages to a free static host (Vercel); the app stays fully static. NFR09 fit 1 reworded for the new host without changing its meaning; fit 2 appended (free plan only, no server-side function) | Project owner's choice of host (20 Dec 2026), recorded in ADR-0013 | Deploy workflow; ST-08 | Accepted |
 | CR-07 | AS-06 (assumption) | Closes AS-06. From v0.4.0 the first-run set-up screen (FR21) replaces the automatic loading of sample stalls and menus used in v0.3.0; the sample centre loads only when "Load sample centre" is chosen. No requirement text or fit criterion changes | First-run set-up delivered in v0.4.0 | UC-02, UC-15; SetupView, SampleCentreSeed | Accepted |
-| CR-08 | New FR22, NFR14 | The interface is offered in English and Bahasa Melayu, with a language switch on every screen, the choice remembered on the device and the first-visit language taken from the browser; every interface string must exist in both languages, checked at build time. Stall-entered names are not translated | Project owner's request (23 Dec 2026) | Every use case; I18nProvider, LanguageSwitch, message files; UT-WEB-02, UT-WEB-03, CT-I18N-01, AT-15, AT-16 | Accepted |
+| CR-08 | New FR22, NFR14 | The interface is offered in English and Bahasa Melayu, with a language switch on every screen, the choice remembered on the device and the first-visit language taken from the browser; every interface string must exist in both languages, checked at build time. Stall-entered names are not translated, and the hand-written stall tags Tutup, Habis, Baru and Siap stay in Malay in both languages as a named exception (project owner's decision) | Project owner's request (23 Dec 2026) | Every use case; I18nProvider, LanguageSwitch, message files; UT-WEB-02, UT-WEB-03, CT-I18N-01, AT-15, AT-16 | Accepted |
 
 **Expected evolution.** Likely future requirements, kept in mind so the design does not block them: carts and orders that combine several stalls of the centre (CF-05), several hawker centres, real payment gateway (WH-01), real courier feed and map (WH-02), several delivery zones (AS-03), push notifications (WH-06), a native mobile app sharing the order engine.
 

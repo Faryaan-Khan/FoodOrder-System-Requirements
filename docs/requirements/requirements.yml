@@ -610,10 +610,12 @@ requirements:
       On a first visit the language shall follow the browser's preferred
       language (Malay gives Bahasa Melayu, anything else gives English). Names
       and descriptions that stalls enter, such as stall and dish names, shall
-      be shown as entered and not translated.
+      be shown as entered and not translated. The hand-written stall tags
+      Tutup, Habis, Baru and Siap are part of the signboard design and stay in
+      Malay in both languages, with an English label for screen readers.
     rationale: The project owner asked for the app in Bahasa Melayu as well as English; most customers and stall staff in a Malaysian hawker centre read Malay.
     fit:
-      - The language switch is visible on every screen, and choosing a language changes all interface text without a page reload.
+      - The language switch is visible on every screen, and choosing a language changes all interface text without a page reload, except the hand-written stall tags Tutup, Habis, Baru and Siap, which stay in Malay in both languages and carry an English label for screen readers in English.
       - Switching language keeps the current screen, the cart and any text already typed into a form.
       - After a reload, the app opens in the language last chosen on that device.
       - On a first visit with the browser language set to Malay the app opens in Bahasa Melayu; with any other browser language it opens in English.
@@ -961,7 +963,7 @@ requirements:
     rationale: A half-translated screen reads as broken; a build check is the only reliable way to stop missing translations reaching users.
     fit:
       - The build fails if any message key is missing, or empty, in either language file.
-      - An automated scan of every view in each language finds no text from the other language, apart from stall-entered names and descriptions.
+      - An automated scan of every view in each language finds no text from the other language, apart from stall-entered names and descriptions and the hand-written stall tags Tutup, Habis, Baru and Siap.
       - Dates show in the chosen language's format, and prices still render as RM with two decimals in both languages.
     depends: [NFR10]
     release: v1.0.0
