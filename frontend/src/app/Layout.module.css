@@ -37,6 +37,14 @@
   align-items: center;
 }
 
+.navArea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+
 .nav {
   display: flex;
   gap: var(--sp-2);

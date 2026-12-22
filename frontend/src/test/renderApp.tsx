@@ -8,6 +8,7 @@ import { startInThread, type EngineClient } from '../engine/host';
 import type { Clock } from '../engine/clock';
 import type { FosCore } from '../engine/contract';
 import { createFakeCore } from '../engine/testing/fakeCore';
+import { I18nProvider } from '../i18n';
 import { MotionProvider, setMotionSetting, type MotionSetting } from '../motion';
 
 export type TestEngine = EngineClient & { tickDelivery(): Promise<number> };
@@ -31,6 +32,7 @@ export async function startTestEngine(options: { core?: FosCore; factory?: IDBFa
 export function stopTestEngines() {
   for (const engine of started.splice(0)) engine.dispose();
   setMotionSetting('system');
+  localStorage.removeItem('fos:language');
 }
 
 /** Renders the whole app at `path` on the given engine. Motion is reduced unless a test asks for more. */
@@ -47,6 +49,10 @@ export function renderApp(path: string, engine: EngineClient | 'fail', motion: M
         <RouterProvider router={router} />
       </EngineProvider>
     );
-  const view = render(<MotionProvider>{provider}</MotionProvider>);
+  const view = render(
+    <I18nProvider>
+      <MotionProvider>{provider}</MotionProvider>
+    </I18nProvider>,
+  );
   return { ...view, router };
 }
