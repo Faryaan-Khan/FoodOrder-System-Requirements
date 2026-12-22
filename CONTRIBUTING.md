@@ -184,7 +184,7 @@ Views: **Board** (by status), **By release** (table grouped by milestone), **Req
 The app is a set of static files hosted on [Vercel](https://vercel.com) (ADR-0013). It is built in GitHub Actions, because Vercel's build machines have no Rust toolchain for the WebAssembly core, and uploaded with the Vercel CLI (`vercel build`, then `vercel deploy --prebuilt`).
 
 - Every pull request from this repository gets a preview, linked in a comment and as **View deployment** on the pull request. Pull requests from forks get none.
-- The `staging` branch is the review copy. Every push to it deploys a preview and points the fixed address `https://foodorder-system-staging.vercel.app` at it, so the link stays the same between pushes. Changes are tried there first; once they look right, a pull request from `staging` carries them into the release branch and on to `main`. To use another address, set the repository variable `VERCEL_STAGING_HOST`.
+- The `staging` branch is the review copy. Every push to it deploys a preview and points the fixed address `https://foodorder-system-staging.vercel.app` at it, so the link stays the same between pushes. Changes are tried there first: each one is a normal topic branch cut from the next release branch, merged into `staging` for review, and, once it looks right, opened as a pull request into that release branch like any other. `staging` itself is never merged into a release branch or into `main`, and it gets `main` merged in after each release. To use another address, set the repository variable `VERCEL_STAGING_HOST`.
 - Every push to `main` deploys production.
 - `frontend/vercel.json` sets the security headers, caching and the rewrite that lets client-side routes load on refresh, and turns off Vercel's own Git builds.
 
