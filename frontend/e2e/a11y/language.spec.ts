@@ -4,7 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
 // AT-15 (FR22, NFR14): a first visit follows the browser's language, the
 // switch works from the keyboard and changes the words without a reload, the
 // choice outlives a reload, and the stall list and sign-in pass axe in Malay.
-test.use({ locale: 'ms-MY' });
+// Reduced motion, so axe reads every row at full opacity rather than mid-fade.
+test.use({ locale: 'ms-MY', reducedMotion: 'reduce' });
 
 const axeSource = createRequire(import.meta.url).resolve('axe-core');
 
@@ -14,7 +15,10 @@ async function axeViolations(page: Page) {
     const result = await (
       window as unknown as { axe: { run: () => Promise<{ violations: { id: string }[] }> } }
     ).axe.run();
-    return result.violations.map((v) => v.id);
+    // The rule id and the first offending element, so a failure says where to look.
+    return result.violations.map(
+      (v) => `${v.id}: ${(v as unknown as { nodes: { target: string[] }[] }).nodes[0]?.target.join(' ')}`,
+    );
   });
 }
 

@@ -39,7 +39,6 @@
   "home.searchPlaceholder": "Nasi lemak, satay, cendol",
   "home.clearSearchText": "Clear search",
   "home.closedNow": "Closed now",
-  "home.closedLabel": "closed",
   "home.has": "Has:",
   "home.more": " +{n} more",
   "status.closes": "Closes {time}",
