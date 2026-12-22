@@ -32,12 +32,12 @@ The requirements catalogue (`docs/requirements/requirements.yml`, v1.7.0) lists,
 | NFR01 | **ADR-0003**, **code splitting** | 06 §6.8, ADR-0003 |
 | NFR02 | **ADR-0004**, **MotionSystem**; engine in a Web Worker | ADR-0004, ADR-0006 |
 | NFR03 | **MotionSystem**, **design tokens** | ADR-0004, 06 §6.4.3 |
-| NFR04 | **AuthService**, **PaymentStep**, **ADR-0002**; CSP meta tag | ADR-0002, 06 §6.5 |
+| NFR04 | **AuthService**, **PaymentStep**, **ADR-0002**; CSP and security headers in `vercel.json` | ADR-0002, ADR-0013, 06 §6.5 |
 | NFR05 | **AccountStore**, **ProfileView**; `deleteAccount`, `anonymise_order` | api §3, 07 §7.2 |
 | NFR06 | **CartRepository**, **schema validation** (`sanitize_cart`) | 06 §6.4.2, ADR-0007 |
 | NFR07 | **layout tokens**; no SharedWorker | 06 §6.4.3, ADR-0006 |
 | NFR08 | **CI pipeline**, **ADR-0001**; pure core | 06 §6.5, ADR-0001, ADR-0005 |
-| NFR09 | **ADR-0002**, **deploy workflow** | ADR-0002, 06 §6.5 |
+| NFR09 | **ADR-0002**, **deploy workflow**; Vercel static hosting | ADR-0002, ADR-0013, 06 §6.5 |
 | NFR10 | **Money** (`Sen`), **formatMoney** (`format_myr`) | ADR-0009, 04 §4.2 |
 | NFR11 | **OrderEventBus**, **DeliveryProvider**; version ordering | ADR-0008, api §4 |
 | NFR12 | **AuthService**, **Permission** (`authorize`), **RouteGuard** | api §2, 05 §5.3, ADR-0005 |

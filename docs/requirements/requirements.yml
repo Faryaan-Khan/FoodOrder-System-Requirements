@@ -25,7 +25,7 @@
 #   tests       Test identifiers that verify it (see docs/testing/).
 #   status      proposed | baselined | changed | implemented | verified
 
-version: 1.7.0
+version: 1.8.0
 baseline_date: 2026-12-20
 
 requirements:
@@ -801,18 +801,19 @@ requirements:
     source: Project constraint (zero budget); assumed workshop (W1)
     user: Running the system should cost nothing.
     system: >-
-      The system shall be deployable as static files to GitHub Pages with no
-      server and no paid service.
+      The system shall be deployable as static files to a free static host
+      (Vercel) with no server and no paid service.
     rationale: Zero budget; also removes server operations from release 1.
     fit:
-      - The deploy workflow publishes the build to GitHub Pages and the site works with no other service.
+      - The deployed build runs on the free static host and the site works with no other service.
+      - Hosting the site uses only the host's free plan, with no paid add-on and no server-side function.
     depends: []
     release: v0.2.0
     issue: 21
     use_cases: [none (deployment)]
     design: [ADR-0002, deploy workflow]
     tests: [ST-08]
-    status: baselined
+    status: changed
 
   - id: NFR10
     title: Localisation for Malaysia
@@ -895,10 +896,10 @@ requirements:
     source: Assumed persona session (C1); NFR09
     user: The app should still open when my mobile data is weak.
     system: >-
-      After the first visit, the client shall start and show the cached
-      stall list and menus with no network connection, and shall tell the
-      customer clearly that ordering needs a connection. The hosted site shall
-      rely only on GitHub Pages for availability.
+      After the first visit, the client shall start and show the cached stall
+      list and menus with no network connection, and shall tell the customer
+      clearly that ordering needs a connection. The hosted site shall rely
+      only on the free static host (NFR09) for availability.
     rationale: Persona P-C1 orders on patchy hostel mobile data; a blank screen loses the customer.
     fit:
       - With the network disabled after one visit, a reload shows the stall list and an offline banner.

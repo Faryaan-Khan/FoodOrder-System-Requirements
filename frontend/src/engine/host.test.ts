@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { manualClock } from './clock';
 import type { EngineEvent, FosCore, Order } from './contract';
 import { ENGINE_SCHEMA } from './engine';
-import { coreFunctions } from './orderEngine';
+import { coreFunctions, withPartialCore } from './orderEngine';
 import { startInThread, type EngineClient } from './host';
 import type { AccountRecord } from './records';
 import { openDatabase, transact } from './storage';
@@ -575,6 +575,8 @@ describe.each(cores)('engine host on the %s', (_name, core) => {
   });
 });
 
+// The core functions the host's stall list calls.
+const STALL_LIST = ['rank_stalls', 'search_catalogue', 'stall_summary'];
 const partialCores: [string, () => FosCore][] = [
   ['test double with formatting only', () => ({ format_myr: createFakeCore().format_myr }) as unknown as FosCore],
   ...(realCore && !realIsFull ? ([['fos-engine wasm (partial)', () => realCore]] as [string, () => FosCore][]) : []),
@@ -600,17 +602,21 @@ describe.each(partialCores)('CT-ENG-01 engine host on a core without every funct
   });
 
   it('refuses work that needs a later core with a clear engine error, not a crash', async () => {
-    // Pick an operation whose core function this build lacks.
-    const has = coreFunctions(partial());
-    const call = !has.includes('rank_stalls')
-      ? () => engine.listStalls()
-      : !has.includes('can_load_sample')
-        ? () => engine.loadSampleCentre()
-        : () => engine.setUpCentre({ name: 'Mei Lin Tan', email: 'boss@example.com', password: 'centre password' });
-    await expect(call()).rejects.toMatchObject({
+    const laterRelease = {
       code: 'internal',
       message: 'This part of the ordering system arrives in a later release.',
-    });
+    };
+    const core = partial();
+    const has = coreFunctions(core);
+    if (STALL_LIST.every((name) => has.includes(name))) {
+      // From v0.3.0 the core lists stalls, so check a function this build still lacks.
+      const missing = FULL_CORE.find((name) => !has.includes(name));
+      expect(missing).toBeDefined();
+      const guarded = withPartialCore(core) as unknown as Record<string, () => unknown>;
+      expect(() => guarded[missing!]!()).toThrow(expect.objectContaining(laterRelease));
+    } else {
+      await expect(engine.listStalls()).rejects.toMatchObject(laterRelease);
+    }
     await expect(engine.tickDelivery()).resolves.toBe(0);
   });
 });

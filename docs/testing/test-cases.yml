@@ -415,7 +415,7 @@ cases:
       Storage and search for the password and card number. Read the deployed
       page's Content Security Policy. As a customer, call a kitchen engine
       action from the page context.
-    expected: Neither secret is found; the policy (a meta tag, since GitHub Pages cannot send headers) has no unsafe-inline in script-src, allows WebAssembly only through wasm-unsafe-eval, and allows no third-party script origin; the engine call returns an authorisation error.
+    expected: Neither secret is found; the Content-Security-Policy response header from the host has no unsafe-inline in script-src, allows WebAssembly only through wasm-unsafe-eval, allows no third-party script origin and sets frame-ancestors 'none'; any meta policy left in the page is identical or absent; the engine call returns an authorisation error.
     where: frontend/e2e/security.spec.ts
     release: v0.5.0
 
@@ -660,12 +660,16 @@ cases:
     release: v1.0.0
 
   - id: ST-08
-    title: Deployed site works with no other service
+    title: Deployed site works on the free static host alone
     level: system
-    technique: scenario
-    verifies: {NFR09: [1]}
-    steps: Open the GitHub Pages URL with every request to another origin blocked, and complete a browse-to-order journey.
-    expected: The journey completes; no request leaves the Pages origin (fonts, images and the WebAssembly file are served from the site itself).
+    technique: scenario, inspection
+    verifies: {NFR09: [1, 2]}
+    steps: >-
+      Open the pull request's preview deployment, and after release the
+      production URL, with every request to another origin blocked, and
+      complete a browse-to-order journey. Inspect the deployment: vercel.json,
+      the deployed file list and the project's plan in the Vercel dashboard.
+    expected: The journey completes and no request leaves the site's own origin (fonts, images and the WebAssembly file are served from the site itself); the deployment holds only the static files of frontend/dist, with no functions, middleware, database or other server feature; the Vercel project is on the free Hobby plan with no paid add-on.
     where: frontend/e2e/deploy-smoke.spec.ts (runs after the deploy workflow)
     release: v0.2.0
 
