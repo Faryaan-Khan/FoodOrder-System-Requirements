@@ -54,6 +54,11 @@ describe('CT-I18N-01 language switch (FR22)', () => {
     const names = document.querySelectorAll('[data-route-key]:not([inert]) [class*="_name_"]');
     expect(names.length).toBeGreaterThan(0);
     for (const name of names) expect(name).toHaveAttribute('translate', 'no');
+    // The hand tags stay in Malay in both languages (Tutup, Habis, Baru, Siap).
+    for (const tag of document.querySelectorAll('[data-route-key]:not([inert]) [class*="_tag_"]')) {
+      expect(tag).toHaveAttribute('translate', 'no');
+      expect(tag).toHaveAttribute('lang', 'ms');
+    }
   });
 
   it('is on every screen and switches each one without leaving it', async () => {
