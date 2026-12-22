@@ -1,0 +1,233 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { manualClock } from '../engine/clock';
+import type { FosCore } from '../engine/contract';
+import { createFakeCore } from '../engine/testing/fakeCore';
+import { axeViolations } from '../test/axe';
+import { renderApp, startTestEngine, stopTestEngines } from '../test/renderApp';
+
+afterEach(() => {
+  stopTestEngines();
+  vi.useRealTimers();
+});
+
+/** Monday 21 Dec 2026, 4:00 pm in Malaysia: two sample stalls open, four closed (Ah Seng rests on Mondays). */
+const MONDAY_4PM = Date.UTC(2026, 11, 21, 8, 0, 0);
+
+/** The page that is current, not one still leaving after a navigation. */
+function page() {
+  return within(document.querySelector<HTMLElement>('[data-route-key]:not([inert])')!);
+}
+
+/** The stall rows on the list, in order, by the name each row shows. */
+function stallNames() {
+  return page()
+    .queryAllByRole('link')
+    .filter((l) => l.getAttribute('href')?.startsWith('/stalls/'))
+    .map((l) => l.querySelector('[class*="_name_"]')?.textContent);
+}
+
+async function listOf(count: number) {
+  await waitFor(() => expect(stallNames()).toHaveLength(count), { timeout: 4000 });
+}
+
+async function openStall(name: string) {
+  await userEvent.click(await page().findByRole('link', { name: new RegExp(`^${name}`) }));
+  await waitFor(() => expect(page().getByRole('heading', { level: 1 })).toHaveTextContent(name));
+  // The signboard shows at once from the row; wait for the menu under it too.
+  await waitFor(() => expect(page().queryByText('Loading the menu')).not.toBeInTheDocument());
+}
+
+/** The v0.3.0 Rust build: browsing rules and formatting, no account rules yet. */
+function browseOnlyCore(): FosCore {
+  const full = createFakeCore() as unknown as Record<string, unknown>;
+  const keep = ['open_state', 'stall_summary', 'rank_stalls', 'search_catalogue', 'format_myr'];
+  return Object.fromEntries(Object.entries(full).filter(([name]) => keep.includes(name))) as unknown as FosCore;
+}
+
+describe('AS-06 first visit', () => {
+  it('AS-06 sets out the sample stalls and menus by itself', async () => {
+    const engine = await startTestEngine();
+    renderApp('/', engine);
+    await listOf(6);
+    expect((await engine.getCentreStatus()).sample_loaded).toBe(true);
+    expect(screen.getByRole('heading', { level: 1, name: 'Medan Selera Seri Pagi' })).toBeInTheDocument();
+    expect(document.title).toBe('Stalls · Food Order');
+  });
+
+  it('AS-06 works on a core with only the browsing rules, like the v0.3.0 Rust build', async () => {
+    renderApp('/', await startTestEngine({ core: browseOnlyCore() }));
+    await listOf(6);
+  });
+
+  it('AS-06 leaves a browser that already has stalls alone', async () => {
+    const engine = await startTestEngine();
+    await engine.loadSampleCentre();
+    renderApp('/', engine);
+    await listOf(6);
+    expect(screen.queryByText(/Setting out the stalls/)).not.toBeInTheDocument();
+  });
+});
+
+describe('CT-BROWSE-01 stall rows (FR02 fit 3, 4)', () => {
+  // The screen words times against the device clock, so it reads the same moment as the engine.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(MONDAY_4PM);
+  });
+
+  it('CT-BROWSE-01 shows name, cuisine, rating, delivery time and fee on every row', async () => {
+    renderApp('/', await startTestEngine({ clock: manualClock(MONDAY_4PM) }));
+    await listOf(6);
+    const row = page().getByRole('link', { name: /^Ah Seng Char Kway Teow/ });
+    expect(row).toHaveTextContent('Chinese');
+    expect(row).toHaveTextContent('No ratings yet');
+    expect(row).toHaveTextContent(/\d+ min · RM \d+\.\d\d delivery/);
+    expect(within(row).getByText('AS')).toBeInTheDocument(); // initials on the plate
+  });
+
+  it('CT-BROWSE-01 lists closed stalls after the open ones, marked with when they open', async () => {
+    renderApp('/', await startTestEngine({ clock: manualClock(MONDAY_4PM) }));
+    await listOf(6);
+    const closedHeading = page().getByRole('heading', { level: 2, name: 'Closed now' });
+    const lists = page()
+      .getAllByRole('list')
+      .filter((l) => l.querySelector('a[href^="/stalls/"]'));
+    expect(lists).toHaveLength(2);
+    expect(closedHeading.compareDocumentPosition(lists[1]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const closed = within(lists[1]!).getAllByRole('link');
+    expect(closed.map((l) => l.getAttribute('aria-label'))).toEqual(
+      expect.arrayContaining([
+        "Kak Nor's Nasi Lemak, closed, Opens Tuesday 7:00 am",
+        'Mamak Ali, closed, Opens 6:00 pm',
+        'Pak Mat Satay, closed, Opens 5:00 pm',
+      ]),
+    );
+    // A closed stall's menu still opens, read-only (FR02 fit 4).
+    await openStall('Mamak Ali');
+    expect(page().getByText(/Opens 6:00 pm\. You can look at the menu; ordering opens then\./)).toBeInTheDocument();
+  });
+
+  it('CT-BROWSE-01 AT-01 has no detectable accessibility problems on the stall list', async () => {
+    const { container } = renderApp('/', await startTestEngine({ clock: manualClock(MONDAY_4PM) }));
+    await listOf(6);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe('CT-BROWSE-03 search, filter chips and empty state (FR07 fit 2, 4)', () => {
+  it('CT-BROWSE-03 finds stalls by a dish name and shows which dishes matched', async () => {
+    const { router } = renderApp('/', await startTestEngine());
+    await listOf(6);
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search stalls or dishes' }), 'satay');
+    await waitFor(() => expect(stallNames()).toEqual(['Pak Mat Satay']), { timeout: 4000 });
+    expect(screen.getByRole('status')).toHaveTextContent('1 stall');
+    expect(router.state.location.search).toBe('?q=satay');
+    await waitFor(() =>
+      expect(page().getByText(/^Has:/)).toHaveTextContent('Has: Satay ayam, 10 sticks, Satay daging'),
+    );
+  });
+
+  it('CT-BROWSE-03 combines chips with a query and clears them all in one action', async () => {
+    const { router } = renderApp('/', await startTestEngine());
+    await listOf(6);
+    await userEvent.click(screen.getByRole('button', { name: 'Malay' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Halal' }));
+    expect(screen.getByRole('button', { name: 'Malay' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.type(screen.getByRole('searchbox'), 'nasi');
+    await waitFor(() => expect(stallNames()).toEqual(["Kak Nor's Nasi Lemak"]), { timeout: 4000 });
+    await userEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    await listOf(6);
+    expect(router.state.location.search).toBe('');
+    expect(screen.getByRole('searchbox')).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Malay' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('CT-BROWSE-03 names the query when nothing matches and offers a way back', async () => {
+    renderApp('/?q=pani%20puri', await startTestEngine());
+    expect(await screen.findByText('Nothing for “pani puri”')).toBeInTheDocument();
+    expect(screen.getByText('Try another dish or clear the filters.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear search and filters' }));
+    await listOf(6);
+  });
+
+  it('CT-BROWSE-03 clears the search text with Escape', async () => {
+    renderApp('/?q=satay', await startTestEngine());
+    const box = await screen.findByRole('searchbox');
+    await userEvent.type(box, '{Escape}');
+    expect(box).toHaveValue('');
+  });
+
+  it('CT-BROWSE-03 ignores diet values it does not know', async () => {
+    renderApp('/?diet=keto&diet=halal', await startTestEngine());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Halal' })).toHaveAttribute('aria-pressed', 'true'));
+    await waitFor(() => expect(stallNames().length).toBeGreaterThan(0), { timeout: 4000 });
+  });
+});
+
+describe('CT-BROWSE-02 stall menu (FR03 fit 1, 2, 3, 4)', () => {
+  it('CT-BROWSE-02 groups dishes by section with RM prices, tags and sold-out dishes', async () => {
+    renderApp('/', await startTestEngine());
+    await listOf(6);
+    await openStall("Kak Nor's Nasi Lemak");
+    const sections = page().getAllByRole('heading', { level: 2 });
+    expect(sections.length).toBeGreaterThan(1);
+    const dish = page().getByRole('link', { name: /^Nasi lemak biasa/ });
+    expect(within(dish).getByText(/^RM \d+\.\d\d$/)).toBeInTheDocument();
+    expect(within(dish).getByRole('list', { name: 'Dietary tags' })).toHaveTextContent('Halal');
+  });
+
+  it('CT-BROWSE-02 marks a sold-out dish in words and does not let it be opened', async () => {
+    renderApp('/', await startTestEngine());
+    await listOf(6);
+    await openStall('Pak Mat Satay');
+    const soldOut = page().getByText('Sold out').closest('[aria-disabled="true"]');
+    expect(soldOut).toHaveTextContent('Satay perut, 10 sticks');
+    expect(soldOut?.closest('a')).toBeNull();
+    expect(page().queryByRole('link', { name: /Satay perut/ })).not.toBeInTheDocument();
+  });
+
+  it("CT-BROWSE-02 shows the stall's signboard from the tapped row while its menu is still loading", async () => {
+    const engine = await startTestEngine();
+    renderApp('/', engine, 'full');
+    await listOf(6);
+    // A menu that never arrives: the header must not wait for it.
+    engine.getMenu = () => new Promise(() => {});
+    await userEvent.click(page().getByRole('link', { name: /^Pak Mat Satay/ }));
+    await waitFor(() => expect(page().getByRole('heading', { level: 1 })).toHaveTextContent('Pak Mat Satay'));
+    const header = page().getByRole('banner');
+    expect(within(header).getByText('PM')).toBeInTheDocument(); // the plate came across with the row
+    expect(header).toHaveTextContent(/min · RM \d+\.\d\d delivery/);
+    expect(page().getByRole('status')).toHaveTextContent('Loading the menu');
+    expect(page().queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
+  });
+
+  it('CT-BROWSE-02 jumps between sections with a bar that marks where you are', async () => {
+    renderApp('/', await startTestEngine());
+    await listOf(6);
+    await openStall("Kak Nor's Nasi Lemak");
+    const links = within(page().getByRole('navigation', { name: 'Menu sections' })).getAllByRole('link');
+    expect(links[0]).toHaveAttribute('aria-current', 'location');
+    await userEvent.click(links[1]!);
+    expect(links[1]).toHaveAttribute('aria-current', 'location');
+    expect(links[0]).not.toHaveAttribute('aria-current');
+  });
+
+  it('CT-BROWSE-02 shows a dish with its price, option rules and add-on prices', async () => {
+    const { container } = renderApp('/', await startTestEngine());
+    await listOf(6);
+    await openStall("Kak Nor's Nasi Lemak");
+    await userEvent.click(page().getByRole('link', { name: /^Nasi lemak ayam goreng/ }));
+    await waitFor(() => expect(page().getByRole('heading', { level: 1 })).toHaveTextContent('Nasi lemak ayam goreng'));
+    expect(page().getByRole('heading', { name: /Spice level\s+Pick 1/ })).toBeInTheDocument();
+    expect(page().getAllByText(/^\+RM \d+\.\d\d$/).length).toBeGreaterThan(0);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('CT-BROWSE-02 says so when a stall is not there', async () => {
+    renderApp('/stalls/nowhere', await startTestEngine());
+    expect(await screen.findByRole('heading', { name: 'Stall not found' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to all stalls' })).toBeInTheDocument();
+  });
+});

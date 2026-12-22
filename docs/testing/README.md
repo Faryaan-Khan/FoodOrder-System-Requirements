@@ -42,3 +42,5 @@ Fit criteria are referenced by position, so new criteria are added at the end of
 | `VT` | Visual regression and design tokens |
 | `UAT` | User acceptance |
 | `CI` | Pipeline and repository checks |
+
+The `where` field of a test case in a release that has not shipped yet is the planned location. The pull request that adds the test updates `where` to the real file, so the catalogue always names files that exist for every shipped release.

@@ -1,0 +1,10 @@
+.tag {
+  display: inline-block;
+  margin-right: var(--sp-2);
+  font-family: var(--font-hand);
+  font-size: var(--fs-hand);
+  font-weight: 400;
+  line-height: 0.8;
+  color: var(--c-carbon);
+  transform: rotate(-3deg);
+}

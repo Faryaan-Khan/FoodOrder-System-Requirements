@@ -333,8 +333,12 @@ export function createHostEngine(deps: HostDeps): HostEngine {
     role: Account['role'],
     stallId: Id | null,
     temporaryPassword = false,
+    /** The sample logins are fixed data, checked against the core's rules by a test, not on every load. */
+    trusted = false,
   ) {
-    unwrap(core.validate_registration({ name: input.name, email: input.email, password: input.password }));
+    if (!trusted) {
+      unwrap(core.validate_registration({ name: input.name, email: input.email, password: input.password }));
+    }
     const hash = await hashPassword(input.password, iterations);
     const account: AccountRecord = {
       id: uuidv7(clock.now()),
@@ -1131,6 +1135,8 @@ export function createHostEngine(deps: HostDeps): HostEngine {
             { name: login.name, email: login.email, password: login.password },
             login.role,
             stallId,
+            false,
+            true,
           );
         }),
       );
