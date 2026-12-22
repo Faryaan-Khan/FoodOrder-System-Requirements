@@ -1,0 +1,38 @@
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leader {
+  flex: 1 1 var(--sp-4);
+  min-width: var(--sp-4);
+  border-bottom: 2px dotted var(--c-leader);
+  transform: translateY(-4px);
+}
+
+.price {
+  flex: none;
+  font-weight: 600;
+}
+
+.soldOut .name {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  color: var(--fg-muted);
+}
+.soldOut .price {
+  color: var(--alert);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  font-size: var(--fs-label);
+}

@@ -5,11 +5,10 @@ import { useEngineState } from './EngineProvider';
 import { paths } from './paths';
 import styles from './Layout.module.css';
 
+// Cart and orders join the bar when ordering opens (v0.5.0).
 const nav = [
-  { to: paths.home, label: 'Engine', end: true },
-  { to: paths.stalls, label: 'Stalls' },
-  { to: paths.cart, label: 'Cart' },
-  { to: paths.orders, label: 'Orders' },
+  { to: paths.home, label: 'Stalls', end: true },
+  { to: paths.settings, label: 'Settings' },
 ];
 
 /** Customer shell: skip link, header, one main landmark, route transitions. */

@@ -1,0 +1,21 @@
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tags li {
+  padding: 0 var(--sp-2);
+  border: 1.5px solid var(--accent-ink);
+  border-radius: var(--r-tag);
+  color: var(--accent-ink);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  line-height: 1.6;
+}
+.tags li.warn {
+  border-color: var(--c-kopi);
+  color: var(--c-kopi);
+}

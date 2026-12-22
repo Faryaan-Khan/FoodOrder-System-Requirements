@@ -1,0 +1,161 @@
+.search {
+  display: grid;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-3);
+}
+.searchLabel {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.search input {
+  min-height: calc(var(--tap) + 4px);
+  padding: 0 var(--sp-3);
+  border: 2px solid var(--fg);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  font-size: var(--fs-item);
+}
+.search input::placeholder {
+  color: var(--fg-muted);
+}
+
+/* Filters scroll sideways on a phone rather than wrapping into a block. */
+.filters {
+  display: flex;
+  gap: var(--sp-2);
+  margin: 0 calc(-1 * var(--gutter)) var(--sp-2);
+  padding: var(--sp-1) var(--gutter);
+  border: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.filters legend {
+  float: left;
+  align-self: center;
+  margin-right: var(--sp-1);
+  padding: 0;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.chip {
+  flex: none;
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  border: 1.5px solid var(--c-tile);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--accent-ink);
+  font-weight: 600;
+  transition: transform var(--d-tap) var(--e-snap);
+}
+.chip:active {
+  transform: scale(0.96);
+}
+.chip[aria-pressed='true'] {
+  background: var(--c-tile);
+  color: var(--on-accent);
+}
+
+.note {
+  margin: var(--sp-4) 0;
+  color: var(--fg-muted);
+}
+
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-3);
+  margin: var(--sp-5) 0;
+  font-size: var(--fs-item);
+}
+.clear {
+  min-height: var(--tap);
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--c-tile);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+/* The wall: one enamel panel, stalls ruled off like a painted menu board. */
+.wall {
+  margin: var(--sp-4) 0 0;
+  padding: 0 var(--sp-4);
+  list-style: none;
+  background: var(--surface);
+  border-radius: var(--r-plate);
+  box-shadow: var(--shadow-lift);
+}
+
+.row + .row {
+  border-top: var(--rule);
+}
+
+.rowLink {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-4) 0;
+  color: inherit;
+  text-decoration: none;
+  transition: transform var(--d-tap) var(--e-snap);
+}
+.rowLink:active {
+  transform: translateX(3px);
+}
+.rowLink:hover .name {
+  color: var(--accent-ink);
+}
+
+.eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--sp-3);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+.open {
+  color: var(--accent-ink);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.shut {
+  color: var(--fg-muted);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.name {
+  font-size: var(--fs-title);
+  font-weight: 800;
+  line-height: 1.1;
+  transition: color var(--d-quick) var(--e-out);
+}
+
+.dishes {
+  display: grid;
+  gap: 2px;
+  margin-top: var(--sp-1);
+  font-size: var(--fs-small);
+}
+
+.facts {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-label);
+  color: var(--fg-muted);
+}
+
+.closed .name,
+.closed .dishes {
+  color: var(--fg-muted);
+}

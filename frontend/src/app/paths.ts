@@ -4,7 +4,6 @@
  */
 export const paths = {
   home: '/',
-  stalls: '/stalls',
   stall: (stallId: string) => `/stalls/${encodeURIComponent(stallId)}`,
   item: (stallId: string, itemId: string) =>
     `/stalls/${encodeURIComponent(stallId)}/items/${encodeURIComponent(itemId)}`,
@@ -16,4 +15,5 @@ export const paths = {
   kitchen: '/kitchen',
   admin: '/admin',
   settings: '/settings',
+  engine: '/engine',
 } as const;

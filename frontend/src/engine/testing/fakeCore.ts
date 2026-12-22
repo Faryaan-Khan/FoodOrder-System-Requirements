@@ -159,14 +159,32 @@ export function createFakeCore(): FosCore {
     },
     rank_stalls: (list) =>
       [...list].sort((a, b) => (b.rating_avg_x100 ?? 0) - (a.rating_avg_x100 ?? 0) || a.name.localeCompare(b.name)),
+    // Mirrors fos-core catalogue.rs: cuisine and diet filters, then every word
+    // in one field (stall name, cuisine, or one available dish), accent-insensitive.
     search_catalogue: (list, menus, query) => {
-      const text = query.text?.toLowerCase() ?? '';
+      const fold = (t: string) =>
+        t
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase();
+      const words = fold(query.text ?? '')
+        .split(/\s+/)
+        .filter(Boolean);
+      const cuisines = (query.cuisines ?? []).map((c) => fold(c.trim()));
+      const dietary = query.dietary ?? [];
+      const holdsEveryWord = (field: string) => words.every((w) => fold(field).includes(w));
       return list.filter((s) => {
+        if (cuisines.length && !cuisines.includes(fold(s.cuisine.trim()))) return false;
+        if (!dietary.every((t) => s.dietary_tags.includes(t))) return false;
+        if (words.length === 0) return true;
         const menu = menus.find((m) => m.stall.id === s.id);
         return (
-          !text ||
-          s.name.toLowerCase().includes(text) ||
-          (!!menu && allItems(menu).some((i) => i.name.toLowerCase().includes(text)))
+          holdsEveryWord(s.name) ||
+          holdsEveryWord(s.cuisine) ||
+          (!!menu &&
+            allItems(menu)
+              .filter((i) => i.available)
+              .some((i) => holdsEveryWord(i.name)))
         );
       });
     },

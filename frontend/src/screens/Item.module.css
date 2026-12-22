@@ -1,0 +1,78 @@
+.note {
+  margin: var(--sp-4) 0;
+  color: var(--fg-muted);
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: var(--tap);
+  font-weight: 700;
+  color: var(--accent-ink);
+  text-decoration: none;
+}
+.back:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.price {
+  font-size: var(--fs-title);
+  font-weight: 800;
+  color: var(--fg);
+}
+.soldOut {
+  font-weight: 800;
+  color: var(--alert);
+}
+.description {
+  margin: var(--sp-2) 0 var(--sp-3);
+  font-size: var(--fs-item);
+  max-width: 52ch;
+  text-wrap: pretty;
+}
+
+.group {
+  margin-top: var(--sp-5);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface);
+  border-radius: var(--r-plate);
+  box-shadow: var(--shadow-lift);
+}
+.groupTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--sp-3);
+  font-size: var(--fs-item);
+  font-weight: 800;
+}
+.rule {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--c-kopi);
+}
+.choices {
+  display: grid;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.free {
+  display: block;
+}
+
+/* Written on the pad in ballpoint, the only handwriting on this screen. */
+.soon {
+  margin-top: var(--sp-5);
+  padding: var(--sp-2) var(--sp-4);
+  font-family: var(--font-hand);
+  font-size: var(--fs-hand);
+  line-height: 1.1;
+  color: var(--c-carbon);
+  background: repeating-linear-gradient(var(--c-enamel) 0 30px, var(--c-carbon-line) 30px 31px);
+  border-radius: var(--r-tag);
+  transform: rotate(-0.6deg);
+}

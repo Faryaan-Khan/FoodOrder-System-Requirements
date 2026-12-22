@@ -1,0 +1,113 @@
+.note {
+  margin: var(--sp-4) 0;
+  color: var(--fg-muted);
+}
+
+.open {
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: var(--tap);
+  font-weight: 700;
+  color: var(--accent-ink);
+  text-decoration: none;
+}
+.back:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Sticks under the top edge while the menu scrolls. */
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: var(--sp-2) calc(-1 * var(--gutter)) 0;
+  padding: 0 var(--gutter);
+  background: var(--bg) var(--marble);
+  border-bottom: var(--rule);
+}
+.tabs ul {
+  display: flex;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--fg-muted);
+  text-decoration: none;
+}
+.tabs a[aria-current] {
+  color: var(--fg);
+}
+.tabBar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 4px;
+  background: var(--c-tile);
+  border-radius: 2px 2px 0 0;
+}
+
+.section {
+  scroll-margin-top: calc(var(--tap) + var(--sp-2));
+  margin-top: var(--sp-5);
+}
+.sectionTitle {
+  font-size: var(--fs-label);
+  font-weight: 800;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--c-kopi);
+}
+.sectionTitle:focus {
+  outline: none;
+}
+
+.board {
+  margin: var(--sp-2) 0 0;
+  padding: 0 var(--sp-4);
+  list-style: none;
+  background: var(--surface);
+  border-radius: var(--r-plate);
+  box-shadow: var(--shadow-lift);
+}
+.board li + li {
+  border-top: var(--rule);
+}
+
+.dish {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-3) 0;
+  color: inherit;
+  text-decoration: none;
+  transition: transform var(--d-tap) var(--e-snap);
+}
+.dish:active {
+  transform: translateX(3px);
+}
+.dishLine {
+  font-size: var(--fs-item);
+  font-weight: 700;
+}
+.description {
+  font-size: var(--fs-small);
+  color: var(--fg-muted);
+  text-wrap: pretty;
+}

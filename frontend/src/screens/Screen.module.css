@@ -1,0 +1,53 @@
+/* A strip of green wall tiles with the enamel name plate hung over its lower edge. */
+.signboard {
+  position: relative;
+  margin: calc(-1 * var(--sp-5)) calc(-1 * var(--gutter)) var(--sp-4);
+}
+
+.tiles {
+  height: calc(var(--tile) * 3);
+  background: var(--tiles);
+}
+
+.plate {
+  position: relative;
+  margin: calc(-1 * var(--tile)) var(--gutter) 0;
+  padding: var(--sp-3) var(--sp-4) var(--sp-3);
+  background: var(--surface);
+  border-radius: var(--r-plate);
+  box-shadow: var(--shadow-lift);
+}
+
+/* Enamel signs are never quite level. */
+.plate::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1.5px solid var(--c-tile);
+  border-radius: calc(var(--r-plate) - 3px);
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.eyebrow {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+
+.plateTitle {
+  font-size: var(--fs-display);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  color: var(--fg);
+  text-wrap: balance;
+}
+
+.meta {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-small);
+  color: var(--fg-muted);
+}

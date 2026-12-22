@@ -1,18 +1,29 @@
 /*
- * Design tokens. Names are the contract components use; values are
- * placeholders until the visual direction is chosen, then only this file
- * changes. Components read these custom properties, never raw values.
+ * Design tokens: the Kedai kopi direction. A morning kopitiam: green wall
+ * tiles, marble table tops, white enamel, kopi brown, and the blue of a
+ * carbon-copy order pad. Components read these custom properties, never raw
+ * values, so a change to the look happens here.
+ *
+ * Contrast (WCAG 2.2, checked): ink on marble 13.8:1, muted on marble 5.4:1,
+ * tile-ink on marble 5.3:1, tile on enamel 4.8:1, white on tile 5.0:1,
+ * carbon on enamel 8.8:1, board red on enamel 5.1:1, white on board red 5.2:1.
  */
 :root {
-  /* Colour: paper (customer) */
-  --c-paper: #f4f3ee;
-  --c-paper-shade: #e9e7df;
-  --c-ink: #16140f; /* 15.5:1 on paper */
-  --c-muted: #5e584e; /* 5.1:1 on paper */
-  --c-stool: #c8341a; /* primary; 4.6:1 on paper, white on it 5.3:1 */
-  --c-leaf: #2d6a3e; /* ready, vegetarian; 5.6:1 on paper */
-  --c-kunyit: #e5a118; /* warnings, ageing tickets, focus; ink on it 8:1 */
-  --c-on-stool: #ffffff;
+  /* Colour: day (customer) */
+  --c-marble: #e9eae5;
+  --c-marble-vein: #d7d8d2;
+  --c-enamel: #fbfbf7;
+  --c-ink: #1c1f1c;
+  --c-muted: #4f534d;
+  --c-tile: #2e7d5b; /* wall tiles, fills */
+  --c-tile-ink: #276b4e; /* tile green as text on marble */
+  --c-tile-pale: #cfe0d6; /* grout */
+  --c-kopi: #5b3a21;
+  --c-carbon: #2b3f9f; /* ballpoint and carbon copy */
+  --c-carbon-line: #bfd3ea; /* ruled pad lines */
+  --c-board: #d1261f; /* the red number board */
+  --c-on-tile: #ffffff;
+  --c-leader: #8f928b; /* dotted price leaders, decorative only */
 
   /* Colour: night (kitchen, admin) */
   --c-wok: #13110e;
@@ -20,28 +31,33 @@
   --c-wok-line: #2f2a23;
   --c-night-ink: #ece9df;
   --c-night-muted: #a59f92;
-  --c-night-red: #eb5a3c; /* 5.2:1 on wok */
-  --c-night-leaf: #4fa35f; /* 6.0:1 on wok */
+  --c-night-red: #eb5a3c;
+  --c-night-leaf: #4fa35f;
 
   /* Semantic, overridden per surface below */
-  --bg: var(--c-paper);
+  --bg: var(--c-marble);
+  --surface: var(--c-enamel);
   --fg: var(--c-ink);
   --fg-muted: var(--c-muted);
-  --accent: var(--c-stool);
-  --on-accent: var(--c-on-stool);
-  --ok: var(--c-leaf);
-  --warn: var(--c-kunyit);
-  --line: rgb(22 20 15 / 0.18);
+  --accent: var(--c-tile);
+  --accent-ink: var(--c-tile-ink);
+  --on-accent: var(--c-on-tile);
+  --ok: var(--c-tile-ink);
+  --alert: var(--c-board);
+  --line: var(--c-marble-vein);
 
-  /* Type */
-  --font-display: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
-  --font-mono: 'Martian Mono', ui-monospace, monospace;
+  /* Type: painted shop-sign letters for everything; handwriting only on the pad */
+  --font-display: 'Gabarito Variable', 'Gabarito', system-ui, sans-serif;
+  --font-hand: 'Reenie Beanie', 'Segoe Print', cursive;
   --fs-label: 0.8125rem; /* 13 */
+  --fs-small: 0.875rem; /* 14 */
   --fs-body: 1rem; /* 16 */
-  --fs-title: clamp(1.25rem, 1.1rem + 0.6vw, 1.6rem);
-  --fs-display: clamp(2.4rem, 1.6rem + 3.6vw, 4.6rem);
-  --fs-timer: 1.75rem; /* 28 */
-  --lh-body: 1.55;
+  --fs-item: 1.0625rem; /* 17 */
+  --fs-title: clamp(1.35rem, 1.15rem + 0.8vw, 1.75rem);
+  --fs-display: clamp(2rem, 1.4rem + 2.6vw, 3.4rem);
+  --fs-hand: 1.6rem;
+  --lh-body: 1.5;
+  --tracking-label: 0.06em;
 
   /* Space: uneven steps on purpose */
   --sp-1: 4px;
@@ -52,30 +68,37 @@
   --sp-6: 52px;
   --sp-7: 84px;
 
-  /* Shape */
+  /* Shape: enamel signs are softly rounded, tiles are square */
   --r-tag: 3px;
   --r-control: 6px;
+  --r-plate: 8px;
   --r-sheet: 14px;
-  --r-frame: 22px;
   --rule: 1px solid var(--line);
-  --rule-dashed: 1px dashed var(--line);
-  --shadow-lift: 0 18px 40px -20px rgb(22 20 15 / 0.45); /* the only shadow */
+  --shadow-lift: 0 10px 22px -14px rgb(28 31 28 / 0.55); /* the only shadow */
+
+  /* Tiles: squares with 2px grout, laid in a checker of green and white */
+  --tile: 22px;
+  --tiles:
+    linear-gradient(90deg, var(--c-tile-pale) 2px, transparent 2px) 0 0 / var(--tile) var(--tile),
+    linear-gradient(var(--c-tile-pale) 2px, transparent 2px) 0 0 / var(--tile) var(--tile),
+    conic-gradient(var(--c-tile) 25%, var(--c-enamel) 0 50%, var(--c-tile) 0 75%, var(--c-enamel) 0) 0 0 /
+      calc(var(--tile) * 2) calc(var(--tile) * 2);
+  /* Marble: soft veins from fractal noise, drawn once as an inline SVG */
+  --marble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='400'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .02' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .56 0 0 0 0 .53 0 0 0 -2.4 1.25'/%3E%3C/filter%3E%3Crect width='600' height='400' filter='url(%23m)' opacity='.5'/%3E%3C/svg%3E");
 
   /* Layout */
-  --content-max: 1240px;
+  --content-max: 760px;
   --gutter: 16px;
   --tap: 44px;
-  --focus: 3px solid var(--c-kunyit);
+  --focus: 3px solid var(--c-carbon);
 
   /* Motion */
   --e-snap: cubic-bezier(0.2, 0.9, 0.1, 1);
   --e-out: cubic-bezier(0.16, 1, 0.3, 1);
   --e-io: cubic-bezier(0.65, 0, 0.35, 1);
-  --e-print: steps(6);
   --d-tap: 120ms;
   --d-quick: 220ms;
   --d-roll: 550ms;
-  --d-print: 600ms; /* per receipt line */
   --d-sheet: 420ms;
   --d-route: 650ms;
   --d-stamp: 420ms;
@@ -84,23 +107,22 @@
 @media (min-width: 768px) {
   :root {
     --gutter: 24px;
-  }
-}
-@media (min-width: 1280px) {
-  :root {
-    --gutter: 32px;
+    --tile: 26px;
   }
 }
 
 /* Night surface: kitchen, admin, and anywhere marked data-surface="night" */
 [data-surface='night'] {
   --bg: var(--c-wok);
+  --surface: var(--c-wok-raised);
   --fg: var(--c-night-ink);
   --fg-muted: var(--c-night-muted);
-  --accent: var(--c-night-red);
+  --accent: var(--c-night-leaf);
+  --accent-ink: var(--c-night-leaf);
   --on-accent: var(--c-wok);
   --ok: var(--c-night-leaf);
-  --line: rgb(236 233 223 / 0.16);
+  --alert: var(--c-night-red);
+  --line: var(--c-wok-line);
   color-scheme: dark;
 }
 
