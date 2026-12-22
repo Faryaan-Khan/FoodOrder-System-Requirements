@@ -31,9 +31,23 @@ const nasiLemak = {
     choices: [{ id: 'mild', name: 'Mild', price_delta_sen: 0 }, { id: 'pedas', name: 'Pedas', price_delta_sen: 0 }] }],
 };
 const menu = { stall, sections: [{ id: 'mains', stall_id: 'mak-cik', name: 'Mains', sort_order: 0, items: [nasiLemak] }], updated_at: NOW };
+const customer = { account_id: 'cust-1', role: 'customer', stall_id: null };
 
 // Formatting.
 assert.equal(engine.format_myr(1290), 'RM 12.90');
+
+// Results never throw: errors come back as { ok: false, error }.
+const reg = engine.validate_registration({ name: 'Aisyah', email: 'aisyah@example.com', password: 'short' });
+assert.equal(reg.ok, false);
+assert.equal(reg.error.code, 'validation_failed');
+assert.equal(reg.error.field_errors[0].field, 'password');
+assert.deepEqual(engine.validate_address({ label: 'Hostel', line1: 'Block C', postcode: '06010', city: 'Alor Setar' }), { ok: true, value: null });
+const garbage = engine.validate_address(42);
+assert.equal(garbage.error.code, 'validation_failed');
+
+// Permissions.
+assert.equal(engine.authorize(customer, 'place_order', { stall_id: null, customer_id: null }).ok, true);
+assert.equal(engine.authorize(customer, 'manage_menu', { stall_id: 'mak-cik', customer_id: null }).error.code, 'forbidden');
 
 // Catalogue.
 const card = engine.stall_summary(stall, [nasiLemak], settings, NOW);
