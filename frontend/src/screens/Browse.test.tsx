@@ -175,16 +175,24 @@ describe('CT-BROWSE-02 stall menu (FR03 fit 1, 2, 3, 4)', () => {
 
   it("CT-BROWSE-02 shows the stall's signboard from the tapped row while its menu is still loading", async () => {
     const engine = await sampleEngine();
-    renderApp('/', engine, 'full');
+    // A menu that never arrives once the list is up: the header must not wait for it.
+    // The engine client forwards every call to the worker, so the stall goes on a wrapper.
+    let stallMenus = false;
+    const stalled = new Proxy(engine, {
+      get: (target, prop, receiver) =>
+        prop === 'getMenu' && stallMenus ? () => new Promise(() => {}) : Reflect.get(target, prop, receiver),
+    });
+    renderApp('/', stalled, 'full');
     await listOf(6);
-    // A menu that never arrives: the header must not wait for it.
-    engine.getMenu = () => new Promise(() => {});
+    stallMenus = true;
     await userEvent.click(page().getByRole('link', { name: /^Pak Mat Satay/ }));
     await waitFor(() => expect(page().getByRole('heading', { level: 1 })).toHaveTextContent('Pak Mat Satay'));
     const header = page().getByRole('banner');
     expect(within(header).getByText('PM')).toBeInTheDocument(); // the plate came across with the row
     expect(header).toHaveTextContent(/min · RM \d+\.\d\d delivery/);
     expect(await page().findByRole('status')).toHaveTextContent('Loading the menu');
+    // Give a real menu time to arrive, so the check below proves it was held back.
+    await new Promise((resolve) => setTimeout(resolve, 300));
     expect(page().queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
   });
 
