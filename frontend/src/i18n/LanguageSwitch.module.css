@@ -1,14 +1,13 @@
-/* One short word, EN or BM, in tile green. The word rolls inside a clipped
-   window when the language changes. */
+/* One button, 52 by 44, showing EN or BM in tile green with a 2px underline.
+   The box keeps its size for both, so nothing around it moves. */
 .switch {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: var(--tap);
-  min-height: var(--tap);
-  padding: 0 var(--sp-2);
-  border: 1.5px solid var(--c-muted);
-  border-radius: var(--r-control);
+  width: 52px;
+  height: var(--tap);
+  padding: 0;
+  border: 0;
   background: none;
   color: var(--accent-ink);
   font: inherit;
@@ -16,20 +15,21 @@
   font-size: var(--fs-small);
   cursor: pointer;
 }
-.switch:hover {
-  background: var(--c-paper-shade);
-}
 .switch:focus-visible {
   outline: var(--focus);
   outline-offset: 2px;
 }
 
+/* The letters roll inside a clipped window. */
 .window {
   display: inline-grid;
   overflow: hidden;
-  line-height: 1.2;
+  padding-bottom: 4px;
 }
 .word {
   grid-area: 1 / 1;
   display: block;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }

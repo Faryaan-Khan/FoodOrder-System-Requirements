@@ -10,7 +10,7 @@ afterEach(() => {
 
 const holes = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
-describe('CT-I18N-01 message files (NFR14)', () => {
+describe('UT-WEB-03 message files (NFR14)', () => {
   it('hold the same keys in English and Bahasa Melayu', () => {
     expect(Object.keys(ms).sort()).toEqual(Object.keys(en).sort());
   });
@@ -25,7 +25,7 @@ describe('CT-I18N-01 message files (NFR14)', () => {
   });
 });
 
-describe('translate (FR22)', () => {
+describe('UT-WEB-02 translate (FR22)', () => {
   it('fills placeholders and picks the one or other form by count', () => {
     expect(translate('en', 'home.openCount', { count: 1 })).toBe('1 stall open');
     expect(translate('en', 'home.openCount', { count: 3 })).toBe('3 stalls open');
@@ -34,17 +34,31 @@ describe('translate (FR22)', () => {
   });
 });
 
-describe('first visit (FR22)', () => {
-  it('follows a Malay browser and falls back to English for any other language', () => {
-    vi.stubGlobal('navigator', { languages: ['ms-MY', 'en'], language: 'ms-MY' });
-    expect(initialLanguage()).toBe('ms');
-    vi.stubGlobal('navigator', { languages: ['zh-CN'], language: 'zh-CN' });
-    expect(initialLanguage()).toBe('en');
+describe('UT-WEB-02 first visit (FR22)', () => {
+  const browser = (languages: string[]) => vi.stubGlobal('navigator', { languages, language: languages[0] ?? '' });
+
+  it.each([
+    [['ms-MY', 'en'], 'ms'],
+    [['ms'], 'ms'],
+    [['en-GB', 'ms'], 'en'],
+    [['zh-CN'], 'en'],
+    [[], 'en'],
+  ])('a browser preferring %j opens in %s', (languages, expected) => {
+    browser(languages);
+    expect(initialLanguage()).toBe(expected);
   });
 
   it('keeps a choice made on this device over the browser language', () => {
-    vi.stubGlobal('navigator', { languages: ['en-GB'], language: 'en-GB' });
+    browser(['en-GB']);
     localStorage.setItem('fos:language', 'ms');
     expect(initialLanguage()).toBe('ms');
+  });
+
+  it('ignores a stored value that is neither en nor ms and follows the browser', () => {
+    browser(['ms-MY']);
+    localStorage.setItem('fos:language', 'fr');
+    expect(initialLanguage()).toBe('ms');
+    browser(['en-US']);
+    expect(initialLanguage()).toBe('en');
   });
 });
