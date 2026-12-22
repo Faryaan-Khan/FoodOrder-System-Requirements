@@ -10,7 +10,8 @@ type Word = 'Tutup' | 'Habis' | 'Baru' | 'Siap';
  */
 export function HandTag({ word }: { word: Word }) {
   return (
-    <span className={styles.tag} aria-hidden="true">
+    // Kept in Malay in both languages, as the stall wrote it (his choice, FR22), so it is marked not to translate.
+    <span className={styles.tag} aria-hidden="true" lang="ms" translate="no">
       {word}
     </span>
   );
