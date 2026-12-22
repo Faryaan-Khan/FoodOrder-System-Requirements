@@ -1,4 +1,6 @@
 import { useEffect, useId, type ReactNode } from 'react';
+import { motion } from 'motion/react';
+import { duration, ease, useCalmMotion } from '../motion';
 import styles from './Screen.module.css';
 
 type Props = {
@@ -13,11 +15,19 @@ type Props = {
    * heading, `meta` under it.
    */
   plaque?: { badge?: ReactNode; meta?: ReactNode; size?: 'display' | 'title' };
+  /**
+   * Set when the page arrived with a shared plate (the badge) and so does not
+   * fade in as a whole: everything but the badge fades in here instead, and
+   * the badge stays solid while it grows into place.
+   */
+  fadeAroundBadge?: boolean;
   children?: ReactNode;
 };
 
 /** Sets the document title and renders the page heading, which takes focus after a navigation. */
-export function Screen({ title, documentTitle, requirements = [], plaque, children }: Props) {
+export function Screen({ title, documentTitle, requirements = [], plaque, fadeAroundBadge = false, children }: Props) {
+  const calm = useCalmMotion();
+  const fade = fadeAroundBadge && !calm;
   // Two pages can be mounted for a moment during a transition, so ids must be unique.
   const headingId = useId();
 
@@ -39,19 +49,32 @@ export function Screen({ title, documentTitle, requirements = [], plaque, childr
     <section aria-labelledby={headingId} data-requirements={requirements.join(' ') || undefined}>
       {plaque ? (
         <header className={styles.signboard}>
-          <div className="tile-band" aria-hidden="true" />
+          <FadeIn on={fade} className="tile-band" aria-hidden="true" />
           <div className={plaque.badge ? `${styles.plaque} ${styles.withBadge}` : styles.plaque}>
             {plaque.badge}
-            <div>
+            <FadeIn on={fade}>
               {heading}
               {plaque.meta && <div className={styles.meta}>{plaque.meta}</div>}
-            </div>
+            </FadeIn>
           </div>
         </header>
       ) : (
         heading
       )}
-      {children}
+      {fade ? <FadeIn on>{children}</FadeIn> : children}
     </section>
+  );
+}
+
+/** A div that fades in once when `on`, and is a plain div otherwise. */
+function FadeIn({ on, ...props }: { on: boolean; className?: string; 'aria-hidden'?: 'true'; children?: ReactNode }) {
+  if (!on) return <div {...props} />;
+  return (
+    <motion.div
+      {...props}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: duration.route, ease: ease.out }}
+    />
   );
 }

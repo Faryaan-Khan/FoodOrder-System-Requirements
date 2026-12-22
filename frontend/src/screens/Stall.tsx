@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, useLocation, useParams } from 'react-router';
 import { motion } from 'motion/react';
-import type { EngineEvent, Menu, MenuItem } from '../engine/contract';
+import type { EngineEvent, Menu, MenuItem, StallSummary } from '../engine/contract';
 import { useEngineData } from '../hooks/useEngineData';
 import { stallStatus } from '../lib/labels';
+import { sharedStall } from '../lib/sharedPlate';
 import { formatSen } from '../lib/money';
 import { duration, ease, useCalmMotion } from '../motion';
 import { paths } from '../app/paths';
@@ -21,6 +22,10 @@ import styles from './Stall.module.css';
  */
 export default function Stall() {
   const { stallId = '' } = useParams();
+  const location = useLocation();
+  // The stall row that was tapped, if any: read once, so the header can be
+  // drawn on the first frame and the plate has somewhere to grow into.
+  const [handed] = useState(() => sharedStall(location.state, stallId));
   const menu = useEngineData(
     `menu:${stallId}`,
     (engine) => engine.getMenu(stallId),
@@ -40,38 +45,58 @@ export default function Stall() {
       </Screen>
     );
   }
-  if (menu.error) {
+
+  const problem = menu.error && (
+    <div className={styles.problem} role="alert">
+      <p>Couldn't load this menu.</p>
+      <button type="button" className={styles.textButton} onClick={menu.reload}>
+        Try again
+      </button>
+    </div>
+  );
+  const loading = !menu.data && !menu.error && (
+    <p role="status" className="visually-hidden">
+      Loading the menu
+    </p>
+  );
+
+  const stall = menu.data?.stall ?? handed;
+  if (!stall) {
     return (
       <Screen title="Stall menu" requirements={['FR03']}>
-        <div className={styles.problem} role="alert">
-          <p>Couldn't load this menu.</p>
-          <button type="button" className={styles.textButton} onClick={menu.reload}>
-            Try again
-          </button>
-        </div>
+        {problem}
+        {loading}
       </Screen>
     );
   }
-  if (!menu.data) {
-    return (
-      <Screen title="Stall menu" requirements={['FR03']}>
-        <p role="status" className="visually-hidden">
-          Loading the menu
-        </p>
-      </Screen>
-    );
-  }
-  return <StallMenu menu={menu.data} />;
+  return (
+    <StallScreen stall={stall} arrivedWithPlate={handed !== null}>
+      {problem}
+      {loading}
+      {menu.data && <MenuSections menu={menu.data} />}
+    </StallScreen>
+  );
 }
 
-function StallMenu({ menu }: { menu: Menu }) {
-  const { stall } = menu;
-  const sections = menu.sections.filter((s) => s.items.length > 0);
+/**
+ * The stall's signboard and the parts that need only the stall itself, so it
+ * can show at once from the row that was tapped while the menu loads.
+ */
+function StallScreen({
+  stall,
+  arrivedWithPlate,
+  children,
+}: {
+  stall: StallSummary;
+  arrivedWithPlate: boolean;
+  children: ReactNode;
+}) {
   const status = stallStatus(stall.open_state);
   return (
     <Screen
       title={stall.name}
       requirements={['FR03', 'FR13', 'FR17', 'NFR10']}
+      fadeAroundBadge={arrivedWithPlate}
       plaque={{
         size: 'title',
         badge: <Plate name={stall.name} imageUrl={stall.image_url} size="header" layoutId={`plate-${stall.id}`} />,
@@ -99,6 +124,15 @@ function StallMenu({ menu }: { menu: Menu }) {
       <Link to={paths.home} className={styles.back}>
         <span aria-hidden="true">←</span> All stalls
       </Link>
+      {children}
+    </Screen>
+  );
+}
+
+function MenuSections({ menu }: { menu: Menu }) {
+  const sections = menu.sections.filter((s) => s.items.length > 0);
+  return (
+    <>
       {sections.length > 1 && <SectionBar sections={sections.map((s) => ({ id: s.id, name: s.name }))} />}
       {sections.length === 0 && <p className={styles.note}>This stall hasn't put up its menu yet.</p>}
       {sections.map((section) => (
@@ -114,13 +148,13 @@ function StallMenu({ menu }: { menu: Menu }) {
           <ul className={styles.items}>
             {section.items.map((item) => (
               <li key={item.id}>
-                <ItemRow item={item} stallId={stall.id} />
+                <ItemRow item={item} stallId={menu.stall.id} />
               </li>
             ))}
           </ul>
         </section>
       ))}
-    </Screen>
+    </>
   );
 }
 

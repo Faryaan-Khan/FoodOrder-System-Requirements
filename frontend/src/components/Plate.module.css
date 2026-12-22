@@ -12,7 +12,21 @@
   font-weight: 800;
   line-height: 1;
   overflow: hidden;
+}
+
+/*
+ * The initials or photo turn on hover, not the plate itself: motion moves the
+ * plate with inline transforms when it grows into the stall header, and a CSS
+ * transition or rotation on the plate would fight that move.
+ */
+.plate > * {
   transition: transform var(--d-quick) var(--e-out);
+}
+
+/* The header plate rides above the list page while that page fades out. */
+.header {
+  position: relative;
+  z-index: 1;
 }
 
 .row {

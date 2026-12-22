@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { NavLink, useLocation, useOutlet } from 'react-router';
 import { focusPageHeading, RouteTransition } from '../motion';
 import { useEngineState } from './EngineProvider';
+import { sharedStall } from '../lib/sharedPlate';
 import { paths } from './paths';
 import styles from './Layout.module.css';
 
@@ -63,7 +64,9 @@ export function Layout() {
         </p>
       )}
       <main id="main" tabIndex={-1} className={styles.main}>
-        <RouteTransition routeKey={location.pathname}>{outlet}</RouteTransition>
+        <RouteTransition routeKey={location.pathname} enter={sharedStall(location.state) ? 'shared' : 'slide'}>
+          {outlet}
+        </RouteTransition>
       </main>
     </div>
   );

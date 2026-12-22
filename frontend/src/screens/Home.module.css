@@ -232,7 +232,7 @@
   .rowLink:hover {
     background: var(--c-paper-shade);
   }
-  .rowLink:hover [class*='plate'] {
+  .rowLink:hover [class*='plate'] > * {
     transform: rotate(8deg);
   }
 }

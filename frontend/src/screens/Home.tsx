@@ -11,6 +11,7 @@ import { duration, ease, exitFactor, staggerDelay, useCalmMotion } from '../moti
 import { paths } from '../app/paths';
 import { HandTag } from '../components/HandTag';
 import { Plate } from '../components/Plate';
+import type { SharedPlateState } from '../lib/sharedPlate';
 import { Rating } from '../components/Rating';
 import { Screen } from './Screen';
 import styles from './Home.module.css';
@@ -318,6 +319,7 @@ function StallRow({ stall, matches }: { stall: StallSummary; matches: Highlighte
   return (
     <Link
       to={paths.stall(stall.id)}
+      state={{ sharedPlate: stall } satisfies SharedPlateState}
       className={status.closed ? `${styles.rowLink} ${styles.closed}` : styles.rowLink}
       aria-label={label}
       aria-describedby={detailsId}

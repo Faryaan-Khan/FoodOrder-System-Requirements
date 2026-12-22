@@ -35,6 +35,8 @@ async function listOf(count: number) {
 async function openStall(name: string) {
   await userEvent.click(await page().findByRole('link', { name: new RegExp(`^${name}`) }));
   await waitFor(() => expect(page().getByRole('heading', { level: 1 })).toHaveTextContent(name));
+  // The signboard shows at once from the row; wait for the menu under it too.
+  await waitFor(() => expect(page().queryByText('Loading the menu')).not.toBeInTheDocument());
 }
 
 /** The v0.3.0 Rust build: browsing rules and formatting, no account rules yet. */
@@ -184,6 +186,21 @@ describe('CT-BROWSE-02 stall menu (FR03 fit 1, 2, 3, 4)', () => {
     expect(soldOut).toHaveTextContent('Satay perut, 10 sticks');
     expect(soldOut?.closest('a')).toBeNull();
     expect(page().queryByRole('link', { name: /Satay perut/ })).not.toBeInTheDocument();
+  });
+
+  it("CT-BROWSE-02 shows the stall's signboard from the tapped row while its menu is still loading", async () => {
+    const engine = await startTestEngine();
+    renderApp('/', engine, 'full');
+    await listOf(6);
+    // A menu that never arrives: the header must not wait for it.
+    engine.getMenu = () => new Promise(() => {});
+    await userEvent.click(page().getByRole('link', { name: /^Pak Mat Satay/ }));
+    await waitFor(() => expect(page().getByRole('heading', { level: 1 })).toHaveTextContent('Pak Mat Satay'));
+    const header = page().getByRole('banner');
+    expect(within(header).getByText('PM')).toBeInTheDocument(); // the plate came across with the row
+    expect(header).toHaveTextContent(/min · RM \d+\.\d\d delivery/);
+    expect(page().getByRole('status')).toHaveTextContent('Loading the menu');
+    expect(page().queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
   });
 
   it('CT-BROWSE-02 jumps between sections with a bar that marks where you are', async () => {
