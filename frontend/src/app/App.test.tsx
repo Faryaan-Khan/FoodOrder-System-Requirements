@@ -7,9 +7,16 @@ import { renderApp, startTestEngine, stopTestEngines } from '../test/renderApp';
 
 afterEach(stopTestEngines);
 
+/** A browser that already has a centre: the sample one (FR21). */
+async function loadedEngine() {
+  const engine = await startTestEngine();
+  await engine.loadSampleCentre();
+  return engine;
+}
+
 describe('app shell', () => {
   it('opens on the stall list with one main landmark', async () => {
-    renderApp('/', await startTestEngine());
+    renderApp('/', await loadedEngine());
     expect(await screen.findByRole('heading', { level: 1, name: 'Medan Selera Seri Pagi' })).toBeInTheDocument();
     expect(screen.getAllByRole('main')).toHaveLength(1);
     await waitFor(() => expect(document.title).toBe('Stalls · Food Order'));
@@ -22,7 +29,7 @@ describe('app shell', () => {
   });
 
   it('offers a skip link to the main content', async () => {
-    renderApp('/', await startTestEngine());
+    renderApp('/', await loadedEngine());
     const skip = await screen.findByRole('link', { name: 'Skip to content' });
     expect(skip).toHaveAttribute('href', '#main');
   });
@@ -35,7 +42,7 @@ describe('app shell', () => {
   });
 
   it('navigates between screens and moves focus to the new heading', async () => {
-    renderApp('/', await startTestEngine());
+    renderApp('/', await loadedEngine());
     await screen.findByRole('heading', { level: 1, name: 'Medan Selera Seri Pagi' });
     await userEvent.click(screen.getByRole('link', { name: 'Settings' }));
     const heading = await screen.findByRole('heading', { level: 1, name: 'Settings' });
@@ -44,13 +51,13 @@ describe('app shell', () => {
   });
 
   it('does not move focus on the first page load', async () => {
-    renderApp('/', await startTestEngine());
+    renderApp('/', await loadedEngine());
     const heading = await screen.findByRole('heading', { level: 1, name: 'Medan Selera Seri Pagi' });
     expect(heading).not.toHaveFocus();
   });
 
   it('lets the new page take clicks while the old one is still leaving', async () => {
-    renderApp('/', await startTestEngine(), 'full');
+    renderApp('/', await loadedEngine(), 'full');
     await screen.findByRole('heading', { level: 1, name: 'Medan Selera Seri Pagi' });
     await userEvent.click(screen.getByRole('link', { name: 'Settings' }));
     await screen.findByRole('heading', { level: 1, name: 'Settings' });

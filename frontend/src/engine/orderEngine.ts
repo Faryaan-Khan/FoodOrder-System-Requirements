@@ -355,7 +355,13 @@ export function createHostEngine(deps: HostDeps): HostEngine {
   }
 
   async function putAccount(tx: Tx, account: AccountRecord, credential: CredentialRecord) {
-    if (await emailTaken(tx, account.email)) fail('email_taken', 'An account with that email already exists.');
+    // FR01 fit 2: the message never says whether an account with that email exists.
+    if (await emailTaken(tx, account.email)) {
+      fail(
+        'email_taken',
+        "We couldn't create an account with these details. If you've signed up before, sign in instead.",
+      );
+    }
     await tx.put('accounts', account);
     await tx.put('credentials', credential);
   }
