@@ -576,7 +576,7 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 
 | Category | Priority | Source | Depends on | Use cases | Release | Status |
 |---|---|---|---|---|---|---|
-| usability | should | Project owner's request (CR-08) | NFR14 | all | v0.5.0 | proposed |
+| usability | should | Project owner's request (CR-08) | NFR10 | all | v0.5.0 | proposed |
 
 ### 6.2 Non-functional requirements
 
@@ -853,7 +853,7 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 
 | Category | Priority | Source | Depends on | Use cases | Release | Status |
 |---|---|---|---|---|---|---|
-| product / usability | should | Project owner's request (CR-08); WCAG 2.2 (D3) | NFR10 | all | v0.5.0 | proposed |
+| product / usability | should | Project owner's request (CR-08); WCAG 2.2 (D3) | NFR10 | all | v1.0.0 | proposed |
 
 <!-- END GENERATED: requirements -->
 

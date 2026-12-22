@@ -43,7 +43,7 @@ Traceability links each requirement back to where it came from and forward to th
 | [NFR11](srs.md#nfr11) | Timeliness of order events | must | Assumed persona session (K1); conflict CF-04 | UC-06, UC-10 | [#31](https://github.com/faryaan-khan/foodorder-system-requirements/issues/31) | OrderEventBus, DeliveryProvider | ST-09, PT-04, CT-ENG-01, UAT-02, UT-CORE-14 | v0.6.0 | proposed |
 | [NFR12](srs.md#nfr12) | Role-based access control | must | Assumed persona session (A1); OWASP ASVS 4.0 level 1 (D4) | UC-10, UC-11, UC-12 | [#32](https://github.com/faryaan-khan/foodorder-system-requirements/issues/32) | AuthService, Permission, RouteGuard | UT-AUTH-03, CT-AUTH-02, ST-06, CT-ENG-02, UAT-04, UT-AUTH-04 | v0.6.0 | proposed |
 | [NFR13](srs.md#nfr13) | Availability and offline start | should | Assumed persona session (C1); NFR09 | UC-02, UC-03 | [#33](https://github.com/faryaan-khan/foodorder-system-requirements/issues/33) | ServiceWorker, OfflineBanner | ST-11, UAT-08 | v1.0.0 | proposed |
-| [NFR14](srs.md#nfr14) | Complete translations | should | Project owner's request (CR-08); WCAG 2.2 (D3) | all | to open | messages.en.json, messages.ms.json, i18n key check | UT-WEB-03, AT-16 | v0.5.0 | proposed |
+| [NFR14](srs.md#nfr14) | Complete translations | should | Project owner's request (CR-08); WCAG 2.2 (D3) | all | to open | messages.en.json, messages.ms.json, i18n key check | UT-WEB-03, AT-16 | v1.0.0 | proposed |
 
 ## 2. Use cases to requirements
 
@@ -70,35 +70,35 @@ Traceability links each requirement back to where it came from and forward to th
 
 A row depends on each column marked **D**. Read across to see what a requirement needs; read down to see what a change would affect.
 
-| | FR01 | FR02 | FR03 | FR04 | FR05 | FR06 | FR08 | FR09 | FR11 | FR13 | FR14 | FR15 | FR18 | NFR06 | NFR09 | NFR10 | NFR12 | NFR14 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| FR03 |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| FR04 |  |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| FR05 | D |  |  | D |  |  |  | D | D |  |  |  |  |  |  |  |  |  |
-| FR06 |  |  |  |  | D |  |  |  |  |  | D | D |  |  |  |  |  |  |
-| FR07 |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| FR08 |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| FR09 |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| FR10 |  |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| FR11 | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| FR12 |  |  |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  |  |
-| FR13 |  |  | D | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| FR14 |  |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  | D |  |
-| FR15 |  |  |  |  |  |  |  |  |  |  | D |  |  |  |  |  |  |  |
-| FR16 |  |  | D |  |  |  |  |  |  | D |  |  |  |  |  |  | D |  |
-| FR17 |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  | D |  |
-| FR18 |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  | D |  |
-| FR19 |  | D |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  |  |
-| FR20 |  |  |  |  |  |  |  |  |  |  |  |  | D |  |  |  | D |  |
-| FR21 | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| FR22 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | D |
-| NFR04 | D |  |  |  |  |  |  | D |  |  |  |  |  |  |  |  |  |  |
-| NFR05 | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| NFR06 |  |  |  |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  |
-| NFR11 |  |  |  |  |  | D |  |  |  |  | D | D |  |  |  |  |  |  |
-| NFR12 | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| NFR13 |  |  |  |  |  |  |  |  |  |  |  |  |  | D | D |  |  |  |
-| NFR14 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | D |  |  |
+| | FR01 | FR02 | FR03 | FR04 | FR05 | FR06 | FR08 | FR09 | FR11 | FR13 | FR14 | FR15 | FR18 | NFR06 | NFR09 | NFR10 | NFR12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| FR03 |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| FR04 |  |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| FR05 | D |  |  | D |  |  |  | D | D |  |  |  |  |  |  |  |  |
+| FR06 |  |  |  |  | D |  |  |  |  |  | D | D |  |  |  |  |  |
+| FR07 |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| FR08 |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| FR09 |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| FR10 |  |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  |  |
+| FR11 | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| FR12 |  |  |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  |
+| FR13 |  |  | D | D |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| FR14 |  |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  | D |
+| FR15 |  |  |  |  |  |  |  |  |  |  | D |  |  |  |  |  |  |
+| FR16 |  |  | D |  |  |  |  |  |  | D |  |  |  |  |  |  | D |
+| FR17 |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  | D |
+| FR18 |  | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  | D |
+| FR19 |  | D |  |  |  | D |  |  |  |  |  |  |  |  |  |  |  |
+| FR20 |  |  |  |  |  |  |  |  |  |  |  |  | D |  |  |  | D |
+| FR21 | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| FR22 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | D |  |
+| NFR04 | D |  |  |  |  |  |  | D |  |  |  |  |  |  |  |  |  |
+| NFR05 | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| NFR06 |  |  |  |  |  |  | D |  |  |  |  |  |  |  |  |  |  |
+| NFR11 |  |  |  |  |  | D |  |  |  |  | D | D |  |  |  |  |  |
+| NFR12 | D |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| NFR13 |  |  |  |  |  |  |  |  |  |  |  |  |  | D | D |  |  |
+| NFR14 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | D |  |
 
 ## 4. Coverage
 
@@ -109,4 +109,4 @@ A row depends on each column marked **D**. Read across to see what a requirement
 | Linked to a use case | 36 of 36 |
 | Linked to a GitHub issue | 34 of 36 |
 | Linked to at least one test | 36 of 36 |
-| Per release | v0.2.0 2, v0.3.0 4, v0.4.0 4, v0.5.0 9, v0.6.0 7, v1.0.0 10 |
+| Per release | v0.2.0 2, v0.3.0 4, v0.4.0 4, v0.5.0 8, v0.6.0 7, v1.0.0 11 |
