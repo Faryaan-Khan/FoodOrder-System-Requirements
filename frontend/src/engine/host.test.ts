@@ -485,7 +485,7 @@ describe.each(cores)('engine host on the %s', (_name, core) => {
       const other = await openTab({ sample: false });
       await expect(
         other.setUpCentre({ name: 'Someone', email: 'other@example.com', password: 'another password' }),
-      ).rejects.toMatchObject({ code: 'forbidden' });
+      ).rejects.toMatchObject({ code: 'forbidden', message: 'This centre has already been set up.' });
     });
 
     it('makes a stall owner choose a new password before anything else', async () => {
@@ -508,6 +508,11 @@ describe.each(cores)('engine host on the %s', (_name, core) => {
       });
       await expect(owner.changePassword('temporary 1', 'temporary 1')).rejects.toMatchObject({
         code: 'validation_failed',
+        field_errors: [{ field: 'new_password', message: 'must be different from your current password' }],
+      });
+      await expect(owner.changePassword('temporary 1', 'short')).rejects.toMatchObject({
+        code: 'validation_failed',
+        field_errors: [{ field: 'new_password', message: 'must be at least 8 characters' }],
       });
       await expect(owner.changePassword('wrong', 'my own password')).rejects.toMatchObject({
         code: 'invalid_credentials',
