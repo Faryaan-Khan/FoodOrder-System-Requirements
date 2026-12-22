@@ -80,13 +80,15 @@ describe('CT-BROWSE-01 stall rows (FR02 fit 3, 4)', () => {
     expect(lists).toHaveLength(2);
     expect(closedHeading.compareDocumentPosition(lists[1]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const closed = within(lists[1]!).getAllByRole('link');
-    expect(closed.map((l) => l.getAttribute('aria-label'))).toEqual(
-      expect.arrayContaining([
-        "Kak Nor's Nasi Lemak, closed, Opens Tuesday 7:00 am",
-        'Mamak Ali, closed, Opens 6:00 pm',
-        'Pak Mat Satay, closed, Opens 5:00 pm',
-      ]),
-    );
+    // Each closed row's name is its visible text, so it reads the stall and when it opens (WCAG 2.5.3).
+    const names = closed.map((l) => l.textContent ?? '');
+    for (const [stall, opens] of [
+      ["Kak Nor's Nasi Lemak", 'Opens Tuesday 7:00 am'],
+      ['Mamak Ali', 'Opens 6:00 pm'],
+      ['Pak Mat Satay', 'Opens 5:00 pm'],
+    ]) {
+      expect(names.some((n) => n.includes(stall!) && n.includes(opens!))).toBe(true);
+    }
     // A closed stall's menu still opens, read-only (FR02 fit 4).
     await openStall('Mamak Ali');
     expect(page().getByText(/Opens 6:00 pm, but you can still look at the menu\./)).toBeInTheDocument();

@@ -273,9 +273,13 @@
   color: var(--fg-muted);
 }
 
-/* A closed stall dims to 55%, all but its tag. */
-.closed .dim {
+/* A closed stall: its plate dims and its name turns grey, while every line
+   of text keeps at least 4.5:1 contrast (axe color-contrast). */
+.closed .plateSpot {
   opacity: 0.55;
+}
+.closed .name {
+  color: var(--fg-muted);
 }
 
 .skeletonRow {
