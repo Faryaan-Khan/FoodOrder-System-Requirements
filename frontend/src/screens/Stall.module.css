@@ -183,3 +183,82 @@
   font-size: var(--fs-small);
   color: var(--fg-muted);
 }
+
+/* From 1024px: section rail, dishes, order pad. Below that the rail and the
+   pad are hidden and the bar above the dishes does the rail's job. */
+.rail,
+.pad {
+  display: none;
+}
+.dishes {
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  .menuLayout {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr) 320px;
+    gap: var(--sp-5);
+    align-items: start;
+    margin-top: var(--sp-4);
+  }
+  .bar {
+    display: none;
+  }
+  .rail {
+    display: block;
+    position: sticky;
+    top: var(--sp-4);
+  }
+  .rail ul {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rail a {
+    display: flex;
+    align-items: center;
+    min-height: var(--tap);
+    color: var(--fg-muted);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .rail a:hover {
+    color: var(--fg);
+  }
+  .rail a[aria-current='location'] {
+    color: var(--accent-ink);
+    font-weight: 800;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+  .section {
+    max-width: 600px;
+  }
+  .section:first-child {
+    margin-top: 0;
+  }
+  .pad {
+    display: block;
+    position: sticky;
+    top: var(--sp-4);
+    padding: var(--sp-4);
+    background: var(--c-enamel);
+    border-top: 3px dashed var(--line);
+  }
+}
+.padTitle {
+  margin: 0;
+  font-size: var(--fs-row);
+  font-weight: 800;
+}
+.padStall {
+  margin: var(--sp-1) 0 0;
+  color: var(--fg-muted);
+  font-size: var(--fs-small);
+}
+.padEmpty {
+  margin: var(--sp-4) 0 0;
+  color: var(--fg-muted);
+}

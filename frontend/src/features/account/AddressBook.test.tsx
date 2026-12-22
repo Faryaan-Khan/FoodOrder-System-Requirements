@@ -108,6 +108,6 @@ describe('CT-ACC-01 delivery address book (FR11 fit 1, 3)', () => {
     question = page().getByRole('group', { name: /^Remove the Hostel address\?/ });
     await userEvent.click(within(question).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(saved()).toEqual(['Faculty', 'Home (default)']));
-    expect(page().getByRole('status')).toHaveTextContent('Your Hostel address is removed.');
+    expect(page().getByRole('status')).toHaveTextContent('Your Hostel address has been removed.');
   });
 });

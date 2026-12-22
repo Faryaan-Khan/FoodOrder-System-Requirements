@@ -86,7 +86,7 @@
   --tile-band: calc(var(--tile-size) * 3); /* tile strip height: whole tiles only, 4 rows from 768px */
 
   /* Layout */
-  --content-max: 1240px;
+  --content-max: 1120px; /* the page column from 1024px; 720px from 768px */
   --gutter: 16px;
   --tap: 44px;
   --focus: 3px solid var(--c-carbon); /* carbon blue: 8.2:1 on paper, agreed in review */
@@ -109,6 +109,11 @@
   :root {
     --gutter: 24px;
     --tile-band: calc(var(--tile-size) * 4);
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  :root {
+    --content-max: 720px;
   }
 }
 @media (min-width: 1280px) {

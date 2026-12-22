@@ -28,15 +28,10 @@
   background: var(--c-stool);
 }
 
+/* The form, then the sample sign-ins under it, in the 540px form column. */
 .layout {
   display: grid;
   gap: var(--sp-5);
-}
-@media (min-width: 1024px) {
-  .layout {
-    grid-template-columns: minmax(0, 28rem) minmax(0, 1fr);
-    align-items: start;
-  }
 }
 
 .switch {
