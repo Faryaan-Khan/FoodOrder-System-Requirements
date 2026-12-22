@@ -89,7 +89,7 @@ describe('CT-BROWSE-01 stall rows (FR02 fit 3, 4)', () => {
     );
     // A closed stall's menu still opens, read-only (FR02 fit 4).
     await openStall('Mamak Ali');
-    expect(page().getByText(/Opens 6:00 pm\. You can look at the menu; ordering opens then\./)).toBeInTheDocument();
+    expect(page().getByText(/Opens 6:00 pm, but you can still look at the menu\./)).toBeInTheDocument();
   });
 
   it('CT-BROWSE-01 AT-01 has no detectable accessibility problems on the stall list', async () => {
