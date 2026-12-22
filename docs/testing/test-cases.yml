@@ -44,7 +44,7 @@ cases:
       missing @, missing domain, leading or trailing spaces; display name
       empty, 1 character, maximum length, maximum + 1.
     expected: Lengths below 8 are rejected with the inline message key; every invalid partition returns its own error; valid inputs pass.
-    where: frontend/src/features/auth/validation.test.ts
+    where: backend/crates/fos-core/tests/accounts.rs
     release: v0.4.0
 
   - id: UT-AUTH-02
@@ -56,7 +56,7 @@ cases:
       Register two accounts with the same password. Read both stored
       credential records.
     expected: Algorithm PBKDF2 with SHA-256, at least 210000 iterations, a random salt of at least 16 bytes; the two hashes differ; no field equals or contains the password.
-    where: frontend/src/features/auth/credentials.test.ts
+    where: frontend/src/engine/crypto.test.ts
     release: v0.4.0
 
   - id: UT-AUTH-03
@@ -68,7 +68,7 @@ cases:
       Generate every pair of engine action and role (customer, kitchen staff,
       stall owner, administrator) and call the action.
     expected: Allowed pairs succeed; every other pair returns an authorisation error and changes no state.
-    where: core/src/auth.rs (tests module)
+    where: backend/crates/fos-core/tests/accounts.rs
     release: v0.6.0
 
   - id: CT-AUTH-01
@@ -81,7 +81,7 @@ cases:
       with a wrong password; register with a 7-character password; list the
       registration form fields.
     expected: New email creates the account and signs in; duplicate email is refused with a message that does not say whether the account exists; wrong password creates no session; short password shows the inline message; the form has only name, email and password.
-    where: frontend/src/features/auth/*.test.tsx
+    where: frontend/src/features/auth/SignIn.test.tsx
     release: v0.4.0
 
   - id: CT-AUTH-02
@@ -118,7 +118,7 @@ cases:
       engine operation other than changing the password, then change it and
       call them again.
     expected: Every stored credential, temporary and sample ones included, is a salted PBKDF2-SHA-256 hash with no plain text anywhere in storage; while a temporary password is unchanged every other operation is refused, for the owner and for the kitchen staff member; after the change the account's normal permissions apply and the temporary password no longer signs in.
-    where: frontend/src/engine/host.test.ts (engine host), core/src/auth.rs (tests module)
+    where: frontend/src/engine/host.test.ts (engine host), backend/crates/fos-core/tests/accounts.rs (core rules)
     release: v0.4.0
 
   - id: CT-SETUP-01
@@ -170,16 +170,16 @@ cases:
       default address when it is first, middle and last in the list, and when
       it is the only one.
     expected: Only five-digit postcodes pass (leading zero kept); after removing the default, the most recently added remaining address becomes default (rule in the engine contract); removing the only address leaves no default.
-    where: core/src/address.rs (tests module)
+    where: backend/crates/fos-core/tests/accounts.rs
     release: v0.4.0
 
   - id: CT-ACC-01
-    title: Address book and checkout preselection
+    title: Address book adds, edits and removes addresses
     level: component
     technique: scenario
-    verifies: {FR11: [2]}
-    steps: Add two addresses, mark the second as default, open checkout.
-    expected: The default address is preselected at checkout.
+    verifies: {FR11: [1, 3]}
+    steps: Add two addresses and mark the second as default; edit one; enter a four-digit postcode; remove the default address.
+    expected: The postcode is rejected inline next to its field; after removing the default, the most recently added remaining address is marked default.
     where: frontend/src/features/account/AddressBook.test.tsx
     release: v0.4.0
 
@@ -204,7 +204,7 @@ cases:
       (name decides); mix of open and closed. Property test over random
       catalogues.
     expected: Highest average first; ties by rating count descending, then name ascending; every closed stall after every open one; output is a permutation of the input.
-    where: core/src/catalog.rs (tests module)
+    where: backend/crates/fos-core/tests/catalogue.rs
     release: v0.3.0
 
   - id: CT-BROWSE-01
@@ -237,7 +237,7 @@ cases:
       only one stall serves; cuisine plus diet filter together; clear all.
       Time 1000 queries on a generated catalogue of 200 stalls.
     expected: Matching is case and accent insensitive; only stalls serving a matching dish are returned; combined filters intersect; results keep FR02 order; each query finishes within 100 ms (p95).
-    where: core/src/search.rs (tests module, benchmark in core/benches)
+    where: backend/crates/fos-core/tests/catalogue.rs (timing check planned, see FR07 fit 3)
     release: v0.3.0
 
   - id: CT-BROWSE-03
@@ -269,7 +269,7 @@ cases:
       Format 0, 5, 99, 100, 1290, 99999 sen. Add and multiply money values at
       the type's limits. Format a UTC timestamp near midnight.
     expected: RM 0.00, RM 0.05, RM 0.99, RM 1.00, RM 12.90, RM 999.99; no floating-point type in the money API; overflow is reported, not wrapped; times show in Asia/Kuala_Lumpur.
-    where: core/src/money.rs and frontend/src/lib/format.test.ts
+    where: backend/crates/fos-core/src/money.rs (tests module) and frontend/src/lib/money.test.ts
     release: v0.3.0
 
   # ------------------------------------------------------------- Cart and order
@@ -283,7 +283,7 @@ cases:
       that already holds 15; add an item from a second stall, with and
       without replace_other_stall.
     expected: Only 1 to 20 are accepted (quantity_out_of_range otherwise); the repeat increases the existing line's quantity; a merge that would pass 20 (15 + 10) fails with quantity_out_of_range and leaves the cart unchanged; the second stall fails with cart_other_stall unless replacing is confirmed.
-    where: core/src/cart.rs (tests module)
+    where: backend/crates/fos-core/src/cart.rs (tests module)
     release: v0.5.0
 
   - id: UT-CORE-03
@@ -293,7 +293,7 @@ cases:
     verifies: {FR04: [1], FR08: [1, 2, 3]}
     steps: Set quantity to 0, 1 and 20; remove a line; clear the cart; notes of 0, 140 and 141 characters (including multi-byte characters).
     expected: Quantity 0 removes the line; subtotal and total are recomputed after every change; a note of 141 characters is rejected; characters are counted, not bytes.
-    where: core/src/cart.rs (tests module)
+    where: backend/crates/fos-core/src/cart.rs (tests module)
     release: v0.5.0
 
   - id: UT-CORE-10
@@ -306,7 +306,7 @@ cases:
       max, max + 1. Add the same item twice with identical options and with
       different options.
     expected: Out-of-range choices are rejected by the engine; line price equals base plus the sum of price changes in sen; identical options merge into one line, different options make separate lines.
-    where: core/src/options.rs (tests module)
+    where: backend/crates/fos-core/src/options.rs (tests module)
     release: v0.5.0
 
   - id: UT-CORE-04
@@ -319,7 +319,7 @@ cases:
       policy in fos-core. The fee is a flat amount, so no rounding
       step exists; a test asserts the policy returns whole sen only.
     expected: Total equals subtotal + delivery fee + service fee in integer sen; with default settings the service fee is 50 sen on every order; the client never recomputes the total.
-    where: core/src/pricing.rs (tests module)
+    where: backend/crates/fos-core/src/pricing.rs (tests module)
     release: v0.5.0
 
   - id: UT-CORE-08
@@ -332,7 +332,7 @@ cases:
       changed, 12 and 20 digits, spaces and dashes; expiry last month, this
       month, next month, month 13.
     expected: Luhn failures and impossible lengths are rejected; spaces and dashes are ignored; an expiry in the past or an invalid month is rejected; the current month is accepted.
-    where: core/src/payment.rs (tests module)
+    where: backend/crates/fos-core/src/payment.rs (tests module)
     release: v0.5.0
 
   - id: CT-CART-01
@@ -369,9 +369,9 @@ cases:
     title: Checkout enables ordering only when ready
     level: component
     technique: partition
-    verifies: {FR05: [1, 3]}
-    steps: Open checkout with an empty cart; with items but no address; with both; change an item's price in another tab, then place the order; place it again with the new total.
-    expected: The order button is disabled in the first two cases; the stale total fails with price_changed and the new total is shown; after placing, the cart is empty and an order number and estimated delivery time are shown.
+    verifies: {FR05: [1, 3], FR11: [2]}
+    steps: Open checkout with an empty cart; with items but no address; with both, after marking the second of two saved addresses as default; change an item's price in another tab, then place the order; place it again with the new total.
+    expected: The order button is disabled in the first two cases; the default address is preselected; the stale total fails with price_changed and the new total is shown; after placing, the cart is empty and an order number and estimated delivery time are shown.
     where: frontend/src/features/checkout/Checkout.test.tsx
     release: v0.5.0
 
@@ -429,7 +429,7 @@ cases:
       Table of every (state, event) pair over Placed, Accepted, Preparing,
       Ready, Picked up, On the way, Delivered, Rejected, Cancelled.
     expected: Each transition in the state model succeeds and records a timestamp; every other pair is rejected with no change; cancel succeeds only from Placed or Accepted; terminal states accept nothing.
-    where: core/src/order/state.rs (tests module)
+    where: backend/crates/fos-core/src/order/state.rs (tests module)
     release: v0.6.0
 
   - id: UT-CORE-06
@@ -439,7 +439,7 @@ cases:
     verifies: {FR06: [3], FR17: [3]}
     steps: Advance an order through each status with fixed clock values, preparation times of 5, 15 and 45 minutes, travel times of 10 and 15 minutes, and demo speeds 1 and 10.
     expected: Before Ready the estimate is preparation plus travel time from the status change; at Ready it equals the delivery plan's delivered time; after pick-up it counts down to that time; at demo speed both terms are divided by the speed; the estimate is never earlier than the current time and freezes at a final status.
-    where: core/src/order/eta.rs (tests module)
+    where: backend/crates/fos-core/src/order/eta.rs (tests module)
     release: v0.6.0
 
   - id: UT-CORE-14
@@ -491,7 +491,7 @@ cases:
     verifies: {FR14: [2, 3, 5]}
     steps: Orders from two stalls in mixed statuses and times; accept one order and read the queue before and after starting it; reject with no reason, with a listed reason and with free text.
     expected: Only the staff member's stall appears, grouped New, Accepted, Preparing, Ready, oldest first; an accepted order stays in Accepted until it is started, then moves to Preparing; rejection needs a reason from the fixed list.
-    where: core/src/kitchen.rs (tests module)
+    where: backend/crates/fos-core/src/kitchen.rs (tests module)
     release: v0.6.0
 
   - id: CT-KITCHEN-01
@@ -557,7 +557,7 @@ cases:
       18:00-02:00 at 01:59 and 02:00; a paused stall inside its hours;
       clock in UTC near midnight Kuala Lumpur time.
     expected: Open exactly inside the hours (start inclusive, end exclusive) in Asia/Kuala_Lumpur; paused means closed for new orders only.
-    where: core/src/hours.rs (tests module)
+    where: backend/crates/fos-core/tests/catalogue.rs and backend/crates/fos-core/src/time.rs (tests module)
     release: v1.0.0
 
   - id: CT-REST-01
@@ -607,7 +607,7 @@ cases:
     verifies: {FR19: [1, 2, 3, 4]}
     steps: Ratings 0, 1, 5, 6; rate a Delivered order at delivery time, at exactly 7 days and at 7 days plus 1 second; rate twice; rate an order that is On the way; rate another customer's order.
     expected: Only 1 to 5, by the owning customer, on Delivered orders no more than 7 days after delivery, once, are accepted (errors validation_failed, rating_window_closed, already_rated, invalid_transition, forbidden); average and count update exactly.
-    where: core/src/rating.rs (tests module)
+    where: backend/crates/fos-core/src/rating.rs (tests module)
     release: v1.0.0
 
   - id: CT-TRACK-04
@@ -631,7 +631,7 @@ cases:
       stall A as the owner of A, the owner of B, kitchen staff of A and the
       administrator.
     expected: Only the administrator creates owner accounts; only the owner of A creates staff for A; every staff account created has the kitchen role bound to that one stall; every other attempt fails with forbidden.
-    where: core/src/auth.rs (tests module)
+    where: backend/crates/fos-core/src/auth.rs (tests module)
     release: v1.0.0
 
   - id: CT-REST-03

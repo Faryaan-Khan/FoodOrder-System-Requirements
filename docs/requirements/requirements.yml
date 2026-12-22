@@ -314,7 +314,7 @@ requirements:
     issue: 11
     use_cases: [UC-09]
     design: [AddressBook, AddressForm]
-    tests: [UT-ACC-01, CT-ACC-01, UAT-01, UAT-10]
+    tests: [UT-ACC-01, CT-ACC-01, CT-CHECKOUT-01, UAT-01, UAT-10]
     status: baselined
 
   - id: FR12
