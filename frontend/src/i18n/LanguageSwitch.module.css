@@ -1,31 +1,35 @@
-/* Two short words side by side, the chosen one in tile green and underlined. */
+/* One short word, EN or BM, in tile green. The word rolls inside a clipped
+   window when the language changes. */
 .switch {
   display: inline-flex;
   align-items: center;
-}
-
-.choice {
+  justify-content: center;
   min-width: var(--tap);
   min-height: var(--tap);
   padding: 0 var(--sp-2);
-  border: 0;
+  border: 1.5px solid var(--c-muted);
+  border-radius: var(--r-control);
   background: none;
-  color: var(--fg-muted);
+  color: var(--accent-ink);
   font: inherit;
   font-weight: 700;
   font-size: var(--fs-small);
   cursor: pointer;
 }
-.choice + .choice {
-  border-left: var(--rule);
+.switch:hover {
+  background: var(--c-paper-shade);
 }
-.choice[aria-pressed='true'] {
-  color: var(--accent-ink);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
-}
-.choice:focus-visible {
+.switch:focus-visible {
   outline: var(--focus);
   outline-offset: 2px;
+}
+
+.window {
+  display: inline-grid;
+  overflow: hidden;
+  line-height: 1.2;
+}
+.word {
+  grid-area: 1 / 1;
+  display: block;
 }

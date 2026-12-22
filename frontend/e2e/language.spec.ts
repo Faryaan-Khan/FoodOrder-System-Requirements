@@ -17,12 +17,12 @@ test('a Malay browser opens in Bahasa Melayu and keeps a switch to English', asy
   await search.fill('mee');
   let loads = 0;
   page.on('load', () => loads++);
-  await page.getByRole('button', { name: 'English' }).click();
+  await page.getByRole('button', { name: /^BM, Bahasa Melayu/ }).click();
   await expect(page.getByRole('searchbox', { name: 'Search stalls or dishes' })).toHaveValue('mee');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   expect(loads).toBe(0);
 
   await page.reload();
   await expect(page.getByRole('link', { name: 'Stalls', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /^EN, English/ })).toHaveText('EN');
 });

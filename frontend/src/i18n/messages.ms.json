@@ -259,5 +259,6 @@
   "common.etaFee": "Kira-kira {n} min, penghantaran {fee}",
   "home.openNone": "Tiada gerai dibuka sekarang.",
   "auth.sampleRoleAt": "{role} di {stall}",
-  "auth.samplePassword": "Kata laluan {password}"
+  "auth.samplePassword": "Kata laluan {password}",
+  "language.switchTo": "Tukar ke {language}"
 }

@@ -259,5 +259,6 @@
   "common.etaFee": "About {n} min, {fee} delivery",
   "home.openNone": "No stalls are open right now.",
   "auth.sampleRoleAt": "{role} at {stall}",
-  "auth.samplePassword": "Password {password}"
+  "auth.samplePassword": "Password {password}",
+  "language.switchTo": "Switch to {language}"
 }
