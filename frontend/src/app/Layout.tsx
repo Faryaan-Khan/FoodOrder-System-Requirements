@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { NavLink, useLocation, useOutlet } from 'react-router';
+import { NavLink, ScrollRestoration, useLocation, useNavigationType, useOutlet } from 'react-router';
 import { focusPageHeading, RouteTransition } from '../motion';
 import { useEngineState } from './EngineProvider';
 import { sharedStall } from '../lib/sharedPlate';
@@ -15,6 +15,7 @@ const nav = [
 /** Customer shell: skip link, header, one main landmark, route transitions. */
 export function Layout() {
   const location = useLocation();
+  const navigation = useNavigationType();
   // The element for this location, captured now: a leaving page keeps showing
   // its own screen while it fades, instead of re-rendering the new route.
   const outlet = useOutlet();
@@ -63,8 +64,13 @@ export function Layout() {
           browsing.
         </p>
       )}
+      {/* New pages open at the top; Back and Forward return to where you were. */}
+      <ScrollRestoration />
       <main id="main" tabIndex={-1} className={styles.main}>
-        <RouteTransition routeKey={location.pathname} enter={sharedStall(location.state) ? 'shared' : 'slide'}>
+        <RouteTransition
+          routeKey={location.pathname}
+          enter={navigation === 'PUSH' && sharedStall(location.state) ? 'shared' : 'slide'}
+        >
           {outlet}
         </RouteTransition>
       </main>

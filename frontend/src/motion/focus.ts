@@ -10,6 +10,7 @@ export function focusPageHeading(routeKey: string, root: ParentNode = document):
   const heading = page?.querySelector<HTMLElement>('h1');
   if (!heading) return false;
   if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
-  heading.focus();
+  // The page's scroll position is set by scroll restoration; focus must not move it.
+  heading.focus({ preventScroll: true });
   return true;
 }

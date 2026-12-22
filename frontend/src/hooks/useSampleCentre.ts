@@ -3,6 +3,9 @@ import { useEngineState } from '../app/EngineProvider';
 
 export type SampleCentreState = 'checking' | 'loading' | 'ready' | 'failed';
 
+/** Engines whose centre is known to have stalls, so coming back to the list doesn't check again. */
+const checked = new WeakSet<object>();
+
 /**
  * AS-06: until first-run set-up arrives (FR21, v0.4.0), the first visit loads
  * the sample stalls and menus, so the live site has a catalogue to browse.
@@ -12,10 +15,10 @@ export type SampleCentreState = 'checking' | 'loading' | 'ready' | 'failed';
 export function useSampleCentre(): SampleCentreState {
   const state = useEngineState();
   const engine = state.status === 'ready' ? state.engine : null;
-  const [status, setStatus] = useState<SampleCentreState>('checking');
+  const [status, setStatus] = useState<SampleCentreState>(() => (engine && checked.has(engine) ? 'ready' : 'checking'));
 
   useEffect(() => {
-    if (!engine) return;
+    if (!engine || checked.has(engine)) return;
     let live = true;
     (async () => {
       const centre = await engine.getCentreStatus();
@@ -29,7 +32,10 @@ export function useSampleCentre(): SampleCentreState {
       }
       return 'ready';
     })().then(
-      (next) => live && setStatus(next as SampleCentreState),
+      (next) => {
+        checked.add(engine);
+        if (live) setStatus(next as SampleCentreState);
+      },
       () => live && setStatus('failed'),
     );
     return () => {
