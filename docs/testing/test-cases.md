@@ -320,7 +320,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR02 fit 3, 4 |
 | Steps and data | Render the list with open and closed stalls. |
 | Expected result | Each card shows name, cuisine, rating, delivery time and fee; closed stalls are marked and offer no way to order. |
-| Automated in | `frontend/src/features/browse/StallList.test.tsx` |
+| Automated in | `frontend/src/screens/Browse.test.tsx` |
 | First release | v0.3.0 |
 
 ### CT-BROWSE-02
@@ -334,7 +334,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR03 fit 1, 2, 3, 4 |
 | Steps and data | Render a menu with three sections, an unavailable item and items with halal, vegetarian and spicy tags. |
 | Expected result | Items appear under their sections; prices read like RM 12.90; the unavailable item is marked and its add control is disabled; tags appear only where they apply. |
-| Automated in | `frontend/src/features/browse/Menu.test.tsx` |
+| Automated in | `frontend/src/screens/Browse.test.tsx` |
 | First release | v0.3.0 |
 
 ### UT-CORE-07
@@ -362,7 +362,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR07 fit 2, 4 |
 | Steps and data | Combine two chips with a query, clear in one action, then search for text that matches nothing. |
 | Expected result | Chips combine; one action clears query and chips; no matches shows an empty state with a clear-filters action. |
-| Automated in | `frontend/src/features/browse/Search.test.tsx` |
+| Automated in | `frontend/src/screens/Browse.test.tsx` |
 | First release | v0.3.0 |
 
 ### ST-02
