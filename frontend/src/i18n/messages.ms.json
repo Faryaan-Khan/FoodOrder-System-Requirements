@@ -259,5 +259,9 @@
   "home.openNone": "Tiada gerai dibuka sekarang.",
   "auth.sampleRoleAt": "{role} di {stall}",
   "auth.samplePassword": "Kata laluan {password}",
-  "language.switchTo": "Tukar ke {language}"
+  "language.switchTo": "Tukar ke {language}",
+  "handTag.Tutup": "Tutup.",
+  "handTag.Habis": "Habis.",
+  "handTag.Baru": "Baru.",
+  "handTag.Siap": "Siap."
 }
