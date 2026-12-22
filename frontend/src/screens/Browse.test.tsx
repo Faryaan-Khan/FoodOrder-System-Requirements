@@ -190,11 +190,15 @@ describe('CT-BROWSE-02 stall menu (FR03 fit 1, 2, 3, 4)', () => {
     renderApp('/', await sampleEngine());
     await listOf(6);
     await openStall("Kak Nor's Nasi Lemak");
-    const links = within(page().getByRole('navigation', { name: 'Menu sections' })).getAllByRole('link');
+    // The rail (from 1024px) and the bar (below) mark the same section; CSS shows one of them.
+    const [rail, bar] = page().getAllByRole('navigation', { name: 'Menu sections' });
+    const links = within(bar!).getAllByRole('link');
+    const railLinks = within(rail!).getAllByRole('link');
     expect(links[0]).toHaveAttribute('aria-current', 'location');
     await userEvent.click(links[1]!);
     expect(links[1]).toHaveAttribute('aria-current', 'location');
     expect(links[0]).not.toHaveAttribute('aria-current');
+    expect(railLinks[1]).toHaveAttribute('aria-current', 'location');
   });
 
   it('CT-BROWSE-02 shows a dish with its price, option rules and add-on prices', async () => {

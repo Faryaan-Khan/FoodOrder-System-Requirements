@@ -260,5 +260,7 @@
   "home.openNone": "No stalls are open right now.",
   "auth.sampleRoleAt": "{role} at {stall}",
   "auth.samplePassword": "Password {password}",
-  "language.switchTo": "Switch to {language}"
+  "language.switchTo": "Switch to {language}",
+  "stall.padTitle": "Your order",
+  "stall.padEmpty": "Your order is empty for now."
 }

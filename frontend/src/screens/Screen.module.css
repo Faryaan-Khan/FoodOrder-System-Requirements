@@ -43,3 +43,22 @@
 .meta p + p {
   margin-top: 2px;
 }
+
+/* The page column is centred; the tile strip still runs edge to edge. */
+.signboard {
+  margin-inline: 0;
+}
+.signboard > :global(.tile-band) {
+  margin-inline: calc(50% - 50vw);
+}
+.plaque {
+  margin-inline: 0;
+}
+
+/* Forms and account screens: one 540px column, centred, from 1024px. */
+@media (min-width: 1024px) {
+  .form {
+    max-width: 540px;
+    margin-inline: auto;
+  }
+}

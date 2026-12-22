@@ -305,3 +305,15 @@
 .skeletonBars span + span {
   width: 40%;
 }
+
+/* From 1024px the search spans the column and the stalls stand in two
+   columns of rows, read left to right, then down. */
+@media (min-width: 1024px) {
+  .search {
+    max-width: none;
+  }
+  .list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 48px;
+  }
+}
