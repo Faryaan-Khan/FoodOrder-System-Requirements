@@ -590,7 +590,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.10.0. P
 | Technique | scenario |
 | Verifies | FR22 fit 1, 2, 5 |
 | Steps and data | On every route, find the language switch by its role and accessible name. On a stall menu with an item in the cart, switch to Bahasa Melayu; on the sign-in form with an email typed, switch back to English; spy on location.reload and on full-page navigation. |
-| Expected result | The switch is present on every route; interface text changes at once to the other language; the route, scroll position, cart contents and typed input stay the same; no reload or full navigation happens; stall names, dish names and descriptions are identical in both languages. |
+| Expected result | The switch is present on every route; interface text changes at once to the other language, except the hand-written tags Tutup, Habis, Baru and Siap, which stay in Malay; the route, scroll position, cart contents and typed input stay the same; no reload or full navigation happens; stall names, dish names and descriptions are identical in both languages. In English each hand-written tag is marked translate="no", hidden from screen readers and followed by its meaning in English (Closed, Sold out, New, Done), so a screen reader never reads the Malay word. |
 | Automated in | `frontend/src/i18n/LanguageSwitch.test.tsx` |
 | First release | v0.5.0 |
 
@@ -1261,8 +1261,8 @@ Generated from `test-cases.yml` against requirements catalogue version 1.10.0. P
 | Level | system |
 | Technique | scenario |
 | Verifies | NFR14 fit 2, 3 |
-| Steps and data | Visit every route in each language with the sample centre loaded. Collect the visible text, leaving out elements marked as stall-entered content (translate="no"). Compare it with the strings that exist only in the other language's message file. Read each date, time and price shown. |
-| Expected result | No string from the other language's file appears on any screen; dates use the chosen language's format (for example "Isnin" and "Monday"); times stay in Asia/Kuala_Lumpur; every price reads RM followed by two decimals in both languages. |
+| Steps and data | Visit every route in each language with the sample centre loaded. Collect the visible text, leaving out elements marked translate="no" (stall-entered names and descriptions, and the hand-written tags Tutup, Habis, Baru and Siap). Compare it with the strings that exist only in the other language's message file. List every translate="no" element and check it is one of those two kinds. Read each date, time and price shown. |
+| Expected result | No string from the other language's file appears on any screen; the only translate="no" text is stall-entered content or one of the four tags, so the exception can't hide interface text; dates use the chosen language's format (for example "Isnin" and "Monday"); times stay in Asia/Kuala_Lumpur; every price reads RM followed by two decimals in both languages. |
 | Automated in | `frontend/e2e/language.spec.ts` |
 | First release | v1.0.0 |
 

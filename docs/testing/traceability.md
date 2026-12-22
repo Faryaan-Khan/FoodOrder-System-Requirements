@@ -240,7 +240,7 @@ Forward traceability from each requirement and fit criterion to the test cases t
 
 | # | Fit criterion | Test cases | Levels |
 |---|---|---|---|
-| 1 | The language switch is visible on every screen, and choosing a language changes all interface text without a page reload. | CT-I18N-01, AT-15 | component, system |
+| 1 | The language switch is visible on every screen, and choosing a language changes all interface text without a page reload, except the hand-written stall tags Tutup, Habis, Baru and Siap, which stay in Malay in both languages and carry an English label for screen readers in English. | CT-I18N-01, AT-15 | component, system |
 | 2 | Switching language keeps the current screen, the cart and any text already typed into a form. | CT-I18N-01 | component |
 | 3 | After a reload, the app opens in the language last chosen on that device. | UT-WEB-02 | unit |
 | 4 | On a first visit with the browser language set to Malay the app opens in Bahasa Melayu; with any other browser language it opens in English. | UT-WEB-02 | unit |
@@ -352,7 +352,7 @@ Forward traceability from each requirement and fit criterion to the test cases t
 | # | Fit criterion | Test cases | Levels |
 |---|---|---|---|
 | 1 | The build fails if any message key is missing, or empty, in either language file. | UT-WEB-03 | unit |
-| 2 | An automated scan of every view in each language finds no text from the other language, apart from stall-entered names and descriptions. | AT-16 | system |
+| 2 | An automated scan of every view in each language finds no text from the other language, apart from stall-entered names and descriptions and the hand-written stall tags Tutup, Habis, Baru and Siap. | AT-16 | system |
 | 3 | Dates show in the chosen language's format, and prices still render as RM with two decimals in both languages. | AT-16 | system |
 
 ## Test cases by release
