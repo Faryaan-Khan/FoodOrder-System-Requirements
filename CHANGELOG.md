@@ -6,6 +6,27 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
+Browse. The first version to use: the live site opens on the hawker centre's
+stalls in the Kedai kopi look, and every stall, menu and dish can be browsed,
+searched and filtered.
+
+### Added
+
+- Stall list ordered by rating, with open stalls first and closed stalls under "Closed now" with their opening time (FR02). (#58, #66)
+- Stall menus grouped by section, with prices in RM, diet tags, sold-out dishes and each dish's options and add-on prices (FR03, NFR10). (#66)
+- Search across stall, cuisine and dish names, with cuisine and diet filters that clear in one action (FR07). (#58, #66)
+- On the first visit the site sets out a sample hawker centre to browse (AS-06). (#66)
+- Stall browsing rules in the Rust core: opening state, stall summaries, ranking and catalogue search. (#58)
+- The Kedai kopi visual style: design tokens, enamel stall plates and hand-lettered tags, with motion that respects reduced motion (NFR02, NFR03). (#66)
+- Component and end-to-end tests for browsing (CT-BROWSE-01 to 03, ST-02). (#66, #67)
+- A link to the live app in the README.
+
+### Changed
+
+- The engine check page moved from the start page to Settings. (#66)
+
 ## [0.2.0] - 2026-12-22
 
 Walking skeleton. The React front end, the engine host in a Web Worker and the
@@ -59,6 +80,7 @@ system must do, how it is designed and how it will be verified.
 
 - FR14: the kitchen queue groups orders as New, Accepted, Preparing and Ready (change request CR-04).
 
-[Unreleased]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/releases/tag/v0.1.0
