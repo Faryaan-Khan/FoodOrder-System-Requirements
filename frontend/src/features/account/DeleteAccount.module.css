@@ -18,11 +18,8 @@
   margin: 0;
   padding-left: 1.2em;
 }
-.goes {
-  padding-top: var(--sp-2);
-  border-top: 3px solid var(--danger);
-}
+.goes,
 .stays {
   padding-top: var(--sp-2);
-  border-top: 3px solid var(--c-stool);
+  border-top: var(--rule);
 }

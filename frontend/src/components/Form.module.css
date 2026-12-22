@@ -61,19 +61,20 @@
   margin-top: var(--sp-2);
 }
 
-/* The form's one-line message: a refusal in red, or a done note in green. */
+/* The form's one-line message: a refusal in red, or a done note in green. Colour on the words only. */
 .problem {
   margin: 0 0 var(--sp-4);
-  padding: var(--sp-3);
-  border-left: 4px solid var(--danger);
-  background: var(--c-enamel);
-  color: var(--fg);
+  color: var(--danger);
+  font-weight: 600;
 }
 .done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-2);
   margin: 0 0 var(--sp-4);
-  padding: var(--sp-3);
-  border-left: 4px solid var(--accent);
-  background: var(--c-enamel);
+  color: var(--accent-ink);
+  font-weight: 600;
 }
 
 .checkbox {

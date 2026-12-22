@@ -8,6 +8,8 @@ import { Field } from '../../components/Field';
 import form from '../../components/Form.module.css';
 import { useCentreStatus } from '../../hooks/useCentreStatus';
 import { forgetEngineData, useEngineData } from '../../hooks/useEngineData';
+import { useFocusFirstError } from '../../hooks/useFocusFirstError';
+import { HandTag } from '../../components/HandTag';
 import { formErrors, noErrors, type FormErrors } from '../../lib/formErrors';
 import { Screen } from '../../screens/Screen';
 import { SignedIn } from '../auth/SignedIn';
@@ -130,6 +132,7 @@ function PasswordForm() {
   const engine = useEngineState();
   const { setSession } = useSession();
   const [errors, setErrors] = useState<FormErrors>(noErrors);
+  const formRef = useFocusFirstError(errors);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -157,7 +160,7 @@ function PasswordForm() {
   }
 
   return (
-    <form className={form.form} onSubmit={submit} noValidate>
+    <form ref={formRef} className={form.form} onSubmit={submit} noValidate>
       {errors.form && (
         <p role="alert" className={form.problem}>
           {errors.form}
@@ -165,6 +168,7 @@ function PasswordForm() {
       )}
       {saved && (
         <p role="status" className={form.done}>
+          <HandTag word="Siap" />
           Password changed. Other devices signed in to this account will need to sign in again.
         </p>
       )}

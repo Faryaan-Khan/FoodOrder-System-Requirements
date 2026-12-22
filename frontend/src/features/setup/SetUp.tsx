@@ -8,6 +8,7 @@ import { Field } from '../../components/Field';
 import form from '../../components/Form.module.css';
 import { useCentreStatus } from '../../hooks/useCentreStatus';
 import { forgetEngineData } from '../../hooks/useEngineData';
+import { useFocusFirstError } from '../../hooks/useFocusFirstError';
 import { formErrors, noErrors, type FormErrors } from '../../lib/formErrors';
 import { Screen } from '../../screens/Screen';
 import styles from './SetUp.module.css';
@@ -28,6 +29,7 @@ export default function SetUp() {
   const [busy, setBusy] = useState<'sample' | 'setup' | null>(null);
   const [sampleError, setSampleError] = useState<string>();
   const [errors, setErrors] = useState<FormErrors>(noErrors);
+  const formRef = useFocusFirstError(errors);
 
   if (centre.data?.has_admin) return <Redirect to={paths.home} replace />;
 
@@ -100,7 +102,7 @@ export default function SetUp() {
         <section className={styles.choice} aria-labelledby="setup-heading">
           <h2 id="setup-heading">Set up your centre</h2>
           <p>Start with no stalls. You become the centre's administrator and add the stalls yourself.</p>
-          <form className={form.form} onSubmit={setUp} noValidate>
+          <form ref={formRef} className={form.form} onSubmit={setUp} noValidate>
             {errors.form && (
               <p role="alert" className={form.problem}>
                 {errors.form}
@@ -117,7 +119,7 @@ export default function SetUp() {
               required
               error={errors.fields.password}
             />
-            <button type="submit" className={form.primary} disabled={busy !== null || !ready}>
+            <button type="submit" className={form.secondary} disabled={busy !== null || !ready}>
               {busy === 'setup' ? 'Setting up…' : 'Set up and sign in'}
             </button>
           </form>

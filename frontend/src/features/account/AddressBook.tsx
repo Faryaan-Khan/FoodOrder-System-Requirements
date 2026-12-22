@@ -1,12 +1,14 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEngineState } from '../../app/EngineProvider';
 import { paths } from '../../app/paths';
 import type { Address, AddressInput, Session } from '../../engine/contract';
 import { Field } from '../../components/Field';
+import { HandTag } from '../../components/HandTag';
 import form from '../../components/Form.module.css';
 import { useEngineData } from '../../hooks/useEngineData';
+import { useFocusFirstError } from '../../hooks/useFocusFirstError';
 import { formErrors, noErrors, type FormErrors } from '../../lib/formErrors';
 import { duration, ease, exitFactor, useCalmMotion } from '../../motion';
 import { Screen } from '../../screens/Screen';
@@ -24,7 +26,8 @@ function AddressPage({ session }: { session: Session }) {
   const customer = session.account.role === 'customer';
   const addresses = useEngineData(customer ? `addresses:${session.account.id}` : null, (e) => e.listAddresses());
   const [editing, setEditing] = useState<string | 'new' | null>(null);
-  const [said, setSaid] = useState<string>();
+  // What just happened, for the status line; `saved` leads it with the hand tag Siap.
+  const [said, setSaid] = useState<{ text: string; saved?: boolean }>();
   const [problem, setProblem] = useState<string>();
   const list = addresses.data ?? [];
 
@@ -32,7 +35,7 @@ function AddressPage({ session }: { session: Session }) {
     setProblem(undefined);
     try {
       await run();
-      setSaid(done);
+      setSaid({ text: done });
       addresses.reload();
     } catch (error) {
       setProblem(formErrors(error).form);
@@ -71,7 +74,8 @@ function AddressPage({ session }: { session: Session }) {
     >
       {back}
       <p role="status" className={said ? form.done : 'visually-hidden'}>
-        {said}
+        {said?.saved && <HandTag word="Siap" />}
+        {said?.text}
       </p>
       {problem && (
         <p role="alert" className={form.problem}>
@@ -95,7 +99,7 @@ function AddressPage({ session }: { session: Session }) {
                       onSave={async (input) => {
                         await client!.updateAddress(address.id, input);
                         setEditing(null);
-                        setSaid(`Saved ${input.label}.`);
+                        setSaid({ text: `Saved ${input.label}.`, saved: true });
                         addresses.reload();
                       }}
                     />
@@ -103,6 +107,7 @@ function AddressPage({ session }: { session: Session }) {
                 ) : (
                   <AddressRow
                     address={address}
+                    nextDefault={address.is_default ? list.filter((a) => a.id !== address.id).at(-1)?.label : undefined}
                     onEdit={() => {
                       setSaid(undefined);
                       setEditing(address.id);
@@ -126,7 +131,7 @@ function AddressPage({ session }: { session: Session }) {
           onSave={async (input) => {
             await client!.addAddress(input);
             setEditing(null);
-            setSaid(`Saved ${input.label}.`);
+            setSaid({ text: `Saved ${input.label}.`, saved: true });
             addresses.reload();
           }}
         />
@@ -150,15 +155,26 @@ function AddressPage({ session }: { session: Session }) {
 
 function AddressRow({
   address,
+  nextDefault,
   onEdit,
   onMakeDefault,
   onRemove,
 }: {
   address: Address;
+  /** The address that becomes the default if this default one is removed: the most recently added of the rest (FR11). */
+  nextDefault?: string;
   onEdit: () => void;
   onMakeDefault: () => void;
   onRemove: () => void;
 }) {
+  const [asking, setAsking] = useState(false);
+  const questionId = useId();
+  const removeRef = useRef<HTMLButtonElement>(null);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (asking) keepRef.current?.focus();
+  }, [asking]);
+
   return (
     <>
       <p className={styles.label}>
@@ -190,10 +206,43 @@ function AddressRow({
             Make default
           </button>
         )}
-        <button type="button" className={form.textDanger} onClick={onRemove} aria-label={`Remove ${address.label}`}>
-          Remove
-        </button>
+        {!asking && (
+          <button
+            ref={removeRef}
+            type="button"
+            className={form.textDanger}
+            onClick={() => setAsking(true)}
+            aria-label={`Remove ${address.label}`}
+          >
+            Remove
+          </button>
+        )}
       </div>
+      {/* Removing can't be undone, and removing the default moves the default, so it asks first. */}
+      {asking && (
+        <div className={styles.confirm} role="group" aria-labelledby={questionId}>
+          <p id={questionId}>
+            Remove {address.label}?
+            {address.is_default && nextDefault && ` ${nextDefault} becomes your default address.`}
+          </p>
+          <div className={form.actions}>
+            <button type="button" className={form.textDanger} onClick={onRemove}>
+              Remove
+            </button>
+            <button
+              ref={keepRef}
+              type="button"
+              className={form.text}
+              onClick={() => {
+                setAsking(false);
+                requestAnimationFrame(() => removeRef.current?.focus());
+              }}
+            >
+              Keep
+            </button>
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -212,6 +261,7 @@ function AddressForm({
   onCancel: () => void;
 }) {
   const [errors, setErrors] = useState<FormErrors>(noErrors);
+  const formRef = useFocusFirstError(errors);
   const [busy, setBusy] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -236,7 +286,7 @@ function AddressForm({
   }
 
   return (
-    <form className={form.form} onSubmit={submit} noValidate aria-label={title}>
+    <form ref={formRef} className={form.form} onSubmit={submit} noValidate aria-label={title}>
       <h2 className={styles.formTitle}>{title}</h2>
       {errors.form && (
         <p role="alert" className={form.problem}>

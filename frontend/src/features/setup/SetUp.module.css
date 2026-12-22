@@ -18,7 +18,7 @@
 
 .choice {
   padding-top: var(--sp-4);
-  border-top: 3px solid var(--c-stool);
+  border-top: var(--rule);
 }
 .choice h2 {
   margin: 0 0 var(--sp-2);

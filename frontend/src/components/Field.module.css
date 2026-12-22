@@ -18,7 +18,8 @@
   display: flex;
   align-items: stretch;
   min-height: var(--tap);
-  border: 1.5px solid var(--line);
+  /* 1.5px muted edge: at least 3:1 against the marble, so the field can be found (WCAG 1.4.11). */
+  border: 1.5px solid var(--c-muted);
   border-radius: var(--r-control);
   background: var(--surface);
 }

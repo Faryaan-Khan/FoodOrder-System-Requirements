@@ -58,3 +58,12 @@
 .postcode {
   max-width: 10rem;
 }
+
+/* Remove asks first, in the row: one plain question and two text buttons. */
+.confirm {
+  margin-top: var(--sp-2);
+}
+.confirm p {
+  margin: 0;
+  font-weight: 600;
+}

@@ -6,6 +6,7 @@ import { useSession } from '../../app/SessionProvider';
 import type { Session } from '../../engine/contract';
 import { Field } from '../../components/Field';
 import form from '../../components/Form.module.css';
+import { useFocusFirstError } from '../../hooks/useFocusFirstError';
 import { formErrors, noErrors, type FormErrors } from '../../lib/formErrors';
 import { Screen } from '../../screens/Screen';
 import { SignedIn } from '../auth/SignedIn';
@@ -41,6 +42,7 @@ function DeletePage({ session, onDeleted }: { session: Session; onDeleted: (name
   const engine = useEngineState();
   const { setSession, leaving } = useSession();
   const [errors, setErrors] = useState<FormErrors>(noErrors);
+  const formRef = useFocusFirstError(errors);
   const [busy, setBusy] = useState(false);
   const { account } = session;
 
@@ -104,7 +106,7 @@ function DeletePage({ session, onDeleted }: { session: Session; onDeleted: (name
           </ul>
         </section>
       </div>
-      <form className={form.form} onSubmit={submit} noValidate>
+      <form ref={formRef} className={form.form} onSubmit={submit} noValidate>
         <Field
           label="Your password"
           name="password"

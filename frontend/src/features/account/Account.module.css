@@ -11,9 +11,8 @@
 
 .confirm {
   margin: var(--sp-3) 0 0;
-  padding: var(--sp-3);
-  border-left: 4px solid var(--danger);
-  background: var(--c-enamel);
+  padding-top: var(--sp-3);
+  border-top: var(--rule);
 }
 .confirm p {
   margin: 0 0 var(--sp-3);

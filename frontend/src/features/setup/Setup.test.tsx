@@ -60,6 +60,8 @@ describe('CT-SETUP-01 first-run set-up (FR21 fit 1, 2)', () => {
     await userEvent.click(page().getByRole('button', { name: 'Set up and sign in' }));
     expect(await page().findByRole('alert')).toHaveTextContent('Check the fields marked below.');
     expect(page().getByLabelText('Your name')).toHaveAccessibleDescription(/Enter your name/);
+    // Focus moves to the first field that needs fixing.
+    expect(page().getByLabelText('Your name')).toHaveFocus();
     expect(page().getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true');
     expect(page().getByLabelText('Password')).toHaveAccessibleDescription(/At least 8 characters.*Use at least 8/);
   });

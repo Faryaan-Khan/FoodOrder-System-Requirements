@@ -9,6 +9,7 @@ import type { Role, SampleLogin } from '../../engine/contract';
 import { Field } from '../../components/Field';
 import form from '../../components/Form.module.css';
 import { useEngineData } from '../../hooks/useEngineData';
+import { useFocusFirstError } from '../../hooks/useFocusFirstError';
 import { formErrors, noErrors, type FormErrors } from '../../lib/formErrors';
 import { duration, ease, useCalmMotion } from '../../motion';
 import { Screen } from '../../screens/Screen';
@@ -42,6 +43,7 @@ export default function SignIn() {
   const calm = useCalmMotion();
   const samples = useEngineData('sample-logins', (e) => e.getSampleLogins());
   const [errors, setErrors] = useState<FormErrors>(noErrors);
+  const formRef = useFocusFirstError(errors);
   const [busy, setBusy] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -117,7 +119,7 @@ export default function SignIn() {
             {tab(paths.signIn, 'Sign in', !registering)}
             {tab(paths.register, 'Create account', registering)}
           </ul>
-          <form className={form.form} onSubmit={submit} noValidate>
+          <form ref={formRef} className={form.form} onSubmit={submit} noValidate>
             {errors.form && (
               <p role="alert" className={form.problem}>
                 {errors.form}

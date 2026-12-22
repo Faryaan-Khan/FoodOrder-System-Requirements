@@ -22,7 +22,7 @@
   width: 100%;
   min-height: 48px;
   padding: 0 calc(var(--tap) + var(--sp-1)) 0 calc(var(--sp-3) + 20px + var(--sp-2));
-  border: var(--rule);
+  border: 1.5px solid var(--c-muted); /* at least 3:1 against the marble (WCAG 1.4.11) */
   border-radius: var(--r-control);
   background: var(--c-enamel);
   font-size: var(--fs-body);

@@ -57,6 +57,7 @@ describe('CT-ACC-01 delivery address book (FR11 fit 1, 2, 3)', () => {
     await userEvent.click(page().getByRole('button', { name: 'Make Faculty the default' }));
     await waitFor(() => expect(saved()).toEqual(['Hostel', 'Faculty (default)']));
     expect(page().getByRole('status')).toHaveTextContent('Faculty is now your default address.');
+    expect(page().getByRole('status')).not.toHaveTextContent('Siap');
     // FR11 fit 2: the default is the one checkout will fill in (checkout itself arrives in v0.5.0).
     expect((await engine.listAddresses()).find((a) => a.is_default)?.label).toBe('Faculty');
 
@@ -77,6 +78,8 @@ describe('CT-ACC-01 delivery address book (FR11 fit 1, 2, 3)', () => {
     const postcode = page().getByLabelText('Postcode');
     await waitFor(() => expect(postcode).toHaveAttribute('aria-invalid', 'true'));
     expect(postcode).toHaveAccessibleDescription('Use the 5-digit postcode, like 50450.');
+    // Focus goes to the field that needs fixing.
+    expect(postcode).toHaveFocus();
     expect(saved()).toEqual([]);
   });
 
@@ -93,7 +96,17 @@ describe('CT-ACC-01 delivery address book (FR11 fit 1, 2, 3)', () => {
     }
     renderApp('/account/addresses', engine);
     await waitFor(() => expect(saved()).toEqual(['Hostel (default)', 'Faculty', 'Home']));
+    // Remove asks first and says where the default goes; Keep leaves everything as it was.
     await userEvent.click(page().getByRole('button', { name: 'Remove Hostel' }));
+    let question = page().getByRole('group', { name: /^Remove Hostel\?/ });
+    expect(question).toHaveTextContent('Remove Hostel? Home becomes your default address.');
+    expect(within(question).getByRole('button', { name: 'Keep' })).toHaveFocus();
+    await userEvent.click(within(question).getByRole('button', { name: 'Keep' }));
+    expect(saved()).toEqual(['Hostel (default)', 'Faculty', 'Home']);
+
+    await userEvent.click(page().getByRole('button', { name: 'Remove Hostel' }));
+    question = page().getByRole('group', { name: /^Remove Hostel\?/ });
+    await userEvent.click(within(question).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(saved()).toEqual(['Faculty', 'Home (default)']));
     expect(page().getByRole('status')).toHaveTextContent('Removed Hostel.');
   });
