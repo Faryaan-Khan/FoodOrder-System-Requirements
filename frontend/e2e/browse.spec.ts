@@ -120,20 +120,11 @@ test('ST-02 from the bottom of a scrolled list on a phone, the plate stays on sc
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const last = rows.last();
   await expect(last).toBeInViewport();
-  const listScroll = await page.evaluate(() => window.scrollY);
-  expect(listScroll).toBeGreaterThan(100);
-  const headerAtList = await page.evaluate(() => {
-    const w = window as unknown as { tapLog: string[] };
-    w.tapLog = [];
-    const t0 = performance.now();
-    addEventListener('scroll', () =>
-      w.tapLog.push(
-        `${Math.round(performance.now() - t0)}ms y=${Math.round(scrollY)} h=${document.documentElement.scrollHeight}`,
-      ),
-    );
-    return Math.round(document.querySelector('header')!.getBoundingClientRect().height);
-  });
-  console.log(`DBG header at list ${headerAtList}`);
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  // Where the list was at the moment of the tap: the test tool may scroll the row as it taps.
+  await page.evaluate(() =>
+    addEventListener('click', () => ((window as unknown as { atTap: number }).atTap = scrollY), { capture: true }),
+  );
   const from = (await last.locator('[data-plate]').boundingBox())!;
   const name = (await last.locator('[class*="_name_"]').textContent())!;
 
@@ -146,34 +137,11 @@ test('ST-02 from the bottom of a scrolled list on a phone, the plate stays on sc
     expect(s.bottom).toBeLessThanOrEqual(845);
   }
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
-  console.log(`DBG TAP ${await page.evaluate(() => (window as unknown as { tapLog: string[] }).tapLog.join(' ; '))}`);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
-  const before = await page.evaluate(() => {
-    const w = window as unknown as { scrollLog: string[] };
-    w.scrollLog = [];
-    const t0 = performance.now();
-    addEventListener('scroll', () =>
-      w.scrollLog.push(
-        `${Math.round(performance.now() - t0)}ms y=${Math.round(scrollY)} h=${document.documentElement.scrollHeight} pages=${document.querySelectorAll('[data-route-key]').length}`,
-      ),
-    );
-    return document.documentElement.scrollHeight;
-  });
+  const atTap = await page.evaluate(() => (window as unknown as { atTap: number }).atTap);
   await page.goBack();
   await expect(page.getByRole('heading', { level: 1, name: 'Medan Selera Seri Pagi' })).toBeVisible();
-  const trace: string[] = [];
-  for (let i = 0; i < 8; i++) {
-    trace.push(
-      await page.evaluate(
-        () =>
-          `y=${Math.round(window.scrollY)} h=${document.documentElement.scrollHeight} pages=${document.querySelectorAll('[data-route-key]').length} main=${Math.round(document.querySelector('main')!.getBoundingClientRect().height)} header=${Math.round(document.querySelector('header')!.getBoundingClientRect().height)}`,
-      ),
-    );
-    await page.waitForTimeout(100);
-  }
-  const scrolls = await page.evaluate(() => (window as unknown as { scrollLog: string[] }).scrollLog.join(' ; '));
-  console.log(`DBG listScroll=${listScroll} before=${before} ${trace.join(' | ')} SCROLLS ${scrolls}`);
   await expect(rows.last()).toBeInViewport();
-  expect(Math.abs((await page.evaluate(() => window.scrollY)) - listScroll), trace.join(' | ')).toBeLessThan(40);
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - atTap)).toBeLessThan(4);
 });
