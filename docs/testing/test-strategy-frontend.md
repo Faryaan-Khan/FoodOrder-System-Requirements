@@ -90,7 +90,7 @@ Target: WCAG 2.2 level AA.
 
 ## 9. Languages (FR22, NFR14)
 
-- Interface text comes only from `messages.en.json` and `messages.ms.json`. A key check (UT-WEB-03) runs in CI and fails the build when a key is missing, empty or has different placeholders in one language.
+- Interface text comes only from `messages.en.json` and `messages.ms.json`. From v0.5.0 a key check (UT-WEB-03, FR22 fit 7) runs in CI and fails the build when a key is missing, empty or has different placeholders in one language.
 - Unit tests cover how the first language is picked from the browser, how the choice is remembered and the page's `lang` attribute (UT-WEB-02). Component tests switch language mid-task and check that the screen, cart and typed input stay put (CT-I18N-01).
 - Text a stall enters (stall names, dish names, descriptions) is marked `translate="no"`. That marks it as entered content for the AT-16 scan and stops browser translation tools from changing it.
 - Playwright runs the accessibility checks in both languages (AT-15). It also visits every screen in each language and fails if a string from the other language's file appears (AT-16).

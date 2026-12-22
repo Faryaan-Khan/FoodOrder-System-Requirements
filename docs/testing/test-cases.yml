@@ -417,7 +417,7 @@ cases:
     title: Both message files have every key, filled in
     level: unit
     technique: guideline
-    verifies: {NFR14: [1]}
+    verifies: {FR22: [7], NFR14: [1]}
     steps: >-
       Run the key check on the real files; then on fixtures with a key only in
       English, a key only in Malay, an empty or whitespace-only value, and a
@@ -428,7 +428,7 @@ cases:
       named, and the same check runs in the front-end CI job so a missing
       translation fails the build.
     where: frontend/scripts/check-messages.test.ts (check in frontend/scripts/check-messages.mjs)
-    release: v1.0.0
+    release: v0.5.0
 
   - id: CT-I18N-01
     title: The language switch changes every word and keeps your place

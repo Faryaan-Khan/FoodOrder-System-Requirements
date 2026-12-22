@@ -51,7 +51,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.10.0. P
 | [CT-CHECKOUT-02](#ct-checkout-02) | Payment step keeps card data out of storage and logs | component | FR09 (1, 2, 3), NFR04 (2) | v0.5.0 |
 | [UT-WEB-01](#ut-web-01) | Cart repository survives reloads and corrupted data | unit | NFR06 (1, 2), FR08 (4) | v0.5.0 |
 | [UT-WEB-02](#ut-web-02) | Language is chosen, remembered and set on the page | unit | FR22 (3, 4, 6) | v0.5.0 |
-| [UT-WEB-03](#ut-web-03) | Both message files have every key, filled in | unit | NFR14 (1) | v1.0.0 |
+| [UT-WEB-03](#ut-web-03) | Both message files have every key, filled in | unit | FR22 (7), NFR14 (1) | v0.5.0 |
 | [CT-I18N-01](#ct-i18n-01) | The language switch changes every word and keeps your place | component | FR22 (1, 2, 5) | v0.5.0 |
 | [ST-03](#st-03) | A customer customises, edits and places an order | system | FR04 (1), FR05 (3, 4), FR13 (1), FR09 (1) | v0.5.0 |
 | [ST-06](#st-06) | Secrets stay out of storage and the engine enforces roles | system | NFR04 (1, 2, 3), NFR12 (2) | v0.5.0 |
@@ -574,11 +574,11 @@ Generated from `test-cases.yml` against requirements catalogue version 1.10.0. P
 |---|---|
 | Level | unit |
 | Technique | guideline |
-| Verifies | NFR14 fit 1 |
+| Verifies | FR22 fit 7; NFR14 fit 1 |
 | Steps and data | Run the key check on the real files; then on fixtures with a key only in English, a key only in Malay, an empty or whitespace-only value, and a value whose placeholders differ between the languages (for example "{count}" in one and none in the other). |
 | Expected result | The real files pass; each fixture fails the check with the key and file named, and the same check runs in the front-end CI job so a missing translation fails the build. |
 | Automated in | `frontend/scripts/check-messages.test.ts (check in frontend/scripts/check-messages.mjs)` |
-| First release | v1.0.0 |
+| First release | v0.5.0 |
 
 ### CT-I18N-01
 
