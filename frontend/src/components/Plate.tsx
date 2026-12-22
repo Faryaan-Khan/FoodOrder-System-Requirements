@@ -32,6 +32,8 @@ export function Plate({ name, imageUrl, size, layoutId }: Props) {
     <motion.span
       className={`${styles.plate} ${styles[size]}`}
       layoutId={calm ? undefined : layoutId}
+      // One plate makes the move: the one it leaves is hidden, not cross-faded.
+      layoutCrossfade={false}
       transition={{ duration: duration.route, ease: ease.inOut }}
       aria-hidden="true"
     >
