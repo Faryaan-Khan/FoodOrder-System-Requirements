@@ -23,23 +23,23 @@ describe('CT-I18N-02 language switch (FR22)', () => {
     await userEvent.type(search, 'mee');
     expect(document.documentElement.lang).toBe('en');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Bahasa Melayu' }));
+    await userEvent.click(screen.getByRole('button', { name: /^EN, English/ }));
 
     expect(await page().findByRole('searchbox', { name: 'Cari gerai atau hidangan' })).toHaveValue('mee');
     expect(screen.getByRole('link', { name: 'Gerai' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Bahasa Melayu' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /^BM, Bahasa Melayu/ })).toHaveTextContent('BM');
     expect(document.documentElement.lang).toBe('ms');
     expect(router.state.location.pathname).toBe('/');
     expect(localStorage.getItem('fos:language')).toBe('ms');
     expect(await axeViolations(container)).toEqual([]);
 
-    await userEvent.click(screen.getByRole('button', { name: 'English' }));
+    await userEvent.click(screen.getByRole('button', { name: /^BM, Bahasa Melayu/ }));
     expect(await page().findByRole('searchbox', { name: 'Search stalls or dishes' })).toHaveValue('mee');
   });
 
   it('shows names that stalls typed in as entered, marked so they are not translated', async () => {
     renderApp('/', await sampleEngine());
-    await userEvent.click(await screen.findByRole('button', { name: 'Bahasa Melayu' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^EN, English/ }));
     const heading = await screen.findByRole('heading', { level: 1 });
     expect(heading).toHaveTextContent('Medan Selera Seri Pagi');
     expect(heading).toHaveAttribute('translate', 'no');

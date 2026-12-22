@@ -257,5 +257,6 @@
   "addr.city": "Town or city",
   "addr.useDefault": "Use as my default address",
   "addr.saving": "Saving…",
-  "addr.save": "Save address"
+  "addr.save": "Save address",
+  "language.switchTo": "Switch to {language}"
 }

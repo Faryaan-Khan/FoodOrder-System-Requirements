@@ -257,5 +257,6 @@
   "addr.city": "Pekan atau bandar",
   "addr.useDefault": "Jadikan alamat utama saya",
   "addr.saving": "Sedang menyimpan…",
-  "addr.save": "Simpan alamat"
+  "addr.save": "Simpan alamat",
+  "language.switchTo": "Tukar ke {language}"
 }
