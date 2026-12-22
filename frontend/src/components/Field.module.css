@@ -1,0 +1,61 @@
+/* Form fields: a visible label above an enamel field with a thin rule. */
+.field {
+  display: grid;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-4);
+}
+
+.label {
+  font-weight: 700;
+}
+
+.hint {
+  color: var(--fg-muted);
+  font-size: var(--fs-small);
+}
+
+.control {
+  display: flex;
+  align-items: stretch;
+  min-height: var(--tap);
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--surface);
+}
+.control:focus-within {
+  outline: var(--focus);
+  outline-offset: 2px;
+}
+.invalid {
+  border-color: var(--danger);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--sp-3);
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+}
+.input:focus {
+  outline: none;
+}
+
+.reveal {
+  min-width: var(--tap);
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-left: var(--rule);
+  background: transparent;
+  color: var(--accent-ink);
+  font: inherit;
+  font-weight: 700;
+}
+
+.error {
+  color: var(--danger);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}

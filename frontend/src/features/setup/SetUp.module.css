@@ -1,0 +1,32 @@
+.lead {
+  margin: 0 0 var(--sp-5);
+  max-width: 40rem;
+  color: var(--fg-muted);
+}
+
+/* Two ways in, side by side from 768px, stacked on a phone. */
+.choices {
+  display: grid;
+  gap: var(--sp-5);
+}
+@media (min-width: 768px) {
+  .choices {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.choice {
+  padding-top: var(--sp-4);
+  border-top: 3px solid var(--c-stool);
+}
+.choice h2 {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-title);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.choice p {
+  margin: 0 0 var(--sp-4);
+  max-width: 32rem;
+}

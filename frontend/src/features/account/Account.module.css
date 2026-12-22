@@ -1,0 +1,20 @@
+.summary {
+  margin: 0 0 var(--sp-3);
+}
+.summary strong {
+  display: block;
+}
+
+.signOut {
+  margin-top: var(--sp-5);
+}
+
+.confirm {
+  margin: var(--sp-3) 0 0;
+  padding: var(--sp-3);
+  border-left: 4px solid var(--danger);
+  background: var(--c-enamel);
+}
+.confirm p {
+  margin: 0 0 var(--sp-3);
+}

@@ -129,8 +129,23 @@ export function createFakeCore(): FosCore {
         ? { ok: false, error: { code: 'validation_failed', message: 'Check the form', field_errors } }
         : ok(null);
     },
-    validate_address: (input) =>
-      /^\d{5}$/.test(input.postcode) ? ok(null) : err('validation_failed', 'Postcode must be 5 digits'),
+    // Mirrors fos-core auth.rs validate_address: required label, line1 and city; 5-digit postcode.
+    validate_address: (input) => {
+      const filled = (value: string | null | undefined, max: number) =>
+        Boolean(value?.trim()) && [...value!.trim()].length <= max;
+      const field_errors = [
+        ...(filled(input.label, 40) ? [] : [{ field: 'label', message: 'is required (at most 40 characters)' }]),
+        ...(filled(input.line1, 120) ? [] : [{ field: 'line1', message: 'is required (at most 120 characters)' }]),
+        ...([...(input.line2?.trim() ?? '')].length > 120
+          ? [{ field: 'line2', message: 'must be at most 120 characters' }]
+          : []),
+        ...(/^\d{5}$/.test(input.postcode.trim()) ? [] : [{ field: 'postcode', message: 'must be exactly 5 digits' }]),
+        ...(filled(input.city, 60) ? [] : [{ field: 'city', message: 'is required (at most 60 characters)' }]),
+      ];
+      return field_errors.length
+        ? { ok: false, error: { code: 'validation_failed', message: 'Check the address.', field_errors } }
+        : ok(null);
+    },
     next_default_address: (remaining, createdOrder) =>
       createdOrder.filter((id) => remaining.some((a) => a.id === id)).at(-1) ?? null,
     anonymise_order: (order) => ({

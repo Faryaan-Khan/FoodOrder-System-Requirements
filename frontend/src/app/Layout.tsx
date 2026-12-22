@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, ScrollRestoration, useLocation, useNavigationType, useOutlet } from 'react-router';
 import { focusPageHeading, RouteTransition } from '../motion';
 import { useEngineState } from './EngineProvider';
+import { SessionProvider, useSession } from './SessionProvider';
 import { sharedStall } from '../lib/sharedPlate';
 import { paths } from './paths';
 import styles from './Layout.module.css';
@@ -12,8 +13,30 @@ const nav = [
   { to: paths.settings, label: 'Settings' },
 ];
 
-/** Customer shell: skip link, header, one main landmark, route transitions. */
+/** Account when signed in, Sign in when not; nothing until the tab knows which. */
+function AccountLink() {
+  const { status, session } = useSession();
+  if (status === 'checking') return null;
+  const to = session ? paths.account : paths.signIn;
+  return (
+    <li>
+      <NavLink to={to} className={({ isActive }) => (isActive ? styles.active : undefined)}>
+        {session ? 'Account' : 'Sign in'}
+      </NavLink>
+    </li>
+  );
+}
+
+/** Customer shell: skip link, header, one main landmark, route transitions. Knows who is signed in. */
 export function Layout() {
+  return (
+    <SessionProvider>
+      <Shell />
+    </SessionProvider>
+  );
+}
+
+function Shell() {
   const location = useLocation();
   const navigation = useNavigationType();
   // The element for this location, captured now: a leaving page keeps showing
@@ -22,6 +45,9 @@ export function Layout() {
   const engine = useEngineState();
   const night = location.pathname.startsWith(paths.kitchen) || location.pathname.startsWith(paths.admin);
   const firstLoad = useRef(true);
+  // Each change of page is a new visit, even back to a page still fading out.
+  const [visit, setVisit] = useState({ path: location.pathname, n: 0 });
+  if (visit.path !== location.pathname) setVisit({ path: location.pathname, n: visit.n + 1 });
 
   // After an in-app navigation, focus the new page's heading. The first load
   // is left alone: the browser already starts at the top of the page.
@@ -55,6 +81,7 @@ export function Layout() {
                 </NavLink>
               </li>
             ))}
+            <AccountLink />
           </ul>
         </nav>
       </header>
@@ -69,6 +96,7 @@ export function Layout() {
       <main id="main" tabIndex={-1} className={styles.main}>
         <RouteTransition
           routeKey={location.pathname}
+          visit={visit.n}
           enter={navigation === 'PUSH' && sharedStall(location.state) ? 'shared' : 'slide'}
         >
           {outlet}

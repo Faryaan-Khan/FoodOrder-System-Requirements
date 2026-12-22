@@ -1,9 +1,11 @@
 import { useDeferredValue, useEffect, useId, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Redirect } from '../components/Redirect';
 import { AnimatePresence, motion } from 'motion/react';
 import type { CatalogueQuery, DietaryTag, EngineEvent, Menu, StallSummary } from '../engine/contract';
 import { useEngineData } from '../hooks/useEngineData';
-import { useSampleCentre } from '../hooks/useSampleCentre';
+import { useCentreStatus } from '../hooks/useCentreStatus';
+import { useSession } from '../app/SessionProvider';
 import { CENTRE_NAME } from '../lib/centre';
 import { dietFilters, highlightWords, stallStatus, tagLabel, type Highlighted } from '../lib/labels';
 import { formatSen } from '../lib/money';
@@ -31,7 +33,9 @@ const SKELETON_DELAY_MS = 150;
  * order and the matches; this screen only shows them.
  */
 export default function Home() {
-  const sample = useSampleCentre();
+  // FR21: a browser with no centre yet opens on the set-up screen instead.
+  const centre = useCentreStatus();
+  const { session } = useSession();
   const [params, setParams] = useSearchParams();
   const text = params.get('q') ?? '';
   const cuisines = params.getAll('cuisine');
@@ -40,7 +44,7 @@ export default function Home() {
   const deferredText = useDeferredValue(text.trim());
   const query: CatalogueQuery = { text: deferredText || undefined, cuisines, dietary };
   const filtering = Boolean(query.text || cuisines.length || dietary.length);
-  const ready = sample === 'ready';
+  const ready = centre.data?.has_admin === true;
 
   const all = useEngineData(ready ? 'stalls' : null, (engine) => engine.listStalls(), catalogueChanged);
   const results = useEngineData(
@@ -77,14 +81,16 @@ export default function Home() {
     });
   const clearAll = () => setParams(new URLSearchParams(), { replace: true, preventScrollReset: true });
 
-  const error = all.error ?? results.error;
-  const loading = !error && sample !== 'failed' && shown === undefined;
+  const error = centre.error ?? all.error ?? results.error;
+  const loading = !error && shown === undefined;
+
+  if (centre.data && !centre.data.has_admin) return <Redirect to={paths.setUp} replace />;
 
   return (
     <Screen
       title={CENTRE_NAME}
       documentTitle="Stalls"
-      requirements={['FR02', 'FR07', 'NFR10', 'AS-06']}
+      requirements={['FR02', 'FR07', 'NFR10', 'FR21']}
       plaque={{
         meta: all.data ? (
           <p>
@@ -125,18 +131,19 @@ export default function Home() {
         </div>
       )}
 
-      {sample === 'loading' && (
-        <p role="status" className={styles.note}>
-          Setting out the stalls for your first visit…
+      {centre.data?.sample_loaded && !session && (
+        <p className={styles.note}>
+          This is the sample centre. <Link to={paths.signIn}>Sign in</Link> as one of its customers, cooks, stall owners
+          or its administrator.
         </p>
       )}
-      {(sample === 'failed' || error) && (
+      {error && (
         <div className={styles.problem} role="alert">
           <p>Couldn't load the stalls.</p>
           <button
             type="button"
             className={styles.textButton}
-            onClick={() => (sample === 'failed' ? window.location.reload() : (all.reload(), results.reload()))}
+            onClick={() => (centre.reload(), all.reload(), results.reload())}
           >
             Try again
           </button>
@@ -144,7 +151,16 @@ export default function Home() {
       )}
       {loading && <Skeleton />}
 
-      {shown && shown.length === 0 && (
+      {!filtering && all.data && all.data.length === 0 && (
+        <div className={styles.empty}>
+          <p role="status" className={styles.emptyTitle}>
+            No stalls are listed yet.
+          </p>
+          <p>The centre's administrator adds stalls; they show here once they're set up.</p>
+        </div>
+      )}
+
+      {filtering && shown && shown.length === 0 && (
         <div className={styles.empty}>
           <p role="status" className={styles.emptyTitle}>
             {query.text ? `Nothing for “${query.text}”` : 'Nothing matches these filters'}
