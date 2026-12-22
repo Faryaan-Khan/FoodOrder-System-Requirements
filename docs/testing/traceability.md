@@ -2,7 +2,7 @@
 
 # Requirements Traceability Matrix
 
-Forward traceability from each requirement and fit criterion to the test cases that verify it, generated against requirements catalogue version 1.8.0. Test case details are in the [test case specification](test-cases.md).
+Forward traceability from each requirement and fit criterion to the test cases that verify it, generated against requirements catalogue version 1.10.0. Test case details are in the [test case specification](test-cases.md).
 
 ## Coverage summary
 
@@ -29,6 +29,7 @@ Forward traceability from each requirement and fit criterion to the test cases t
 | FR19 | Rate a delivered order | should | v1.0.0 | 4 | 4/4 | CT-TRACK-04, UAT-07, UT-CORE-13 |
 | FR20 | Stall staff accounts | should | v1.0.0 | 4 | 4/4 | CT-REST-03, UT-AUTH-04, UT-AUTH-05 |
 | FR21 | First-run set-up and sample centre | must | v0.4.0 | 7 | 7/7 | CT-SETUP-01, CT-SETUP-02, ST-13, UAT-09 |
+| FR22 | English and Bahasa Melayu | should | v0.5.0 | 6 | 6/6 | AT-15, CT-I18N-01, UT-WEB-02 |
 | NFR01 | Load performance | must | v1.0.0 | 2 | 2/2 | PT-01, PT-02 |
 | NFR02 | Responsiveness and smooth motion | must | v1.0.0 | 3 | 3/3 | AT-05, AT-09, PT-03 |
 | NFR03 | Accessibility | must | v1.0.0 | 3 | 3/3 | AT-01, AT-02, AT-03, AT-04, AT-06, AT-07, AT-08, AT-11, AT-12, AT-13, AT-14, UAT-03, VT-02 |
@@ -42,6 +43,7 @@ Forward traceability from each requirement and fit criterion to the test cases t
 | NFR11 | Timeliness of order events | must | v0.6.0 | 2 | 2/2 | CT-ENG-01, PT-04, ST-09, UAT-02, UT-CORE-14 |
 | NFR12 | Role-based access control | must | v0.6.0 | 4 | 4/4 | CT-AUTH-02, CT-ENG-02, ST-06, UAT-04, UT-AUTH-03, UT-AUTH-04 |
 | NFR13 | Availability and offline start | should | v1.0.0 | 2 | 2/2 | ST-11, UAT-08 |
+| NFR14 | Complete translations | should | v1.0.0 | 3 | 3/3 | AT-16, UT-WEB-03 |
 
 ## By fit criterion
 
@@ -234,6 +236,17 @@ Forward traceability from each requirement and fit criterion to the test cases t
 | 6 | Sample accounts are not asked to change their password at sign-in. | CT-SETUP-02 | component |
 | 7 | The administrator can remove the sample centre, which deletes all sample data and shows the set-up screen again. | CT-SETUP-02 | component |
 
+### FR22 English and Bahasa Melayu
+
+| # | Fit criterion | Test cases | Levels |
+|---|---|---|---|
+| 1 | The language switch is visible on every screen, and choosing a language changes all interface text without a page reload. | CT-I18N-01, AT-15 | component, system |
+| 2 | Switching language keeps the current screen, the cart and any text already typed into a form. | CT-I18N-01 | component |
+| 3 | After a reload, the app opens in the language last chosen on that device. | UT-WEB-02 | unit |
+| 4 | On a first visit with the browser language set to Malay the app opens in Bahasa Melayu; with any other browser language it opens in English. | UT-WEB-02 | unit |
+| 5 | Stall names, dish names and descriptions appear exactly as the stall entered them in both languages. | CT-I18N-01 | component |
+| 6 | The page's language attribute matches the chosen language, so screen readers read it with the right voice. | UT-WEB-02, AT-15 | unit, system |
+
 ### NFR01 Load performance
 
 | # | Fit criterion | Test cases | Levels |
@@ -333,6 +346,14 @@ Forward traceability from each requirement and fit criterion to the test cases t
 | 1 | With the network disabled after one visit, a reload shows the stall list and an offline banner. | ST-11, UAT-08 | system, acceptance |
 | 2 | Placing an order while offline is blocked with a message; the cart is kept (NFR06). | ST-11, UAT-08 | system, acceptance |
 
+### NFR14 Complete translations
+
+| # | Fit criterion | Test cases | Levels |
+|---|---|---|---|
+| 1 | The build fails if any message key is missing, or empty, in either language file. | UT-WEB-03 | unit |
+| 2 | An automated scan of every view in each language finds no text from the other language, apart from stall-entered names and descriptions. | AT-16 | system |
+| 3 | Dates show in the chosen language's format, and prices still render as RM with two decimals in both languages. | AT-16 | system |
+
 ## Test cases by release
 
 | Release | Test cases |
@@ -340,6 +361,6 @@ Forward traceability from each requirement and fit criterion to the test cases t
 | v0.2.0 | ST-08, CT-ENG-01, CI-01, CI-02 |
 | v0.3.0 | UT-CORE-01, CT-BROWSE-01, CT-BROWSE-02, UT-CORE-07, CT-BROWSE-03, ST-02, UT-CORE-09, AT-01, AT-03, AT-04, AT-05, AT-06, AT-07, AT-08, AT-10, AT-11, AT-12, AT-13, VT-01, VT-02 |
 | v0.4.0 | UT-AUTH-01, UT-AUTH-02, CT-AUTH-01, ST-01, UT-AUTH-05, CT-SETUP-01, CT-SETUP-02, ST-13, UT-ACC-01, CT-ACC-01, CT-ACC-02, UAT-10 |
-| v0.5.0 | UT-CORE-02, UT-CORE-03, UT-CORE-10, UT-CORE-04, UT-CORE-08, CT-CART-01, CT-CART-02, CT-CART-03, CT-CHECKOUT-01, CT-CHECKOUT-02, UT-WEB-01, ST-03, ST-06, AT-02, UAT-01 |
+| v0.5.0 | UT-CORE-02, UT-CORE-03, UT-CORE-10, UT-CORE-04, UT-CORE-08, CT-CART-01, CT-CART-02, CT-CART-03, CT-CHECKOUT-01, CT-CHECKOUT-02, UT-WEB-01, UT-WEB-02, CT-I18N-01, ST-03, ST-06, AT-02, AT-15, UAT-01 |
 | v0.6.0 | UT-AUTH-03, CT-AUTH-02, UT-CORE-05, UT-CORE-06, UT-CORE-14, CT-TRACK-01, CT-TRACK-02, CT-TRACK-03, UT-CORE-11, CT-KITCHEN-01, CT-KITCHEN-02, ST-04, ST-05, ST-09, CT-ENG-02, PT-04, AT-14, UAT-02, UAT-04, UAT-06 |
-| v1.0.0 | UT-CORE-12, CT-REST-01, CT-REST-02, ST-10, CT-ADMIN-01, UT-CORE-13, CT-TRACK-04, UT-AUTH-04, CT-REST-03, ST-07, ST-11, PT-01, PT-02, PT-03, AT-09, UAT-03, UAT-05, UAT-07, UAT-08, UAT-09 |
+| v1.0.0 | UT-WEB-03, UT-CORE-12, CT-REST-01, CT-REST-02, ST-10, CT-ADMIN-01, UT-CORE-13, CT-TRACK-04, UT-AUTH-04, CT-REST-03, ST-07, ST-11, PT-01, PT-02, PT-03, AT-09, AT-16, UAT-03, UAT-05, UAT-07, UAT-08, UAT-09 |

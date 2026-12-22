@@ -88,7 +88,15 @@ Target: WCAG 2.2 level AA.
 - Design token test: the CSS custom properties in the built stylesheet match the token values in the design spec (colours, type scale, spacing, radii). A token changed in code but not in the spec fails.
 - The anti-pattern ("generic template look") checklist in the design spec is reviewed by hand for every UI PR and the result is recorded in the PR using [review-checklist.md §5](review-checklist.md#5-front-end-pr).
 
-## 9. Performance budget
+## 9. Languages (FR22, NFR14)
+
+- Interface text comes only from `messages.en.json` and `messages.ms.json`. A key check (UT-WEB-03) runs in CI and fails the build when a key is missing, empty or has different placeholders in one language.
+- Unit tests cover how the first language is picked from the browser, how the choice is remembered and the page's `lang` attribute (UT-WEB-02). Component tests switch language mid-task and check that the screen, cart and typed input stay put (CT-I18N-01).
+- Text a stall enters (stall names, dish names, descriptions) is marked `translate="no"`. That marks it as entered content for the AT-16 scan and stops browser translation tools from changing it.
+- Playwright runs the accessibility checks in both languages (AT-15). It also visits every screen in each language and fails if a string from the other language's file appears (AT-16).
+- Component tests render in English unless the test is about language, so test queries by accessible name stay readable.
+
+## 10. Performance budget
 
 Measured with Lighthouse CI on the production build, mobile profile, median of three runs. Targets come from NFR01 and NFR02.
 
@@ -101,19 +109,20 @@ Measured with Lighthouse CI on the production build, mobile profile, median of t
 | Lighthouse Accessibility score | 100 |
 | Lighthouse Performance score | ≥ 90 |
 
-## 10. Quality gates in CI
+## 11. Quality gates in CI
 
 ```text
 npm ci
 npm run lint            (eslint, no warnings)
 npm run typecheck       (tsc --noEmit)
+npm run check:messages  (both language files complete, NFR14)
 npm run test -- --coverage    (Vitest, ≥ 70% lines, NFR08)
 npx playwright test     (E2E, a11y, motion, visual)
 npx lhci autorun        (performance budget)
 npm audit --audit-level=high
 ```
 
-## 11. Test naming
+## 12. Test naming
 
 Each test title starts with its test case ID from [test-cases.md](test-cases.md):
 
