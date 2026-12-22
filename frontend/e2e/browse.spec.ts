@@ -122,9 +122,17 @@ test('ST-02 from the bottom of a scrolled list on a phone, the plate stays on sc
   await expect(last).toBeInViewport();
   const listScroll = await page.evaluate(() => window.scrollY);
   expect(listScroll).toBeGreaterThan(100);
-  const headerAtList = await page.evaluate(() =>
-    Math.round(document.querySelector('header')!.getBoundingClientRect().height),
-  );
+  const headerAtList = await page.evaluate(() => {
+    const w = window as unknown as { tapLog: string[] };
+    w.tapLog = [];
+    const t0 = performance.now();
+    addEventListener('scroll', () =>
+      w.tapLog.push(
+        `${Math.round(performance.now() - t0)}ms y=${Math.round(scrollY)} h=${document.documentElement.scrollHeight}`,
+      ),
+    );
+    return Math.round(document.querySelector('header')!.getBoundingClientRect().height);
+  });
   console.log(`DBG header at list ${headerAtList}`);
   const from = (await last.locator('[data-plate]').boundingBox())!;
   const name = (await last.locator('[class*="_name_"]').textContent())!;
