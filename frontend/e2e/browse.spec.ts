@@ -1,9 +1,16 @@
 /// <reference lib="dom" />
 import { expect, test, type Page } from '@playwright/test';
 
+/** A fresh browser opens on set-up (FR21); load the sample centre to have stalls to browse. */
+async function openSampleCentre(page: Page) {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Load sample centre' }).click({ timeout: 30_000 });
+  await expect(page.getByRole('heading', { level: 1, name: 'Medan Selera Seri Pagi' })).toBeVisible();
+}
+
 // ST-02: a customer browses from the list into a menu, in a real browser on
-// the production build. The first visit also sets out the sample centre
-// through the worker, the Rust core and IndexedDB (AS-06).
+// the production build. Loading the sample centre runs through the worker,
+// the Rust core and IndexedDB (FR21).
 test('ST-02 a customer browses from the stall list into a menu', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -11,8 +18,7 @@ test('ST-02 a customer browses from the stall list into a menu', async ({ page }
     if (message.type() === 'error') errors.push(message.text());
   });
 
-  await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Medan Selera Seri Pagi' })).toBeVisible();
+  await openSampleCentre(page);
   const rows = page.locator('main a[href^="/stalls/"]');
   await expect(rows).toHaveCount(6, { timeout: 30_000 });
 
@@ -89,7 +95,7 @@ function expectOneSolidPlateGrowing(samples: PlateSample[], fromWidth: number) {
 // frame, grows without jumping back, and stays solid while the rest of the
 // page fades in around it.
 test('ST-02 the stall plate grows from the tapped row into the stall header', async ({ page }) => {
-  await page.goto('/');
+  await openSampleCentre(page);
   const rows = page.locator('main a[href^="/stalls/"]');
   await expect(rows).toHaveCount(6, { timeout: 30_000 });
   const row = rows.nth(4);
@@ -108,7 +114,7 @@ test('ST-02 from the bottom of a scrolled list on a phone, the plate stays on sc
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await openSampleCentre(page);
   const rows = page.locator('main a[href^="/stalls/"]');
   await expect(rows).toHaveCount(6, { timeout: 30_000 });
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
