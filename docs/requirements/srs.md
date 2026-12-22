@@ -573,6 +573,7 @@ Each requirement has a stable ID that is never reused. Priorities use MoSCoW. A 
 - On a first visit with the browser language set to Malay the app opens in Bahasa Melayu; with any other browser language it opens in English.
 - Stall names, dish names and descriptions appear exactly as the stall entered them in both languages.
 - The page's language attribute matches the chosen language, so screen readers read it with the right voice.
+- The build fails if any message key the language switch uses is missing, or empty, in either language file.
 
 | Category | Priority | Source | Depends on | Use cases | Release | Status |
 |---|---|---|---|---|---|---|
