@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { NavLink, useLocation, useOutlet } from 'react-router';
 import { focusPageHeading, RouteTransition } from '../motion';
 import { useEngineState } from './EngineProvider';
 import { paths } from './paths';
@@ -14,6 +14,9 @@ const nav = [
 /** Customer shell: skip link, header, one main landmark, route transitions. */
 export function Layout() {
   const location = useLocation();
+  // The element for this location, captured now: a leaving page keeps showing
+  // its own screen while it fades, instead of re-rendering the new route.
+  const outlet = useOutlet();
   const engine = useEngineState();
   const night = location.pathname.startsWith(paths.kitchen) || location.pathname.startsWith(paths.admin);
   const firstLoad = useRef(true);
@@ -60,9 +63,7 @@ export function Layout() {
         </p>
       )}
       <main id="main" tabIndex={-1} className={styles.main}>
-        <RouteTransition routeKey={location.pathname}>
-          <Outlet />
-        </RouteTransition>
+        <RouteTransition routeKey={location.pathname}>{outlet}</RouteTransition>
       </main>
     </div>
   );

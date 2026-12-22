@@ -54,10 +54,13 @@ describe('app shell', () => {
     await screen.findByRole('heading', { level: 1, name: 'Stalls' });
     await userEvent.click(screen.getByRole('link', { name: 'Settings' }));
     await screen.findByRole('heading', { level: 1, name: 'Settings' });
-    // The leaving page, if still mounted, is inert; the new one is not.
+    // The leaving page, if still mounted, is inert and still shows its own screen; the new one is not inert.
     for (const page of document.querySelectorAll('[data-route-key]')) {
-      expect(page.hasAttribute('inert')).toBe(page.getAttribute('data-route-key') !== '/settings');
+      const leaving = page.getAttribute('data-route-key') !== '/settings';
+      expect(page.hasAttribute('inert')).toBe(leaving);
+      expect(page.querySelector('h1')?.textContent).toBe(leaving ? 'Stalls' : 'Settings');
     }
+    expect(screen.getAllByRole('heading', { level: 1, name: 'Settings' })).toHaveLength(1);
     await userEvent.click(screen.getByRole('link', { name: 'Stalls' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Stalls' })).toBeInTheDocument();
   });
