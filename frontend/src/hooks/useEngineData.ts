@@ -12,9 +12,17 @@ export type DataState<T> = {
 };
 
 /**
+ * The last data each key loaded, per engine. A page you come back to (Back to
+ * the stall list, back to a menu) draws at once from it while it loads again,
+ * so the page has its full height when the scroll position is restored.
+ */
+const remembered = new WeakMap<EngineClient, Map<string, unknown>>();
+
+/**
  * Loads data from the engine and keeps it fresh: it reloads when `key`
  * changes and whenever an engine event passes `refreshOn`. Stale responses
- * from an earlier key are ignored.
+ * from an earlier key are ignored. Until the first response for a key, it
+ * gives the last data that key loaded, if any.
  */
 export function useEngineData<T>(
   key: string | null,
@@ -37,7 +45,13 @@ export function useEngineData<T>(
     let live = true;
     const run = () =>
       loadRef.current(engine).then(
-        (data) => live && setResult({ key, data }),
+        (data) => {
+          if (!live) return;
+          let byKey = remembered.get(engine);
+          if (!byKey) remembered.set(engine, (byKey = new Map()));
+          byKey.set(key, data);
+          setResult({ key, data });
+        },
         (error: unknown) =>
           live &&
           setResult({
@@ -57,8 +71,9 @@ export function useEngineData<T>(
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
   const current = result.key === key;
+  const last = engine && key !== null ? (remembered.get(engine)?.get(key) as T | undefined) : undefined;
   return {
-    data: current ? result.data : undefined,
+    data: current ? (result.error ? undefined : (result.data ?? last)) : last,
     error: current ? result.error : undefined,
     loading: key !== null && (!current || (result.data === undefined && result.error === undefined)),
     reload,

@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useLocation, useParams } from 'react-router';
+import { Link, useLocation, useNavigationType, useParams } from 'react-router';
 import { motion } from 'motion/react';
 import type { EngineEvent, Menu, MenuItem, StallSummary } from '../engine/contract';
 import { useEngineData } from '../hooks/useEngineData';
 import { stallStatus } from '../lib/labels';
-import { sharedStall } from '../lib/sharedPlate';
+import { plateFrom, sharedStall, type PlateRect } from '../lib/sharedPlate';
 import { formatSen } from '../lib/money';
 import { duration, ease, useCalmMotion } from '../motion';
 import { paths } from '../app/paths';
@@ -23,9 +23,12 @@ import styles from './Stall.module.css';
 export default function Stall() {
   const { stallId = '' } = useParams();
   const location = useLocation();
+  const navigation = useNavigationType();
   // The stall row that was tapped, if any: read once, so the header can be
-  // drawn on the first frame and the plate has somewhere to grow into.
+  // drawn on the first frame. The plate only moves on a fresh tap, not when
+  // Back, Forward or a reload brings back the old history entry.
   const [handed] = useState(() => sharedStall(location.state, stallId));
+  const [from] = useState(() => (navigation === 'PUSH' ? plateFrom(location.state) : null));
   const menu = useEngineData(
     `menu:${stallId}`,
     (engine) => engine.getMenu(stallId),
@@ -70,7 +73,7 @@ export default function Stall() {
     );
   }
   return (
-    <StallScreen stall={stall} arrivedWithPlate={handed !== null}>
+    <StallScreen stall={stall} arrivedWithPlate={navigation === 'PUSH' && handed !== null} from={from}>
       {problem}
       {loading}
       {menu.data && <MenuSections menu={menu.data} />}
@@ -85,10 +88,12 @@ export default function Stall() {
 function StallScreen({
   stall,
   arrivedWithPlate,
+  from,
   children,
 }: {
   stall: StallSummary;
   arrivedWithPlate: boolean;
+  from: PlateRect | null;
   children: ReactNode;
 }) {
   const status = stallStatus(stall.open_state);
@@ -99,7 +104,7 @@ function StallScreen({
       fadeAroundBadge={arrivedWithPlate}
       plaque={{
         size: 'title',
-        badge: <Plate name={stall.name} imageUrl={stall.image_url} size="header" layoutId={`plate-${stall.id}`} />,
+        badge: <Plate name={stall.name} imageUrl={stall.image_url} size="header" from={from} />,
         meta: (
           <>
             <p>

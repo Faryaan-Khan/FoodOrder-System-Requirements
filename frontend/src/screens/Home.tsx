@@ -1,5 +1,5 @@
-import { useDeferredValue, useEffect, useId, useState, type KeyboardEvent } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useDeferredValue, useEffect, useId, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import type { CatalogueQuery, DietaryTag, EngineEvent, Menu, StallSummary } from '../engine/contract';
 import { useEngineData } from '../hooks/useEngineData';
@@ -316,16 +316,42 @@ function StallRow({ stall, matches }: { stall: StallSummary; matches: Highlighte
   const status = stallStatus(stall.open_state);
   const detailsId = useId();
   const label = status.text ? `${stall.name}, ${status.closed ? 'closed, ' : ''}${status.text}` : stall.name;
+  const navigate = useNavigate();
+  const calm = useCalmMotion();
+  const { pathname } = useLocation();
+  const [tapped, setTapped] = useState(false);
+  // Hidden only while this list leaves for the tapped stall; if the list comes
+  // straight back, the plate shows again.
+  const handedOver = tapped && pathname === paths.stall(stall.id);
+
+  // A plain tap or Enter also hands over where the plate is on screen, so the
+  // stall header's plate can grow from there. The row's own plate hides as the
+  // list leaves, so only one plate makes the move.
+  const open = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (calm || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const plate = e.currentTarget.querySelector<HTMLElement>('[data-plate]');
+    const box = plate?.getBoundingClientRect();
+    if (!plate || !box) return;
+    e.preventDefault();
+    setTapped(true);
+    const state: SharedPlateState = {
+      sharedPlate: stall,
+      from: { x: box.left, y: box.top, width: box.width, height: box.height },
+    };
+    void navigate(paths.stall(stall.id), { state });
+  };
+
   return (
     <Link
       to={paths.stall(stall.id)}
       state={{ sharedPlate: stall } satisfies SharedPlateState}
+      onClick={open}
       className={status.closed ? `${styles.rowLink} ${styles.closed}` : styles.rowLink}
       aria-label={label}
       aria-describedby={detailsId}
     >
       <span className={styles.dim}>
-        <Plate name={stall.name} imageUrl={stall.image_url} size="row" layoutId={`plate-${stall.id}`} />
+        <Plate name={stall.name} imageUrl={stall.image_url} size="row" hidden={handedOver} />
       </span>
       <span className={styles.body}>
         <span className={`${styles.name} ${styles.dim}`}>{stall.name}</span>
