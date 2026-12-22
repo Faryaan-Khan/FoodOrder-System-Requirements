@@ -115,7 +115,7 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -226,7 +226,7 @@ jobs:
         if: steps.smoke.outputs.present == 'true'
         with:
           workspaces: backend
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.smoke.outputs.present == 'true'
         with:
           node-version: 22
