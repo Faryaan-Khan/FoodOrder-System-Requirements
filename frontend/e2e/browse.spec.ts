@@ -122,6 +122,10 @@ test('ST-02 from the bottom of a scrolled list on a phone, the plate stays on sc
   await expect(last).toBeInViewport();
   const listScroll = await page.evaluate(() => window.scrollY);
   expect(listScroll).toBeGreaterThan(100);
+  const headerAtList = await page.evaluate(() =>
+    Math.round(document.querySelector('header')!.getBoundingClientRect().height),
+  );
+  console.log(`DBG header at list ${headerAtList}`);
   const from = (await last.locator('[data-plate]').boundingBox())!;
   const name = (await last.locator('[class*="_name_"]').textContent())!;
 
@@ -136,8 +140,20 @@ test('ST-02 from the bottom of a scrolled list on a phone, the plate stays on sc
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
+  const before = await page.evaluate(() => document.documentElement.scrollHeight);
   await page.goBack();
   await expect(page.getByRole('heading', { level: 1, name: 'Medan Selera Seri Pagi' })).toBeVisible();
+  const trace: string[] = [];
+  for (let i = 0; i < 8; i++) {
+    trace.push(
+      await page.evaluate(
+        () =>
+          `y=${Math.round(window.scrollY)} h=${document.documentElement.scrollHeight} pages=${document.querySelectorAll('[data-route-key]').length} main=${Math.round(document.querySelector('main')!.getBoundingClientRect().height)} header=${Math.round(document.querySelector('header')!.getBoundingClientRect().height)}`,
+      ),
+    );
+    await page.waitForTimeout(100);
+  }
+  console.log(`DBG listScroll=${listScroll} before=${before} ${trace.join(' | ')}`);
   await expect(rows.last()).toBeInViewport();
-  expect(Math.abs((await page.evaluate(() => window.scrollY)) - listScroll)).toBeLessThan(40);
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - listScroll), trace.join(' | ')).toBeLessThan(40);
 });
