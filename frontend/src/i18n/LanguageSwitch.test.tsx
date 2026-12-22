@@ -1,8 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { paths } from '../app/paths';
+import { I18nProvider, type Language } from '.';
 import { axeViolations } from '../test/axe';
+import { HandTag } from '../components/HandTag';
 import { renderApp, startTestEngine, stopTestEngines } from '../test/renderApp';
 
 afterEach(() => stopTestEngines());
@@ -58,6 +60,8 @@ describe('CT-I18N-01 language switch (FR22)', () => {
     for (const tag of document.querySelectorAll('[data-route-key]:not([inert]) [class*="_tag_"]')) {
       expect(tag).toHaveAttribute('translate', 'no');
       expect(tag).toHaveAttribute('lang', 'ms');
+      expect(tag).toHaveAttribute('aria-hidden', 'true');
+      expect(tag.nextElementSibling).toHaveClass('visually-hidden');
     }
   });
 
@@ -81,15 +85,17 @@ describe('CT-I18N-01 language switch (FR22)', () => {
       const { router, unmount } = renderApp(path, path === paths.setUp ? empty : engine);
       await screen.findByRole('heading', { level: 1 });
       // Wait for any redirect of the screen itself (signed-out pages go to sign in) to settle.
+      // A lazy screen can redirect a moment after it loads, so the path must hold for four checks in a row.
       let last = '';
+      let steady = 0;
       await waitFor(
         () => {
           const now = router.state.location.pathname;
-          const settled = now === last;
+          steady = now === last && router.state.navigation.state === 'idle' ? steady + 1 : 0;
           last = now;
-          expect(settled).toBe(true);
+          expect(steady).toBeGreaterThanOrEqual(4);
         },
-        { interval: 60 },
+        { interval: 100, timeout: 4000 },
       );
       const before = router.state.location;
       await userEvent.click(await screen.findByRole('button', { name: /^EN, English/ }));
@@ -100,4 +106,33 @@ describe('CT-I18N-01 language switch (FR22)', () => {
       localStorage.removeItem('fos:language');
     }
   });
+});
+
+const words = ['Tutup', 'Habis', 'Baru', 'Siap'] as const;
+const meanings: Record<Language, string[]> = {
+  en: ['Closed.', 'Sold out.', 'New.', 'Done.'],
+  ms: ['Tutup.', 'Habis.', 'Baru.', 'Siap.'],
+};
+
+describe('CT-I18N-01 hand tags stay in Malay (FR22)', () => {
+  for (const language of ['en', 'ms'] as const) {
+    it(`keeps each tag in Malay and gives its meaning in ${language}`, () => {
+      words.forEach((word, i) => {
+        const { container, unmount } = render(
+          <I18nProvider language={language}>
+            <HandTag word={word} />
+          </I18nProvider>,
+        );
+        const tag = container.firstElementChild!;
+        expect(tag).toHaveTextContent(word);
+        expect(tag).toHaveAttribute('aria-hidden', 'true');
+        expect(tag).toHaveAttribute('translate', 'no');
+        expect(tag).toHaveAttribute('lang', 'ms');
+        const meaning = tag.nextElementSibling!;
+        expect(meaning).toHaveClass('visually-hidden');
+        expect(meaning.textContent?.trim()).toBe(meanings[language][i]);
+        unmount();
+      });
+    });
+  }
 });
