@@ -15,7 +15,7 @@
 // Exports take owned values because wasm-bindgen hands them over that way.
 #![allow(clippy::must_use_candidate, clippy::needless_pass_by_value)]
 
-use fos_core::{EngineError, EngineResult, ErrorCode, Sen, Timestamp, catalogue, menu};
+use fos_core::{EngineError, EngineResult, ErrorCode, Sen, Timestamp, auth, catalogue, menu};
 use serde::{Serialize, de::DeserializeOwned};
 use serde_wasm_bindgen::Serializer;
 use wasm_bindgen::prelude::*;
@@ -56,11 +56,98 @@ fn time(now: &str) -> EngineResult<Timestamp> {
         .map_err(|e: fos_core::time::BadTimestamp| bad_input("now", &e.to_string()))
 }
 
+#[derive(Serialize)]
+#[serde(untagged)]
+enum CoreResult<T: Serialize> {
+    Ok { ok: bool, value: T },
+    Err { ok: bool, error: EngineError },
+}
+
+/// Wraps a fallible result as `{ ok, value }` or `{ ok, error }`.
+fn wrap<T: Serialize>(result: EngineResult<T>) -> JsValue {
+    match result {
+        Ok(value) => to_js(&CoreResult::Ok { ok: true, value }),
+        Err(error) => to_js(&CoreResult::<()>::Err { ok: false, error }),
+    }
+}
+
 /// For infallible functions: unwraps or throws on host bugs.
 fn plain<T: Serialize>(result: EngineResult<T>) -> Result<JsValue, JsError> {
     result
         .map(|v| to_js(&v))
         .map_err(|e| JsError::new(&e.message))
+}
+
+/* ---------------------------------------------------------- Permissions */
+
+/// `authorize(actor, action, resource): CoreResult<null>` (NFR12).
+#[wasm_bindgen]
+pub fn authorize(actor: JsValue, action: JsValue, resource: JsValue) -> JsValue {
+    wrap((|| {
+        auth::authorize(
+            &arg(actor, "actor")?,
+            arg(action, "action")?,
+            &arg(resource, "resource")?,
+        )
+    })())
+}
+
+/* ------------------------------------------------------------- Accounts */
+
+/// `validate_registration(input): CoreResult<null>` (FR01).
+#[wasm_bindgen]
+pub fn validate_registration(input: JsValue) -> JsValue {
+    wrap((|| auth::validate_registration(&arg(input, "input")?))())
+}
+
+/// `validate_centre_setup(input, has_admin): CoreResult<null>` (FR21).
+#[wasm_bindgen]
+pub fn validate_centre_setup(input: JsValue, has_admin: bool) -> JsValue {
+    wrap((|| {
+        auth::validate_centre_setup(&arg(input, "input")?, has_admin)
+    })())
+}
+
+/// `can_load_sample(has_admin, has_stalls): CoreResult<null>` (FR21).
+#[wasm_bindgen]
+pub fn can_load_sample(has_admin: bool, has_stalls: bool) -> JsValue {
+    wrap(auth::can_load_sample(has_admin, has_stalls))
+}
+
+/// `can_remove_sample(actor, sample_loaded): CoreResult<null>` (FR21).
+#[wasm_bindgen]
+pub fn can_remove_sample(actor: JsValue, sample_loaded: bool) -> JsValue {
+    wrap((|| {
+        auth::can_remove_sample(&arg(actor, "actor")?, sample_loaded)
+    })())
+}
+
+/// `validate_password_change(new_password, same_as_current): CoreResult<null>` (FR18, FR20).
+#[wasm_bindgen]
+pub fn validate_password_change(new_password: &str, same_as_current: bool) -> JsValue {
+    wrap(auth::validate_password_change(
+        new_password,
+        same_as_current,
+    ))
+}
+
+/// `validate_address(input): CoreResult<null>` (FR11).
+#[wasm_bindgen]
+pub fn validate_address(input: JsValue) -> JsValue {
+    wrap((|| auth::validate_address(&arg(input, "input")?))())
+}
+
+/// `next_default_address(remaining, created_order): Id | null` (FR11).
+#[wasm_bindgen]
+pub fn next_default_address(
+    remaining: JsValue,
+    created_order: JsValue,
+) -> Result<JsValue, JsError> {
+    plain((|| {
+        let remaining: Vec<auth::Address> = arg(remaining, "remaining")?;
+        let created: Vec<String> = arg(created_order, "created_order")?;
+        Ok(auth::next_default_address(&remaining, &created))
+    })())
 }
 
 /* ------------------------------------------------------------ Catalogue */
