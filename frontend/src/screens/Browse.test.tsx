@@ -194,6 +194,9 @@ describe('CT-BROWSE-02 stall menu (FR03 fit 1, 2, 3, 4)', () => {
     await userEvent.click(page().getByRole('link', { name: /^Pak Mat Satay/ }));
     await waitFor(() => expect(page().getByRole('heading', { level: 1 })).toHaveTextContent('Pak Mat Satay'));
     const header = page().getByRole('banner');
+    // No broken picture under the header: the drawing belongs on the plate.
+    const pictures = [...document.querySelectorAll('[data-route-key]:not([inert]) img')];
+    expect(pictures.filter((img) => !img.closest('[data-plate]'))).toHaveLength(0);
     // The plate came across with the row, carrying the stall's dish.
     expect(header.querySelector('[data-plate] img')).toHaveAttribute('src', satay);
     expect(header).toHaveTextContent(/min, RM \d+\.\d\d delivery/);
