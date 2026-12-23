@@ -68,13 +68,19 @@ describe('CT-BROWSE-01 stall rows (FR02 fit 3, 4)', () => {
     await listOf(6);
     const row = page().getByRole('link', { name: /^Ah Seng Char Kway Teow/ });
     expect(row).toHaveTextContent('Chinese');
-    expect(row).toHaveTextContent('Rated 4.4 out of 5 from 126 ratings');
+    // No typed ratings: a stall shows stars only once people rate its orders.
+    expect(row).toHaveTextContent('No ratings yet');
+    expect(row).not.toHaveTextContent('New.');
     expect(row).toHaveTextContent(/About \d+ min, RM \d+\.\d\d delivery/);
-    // Only the stalls new to the centre carry the Baru tag: two of the six.
+    // Only the stalls that joined the centre this week carry the Baru tag.
     const rows = page()
       .getAllByRole('link')
       .filter((link) => link.getAttribute('href')?.startsWith('/stalls/'));
-    expect(rows.filter((link) => /No ratings yet/.test(link.textContent ?? ''))).toHaveLength(2);
+    const marked = rows.filter((link) => /New\./.test(link.textContent ?? ''));
+    expect(marked.map((link) => link.querySelector('[translate="no"]')?.textContent)).toEqual(
+      expect.arrayContaining(['Penang Laksa Corner', 'Cendol Kak Yah']),
+    );
+    expect(marked).toHaveLength(2);
     // The sample stall's plate carries a photo of its dish.
     expect(row.querySelector('[data-plate] img')).toHaveAttribute('src', charKwayTeow);
     expect(within(row).queryByText('AS')).not.toBeInTheDocument();

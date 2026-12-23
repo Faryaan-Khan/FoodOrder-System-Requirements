@@ -123,7 +123,11 @@ export function PhotoViewer({ src, alt, credit, opener, onClose }: Props) {
         <img src={src} alt={alt} className={styles.image} />
         {credit && (
           <figcaption className={styles.credit}>
-            {t('photo.credit', { author: credit.author })}{' '}
+            {t('photo.creditBy')}{' '}
+            <a href={credit.sourceUrl} target="_blank" rel="noreferrer">
+              {credit.author}
+            </a>
+            ,{' '}
             <a href={credit.licenceUrl} target="_blank" rel="noreferrer">
               {credit.licence}
             </a>

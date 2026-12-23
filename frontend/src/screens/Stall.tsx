@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigationType, useParams } from 'react-router';
 import { motion } from 'motion/react';
 import type { EngineEvent, Menu, MenuItem, StallSummary } from '../engine/contract';
 import { useEngineData } from '../hooks/useEngineData';
-import { stallStatus } from '../lib/labels';
+import { isNewStall, stallStatus } from '../lib/labels';
 import { plateFrom, sharedStall, type PlateRect } from '../lib/sharedPlate';
 import { formatSen } from '../lib/money';
 import { useI18n, useT } from '../i18n';
@@ -140,7 +140,7 @@ function StallScreen({
           <>
             <p>
               <span translate="no">{stall.cuisine}</span>,{' '}
-              <Rating avgX100={stall.rating_avg_x100} count={stall.rating_count} />
+              <Rating avgX100={stall.rating_avg_x100} count={stall.rating_count} isNew={isNewStall(stall.joined_at)} />
             </p>
             <p>{t('common.etaFee', { n: stall.eta_minutes, fee: formatSen(stall.delivery_fee_sen) })}</p>
             {!status.closed && status.text && (
