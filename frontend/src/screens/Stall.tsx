@@ -152,7 +152,7 @@ function MenuSections({ menu }: { menu: Menu }) {
   const links = sections.map((s) => ({ id: s.id, name: s.name }));
   return (
     // From 1024px: section links in a rail on the left, dishes in the middle, the order pad on the right.
-    <div className={styles.menuLayout}>
+    <div className={sections.length > 1 ? styles.menuLayout : `${styles.menuLayout} ${styles.noRail}`}>
       {sections.length > 1 && <SectionLinks sections={links} current={current} onPick={setCurrent} variant="rail" />}
       <div className={styles.dishes}>
         {sections.length > 1 && <SectionLinks sections={links} current={current} onPick={setCurrent} variant="bar" />}

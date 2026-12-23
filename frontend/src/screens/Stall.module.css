@@ -211,6 +211,16 @@
   .pad {
     grid-column: 3;
   }
+  /* One section needs no rail: the dishes start at the page's left edge. */
+  .noRail {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+  .noRail .dishes {
+    grid-column: 1;
+  }
+  .noRail .pad {
+    grid-column: 2;
+  }
   .bar {
     display: none;
   }
