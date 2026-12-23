@@ -73,7 +73,7 @@ export default function Item() {
       }}
     >
       <Link to={paths.stall(stall.id)} className={styles.back}>
-        <span aria-hidden="true">←</span> <span translate="no">{stall.name}</span>
+        {t('item.backTo', { name: stall.name })}
       </Link>
       <div className={styles.layout}>
         <div className={styles.about}>

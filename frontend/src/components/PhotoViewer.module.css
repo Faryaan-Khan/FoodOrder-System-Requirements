@@ -1,0 +1,54 @@
+/* The page dims behind the photo; the photo sits whole, never cropped. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-6) var(--gutter);
+  background: rgb(18 17 16 / 0.88); /* the number board's black */
+  cursor: zoom-out;
+}
+
+.figure {
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+  cursor: auto;
+}
+
+.image {
+  display: block;
+  max-width: min(100%, 960px);
+  max-height: calc(100dvh - 2 * var(--sp-6) - 3rem);
+  width: auto;
+  height: auto;
+  border-radius: var(--r-sheet);
+  background: var(--c-enamel);
+}
+
+.credit {
+  color: var(--c-night-muted);
+  font-size: var(--fs-small);
+}
+.credit a {
+  color: var(--c-night-ink);
+}
+
+.close {
+  position: absolute;
+  top: var(--sp-3);
+  right: var(--gutter);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--c-night-muted);
+  border-radius: var(--r-sheet);
+  background: transparent;
+  color: var(--c-night-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.close:hover {
+  border-color: var(--c-night-ink);
+}

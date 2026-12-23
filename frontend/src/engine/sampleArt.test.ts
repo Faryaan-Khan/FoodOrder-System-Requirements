@@ -14,15 +14,25 @@ function fakeTx(sampleLoaded: boolean, stalls: Partial<StallRecord>[]) {
   return { tx, saved };
 }
 
-describe('sample stall drawings for centres loaded earlier', () => {
-  it('gives sample stalls with no picture their drawing, and leaves the rest alone', async () => {
+describe('sample stall photos and ratings for centres loaded earlier', () => {
+  it('gives sample stalls their photo and ratings, and leaves the rest alone', async () => {
     const { tx, saved } = fakeTx(true, [
-      { id: 'a', name: 'Pak Mat Satay', image_url: null },
-      { id: 'b', name: 'Cendol Kak Yah', image_url: 'https://example.com/own.jpg' },
-      { id: 'c', name: 'A stall of my own', image_url: null },
+      { id: 'a', name: 'Pak Mat Satay', image_url: null, rating_count: 0 },
+      { id: 'b', name: 'Cendol Kak Yah', image_url: 'https://example.com/own.jpg', rating_count: 0 },
+      { id: 'c', name: 'A stall of my own', image_url: null, rating_count: 0 },
+      { id: 'd', name: 'Mamak Ali', image_url: 'sample:roti-canai', rating_count: 3, rating_total: 12 },
     ]);
     await addSampleArt(tx);
-    expect(saved).toEqual([{ id: 'a', name: 'Pak Mat Satay', image_url: 'sample:satay' }]);
+    expect(saved).toEqual([
+      {
+        id: 'a',
+        name: 'Pak Mat Satay',
+        image_url: 'sample:satay',
+        rating_avg_x100: 450,
+        rating_count: 64,
+        rating_total: 288,
+      },
+    ]);
   });
 
   it('changes nothing when the sample centre was never loaded', async () => {

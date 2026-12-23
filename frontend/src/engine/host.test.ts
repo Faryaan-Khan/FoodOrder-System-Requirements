@@ -181,11 +181,15 @@ describe.each(cores)('engine host on the %s', (_name, core) => {
     it('builds a cart signed out and refuses a second stall without consent', async () => {
       const tab = await openTab();
       const stalls = await tab.listStalls();
-      const [a, b] = await Promise.all(stalls.slice(0, 2).map((s) => tab.getMenu(s.id)));
-      const plain = (m: NonNullable<typeof a>) =>
-        m.sections
+      const open = stalls.filter((s) => s.open_state.kind === 'open');
+      const menus = await Promise.all(open.map((s) => tab.getMenu(s.id)));
+      const plainItem = (m: (typeof menus)[number]) =>
+        m?.sections
           .flatMap((s) => s.items)
-          .find((i) => i.available && i.option_groups.every((g) => g.min_select === 0))!;
+          .find((i) => i.available && i.option_groups.every((g) => g.min_select === 0));
+      // Two stalls that each have a dish with no required choices.
+      const [a, b] = menus.filter((m) => plainItem(m));
+      const plain = (m: (typeof menus)[number]) => plainItem(m)!;
       await tab.addToCart({ item_id: plain(a!).id, option_ids: [], quantity: 1 });
       await expect(tab.addToCart({ item_id: plain(b!).id, option_ids: [], quantity: 1 })).rejects.toMatchObject({
         code: 'cart_other_stall',
@@ -367,7 +371,8 @@ describe.each(cores)('engine host on the %s', (_name, core) => {
     it('signs a removed staff member out of every tab', async () => {
       const owner = await openTab();
       const cookTab = await openTab();
-      const [stall] = await owner.listStalls();
+      // A sample stall with no sample staff of its own.
+      const stall = (await owner.listStalls()).find((s) => s.name === 'Ah Seng Char Kway Teow');
       await owner.register({ name: 'Owner', email: 'owner@example.com', password: 'owner password' });
       await setRole('owner@example.com', 'owner', stall!.id);
       const cook = await owner.createStaffAccount({
@@ -417,7 +422,8 @@ describe.each(cores)('engine host on the %s', (_name, core) => {
     it('lets the owner add a dish and mark it sold out, and tells open views', async () => {
       const owner = await openTab();
       const viewer = await openTab();
-      const [stall] = await owner.listStalls();
+      // A sample stall with no sample staff of its own.
+      const stall = (await owner.listStalls()).find((s) => s.name === 'Ah Seng Char Kway Teow');
       await owner.register({ name: 'Owner', email: 'owner@example.com', password: 'owner password' });
       await setRole('owner@example.com', 'owner', stall!.id);
       const heard = collect(viewer);

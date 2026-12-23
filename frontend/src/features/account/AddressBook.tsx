@@ -48,7 +48,7 @@ function AddressPage({ session }: { session: Session }) {
 
   const back = (
     <Link to={paths.account} className={styles.back}>
-      <span aria-hidden="true">←</span> {t('addr.yourAccount')}
+      {t('addr.yourAccount')}
     </Link>
   );
 
