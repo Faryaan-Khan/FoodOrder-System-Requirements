@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { paths } from '../app/paths';
 import { setMotionSetting, useMotionSetting, type MotionSetting } from '../motion';
+import { sampleArtCredits } from '../components/dishArt';
 import { useT, type MessageKey } from '../i18n';
 import { Screen } from './Screen';
 import styles from './Settings.module.css';
@@ -39,6 +40,25 @@ export default function Settings() {
           </div>
         ))}
       </fieldset>
+      <section className={styles.credits} aria-labelledby="photo-credits">
+        <h2 id="photo-credits" className={styles.legend}>
+          {t('settings.photos')}
+        </h2>
+        <p className={styles.hint}>{t('settings.photosLead')}</p>
+        <ul className={styles.creditList}>
+          {sampleArtCredits.map((credit) => (
+            <li key={credit.dish}>
+              <a href={credit.sourceUrl} target="_blank" rel="noreferrer">
+                {credit.dish}
+              </a>{' '}
+              {t('settings.photoBy', { author: credit.author })}{' '}
+              <a href={credit.licenceUrl} target="_blank" rel="noreferrer">
+                {credit.licence}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
       <p className={styles.more}>
         <Link to={paths.engine}>{t('settings.engineLink')}</Link>
       </p>

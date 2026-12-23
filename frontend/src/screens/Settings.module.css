@@ -42,3 +42,24 @@
 .more {
   margin-top: var(--sp-5);
 }
+
+/* Who took the sample centre's dish photos: one plain line per photo. */
+.credits {
+  margin-top: var(--sp-6);
+}
+.credits .hint {
+  margin-top: 0;
+}
+.creditList {
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-small);
+}
+.creditList li {
+  padding: var(--sp-2) 0;
+  border-top: var(--rule);
+}
+.creditList li:last-child {
+  border-bottom: var(--rule);
+}

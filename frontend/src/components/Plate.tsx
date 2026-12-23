@@ -33,7 +33,7 @@ export function initials(name: string): string {
 /**
  * The stall's enamel plate with a green rim: its photo, or its initials in
  * kopi brown when it has none or the photo can't load. The sample centre's
- * stalls carry drawings of their own dishes in place of photos.
+ * stalls carry shipped photos of their own dishes (see dishArt.ts).
  */
 export function Plate({ name, imageUrl, size, from, hidden = false }: Props) {
   const calm = useCalmMotion();

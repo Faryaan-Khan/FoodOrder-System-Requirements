@@ -133,7 +133,7 @@ function StallScreen({
             : t('stall.closedNote', { status: status.text ?? '' })}
         </p>
       )}
-      {/* An owner's own photo runs wide here; a sample stall's drawing stays on its plate. */}
+      {/* An owner's own photo runs wide here; a sample stall's small shipped photo stays on its plate. */}
       {stall.image_url && !stall.image_url.startsWith(SAMPLE_ART_PREFIX) && (
         <img src={stall.image_url} alt="" className={styles.photo} />
       )}
