@@ -57,7 +57,7 @@ export type EngineDeps = {
 export async function createEngine(deps: EngineDeps): Promise<HostEngine> {
   const clock = deps.clock ?? systemClock;
   const db = await openDatabase(ENGINE_SCHEMA, deps.indexedDB ?? indexedDB);
-  await transact(db, ['meta', 'stalls'], 'readwrite', addSampleArt);
+  await transact(db, ['meta', 'stalls'], 'readwrite', (tx) => addSampleArt(tx, clock.now()));
   return createHostEngine({
     db,
     core: deps.core,

@@ -108,7 +108,7 @@
   "photo.open": "See the photo of {name} full size",
   "photo.alt": "Food from {name}",
   "photo.close": "Close",
-  "photo.credit": "Photo by {author},",
+  "photo.creditBy": "Photo by",
   "item.backTo": "Back to {name}",
   "engineCheck.title": "Food Order: engine check",
   "engineCheck.heading": "Engine",

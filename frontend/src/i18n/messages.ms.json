@@ -108,7 +108,7 @@
   "photo.open": "Lihat foto {name} dalam saiz penuh",
   "photo.alt": "Makanan dari {name}",
   "photo.close": "Tutup",
-  "photo.credit": "Foto oleh {author},",
+  "photo.creditBy": "Foto oleh",
   "item.backTo": "Kembali ke {name}",
   "engineCheck.title": "Food Order: semakan enjin",
   "engineCheck.heading": "Enjin",

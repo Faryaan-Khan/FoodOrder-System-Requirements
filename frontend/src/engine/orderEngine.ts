@@ -696,9 +696,13 @@ export function createHostEngine(deps: HostDeps): HostEngine {
           });
         }
         const ranked = core.rank_stalls(visible);
-        return query && (query.text || query.cuisines?.length || query.dietary?.length)
-          ? core.search_catalogue(ranked, visibleMenus, query)
-          : ranked;
+        const found =
+          query && (query.text || query.cuisines?.length || query.dietary?.length)
+            ? core.search_catalogue(ranked, visibleMenus, query)
+            : ranked;
+        // The core's summary has no join date yet; carry it over from the stall.
+        const joined = new Map(stalls.map((s) => [s.id, s.joined_at ?? null]));
+        return found.map((s) => ({ ...s, joined_at: joined.get(s.id) ?? null }));
       });
     },
 
@@ -1066,7 +1070,7 @@ export function createHostEngine(deps: HostDeps): HostEngine {
       );
       return write(['sessions', 'accounts', 'credentials', 'stalls', 'menus', 'settings'], async (tx, events) => {
         await adminCtx(tx, 'administer_stalls');
-        const stall = newStallRecord(stallId, input);
+        const stall = newStallRecord(stallId, input, nowIso());
         const menu: MenuRecord = { stall_id: stallId, sections: [], archived: [], updated_at: nowIso() };
         await putAccount(tx, account, credential);
         await tx.put('stalls', stall);
@@ -1314,9 +1318,11 @@ function addressFields(input: AddressInput) {
 export function newStallRecord(
   id: Id,
   input: Pick<CreateStallInput, 'name' | 'cuisine' | 'delivery_fee_sen'>,
+  joinedAt: string,
 ): StallRecord {
   return {
     id,
+    joined_at: joinedAt,
     name: input.name.trim(),
     slug: slugify(input.name),
     cuisine: input.cuisine.trim(),

@@ -71,6 +71,16 @@ export function stallStatus(state: OpenState, words: StatusWords, now: Date = ne
   };
 }
 
+/** How long a stall counts as new to the centre and carries the Baru tag (FR02). */
+export const NEW_STALL_DAYS = 30;
+
+/** True for a stall that joined the centre in the last 30 days. */
+export function isNewStall(joinedAt: string | null | undefined, nowMs: number = Date.now()): boolean {
+  if (!joinedAt) return false;
+  const age = nowMs - Date.parse(joinedAt);
+  return age >= 0 && age < NEW_STALL_DAYS * 24 * 60 * 60 * 1000;
+}
+
 /** "4.4" from the engine's exact average x 100, or null when unrated. */
 export function ratingText(avgX100: number | null): string | null {
   return avgX100 === null ? null : (Math.round(avgX100 / 10) / 10).toFixed(1);

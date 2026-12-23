@@ -15,7 +15,7 @@ import { useEngineData } from '../hooks/useEngineData';
 import { useCentreStatus } from '../hooks/useCentreStatus';
 import { useSession } from '../app/SessionProvider';
 import { CENTRE_NAME } from '../lib/centre';
-import { dietFilters, highlightWords, stallStatus, tagLabel, type Highlighted } from '../lib/labels';
+import { dietFilters, highlightWords, stallStatus, tagLabel, type Highlighted, isNewStall } from '../lib/labels';
 import { formatSen } from '../lib/money';
 import { useI18n, useT } from '../i18n';
 import { duration, ease, exitFactor, useCalmMotion } from '../motion';
@@ -379,7 +379,7 @@ function StallRow({ stall, matches }: { stall: StallSummary; matches: Highlighte
         <span className={styles.details}>
           <span className={styles.sub}>
             <span translate="no">{stall.cuisine}</span>,{' '}
-            <Rating avgX100={stall.rating_avg_x100} count={stall.rating_count} />
+            <Rating avgX100={stall.rating_avg_x100} count={stall.rating_count} isNew={isNewStall(stall.joined_at)} />
           </span>
           <span className={`${styles.sub} ${styles.tabular}`}>
             {t('common.etaFee', { n: stall.eta_minutes, fee: formatSen(stall.delivery_fee_sen) })}

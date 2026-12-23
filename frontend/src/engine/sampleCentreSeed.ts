@@ -28,11 +28,10 @@ type StallSpec = {
   /** Which shipped dish photo the stall shows (see components/dishArt.ts). */
   art: string;
   /**
-   * Star ratings the sample stall has gathered, as [sum of stars, number of
-   * ratings]. Left out for the stalls that are new to the centre, which show
-   * the Baru tag instead.
+   * How many days before the sample centre was loaded the stall joined it.
+   * Stalls that joined in the last 30 days carry the Baru (new) tag.
    */
-  ratings?: [number, number];
+  joinedDaysAgo: number;
   deliveryFee: number;
   prepMinutes: number;
   hours: [string, string];
@@ -82,7 +81,7 @@ export const DEMO_STALLS: StallSpec[] = [
   {
     name: "Kak Nor's Nasi Lemak",
     art: 'nasi-lemak',
-    ratings: [837, 182],
+    joinedDaysAgo: 400,
     cuisine: 'Malay',
     deliveryFee: 300,
     prepMinutes: 8,
@@ -144,7 +143,7 @@ export const DEMO_STALLS: StallSpec[] = [
   {
     name: 'Ah Seng Char Kway Teow',
     art: 'char-kway-teow',
-    ratings: [554, 126],
+    joinedDaysAgo: 400,
     cuisine: 'Chinese',
     deliveryFee: 300,
     prepMinutes: 10,
@@ -214,7 +213,7 @@ export const DEMO_STALLS: StallSpec[] = [
   {
     name: 'Mamak Ali',
     art: 'roti-canai',
-    ratings: [391, 93],
+    joinedDaysAgo: 400,
     cuisine: 'Mamak',
     deliveryFee: 250,
     prepMinutes: 6,
@@ -278,7 +277,7 @@ export const DEMO_STALLS: StallSpec[] = [
   {
     name: 'Pak Mat Satay',
     art: 'satay',
-    ratings: [288, 64],
+    joinedDaysAgo: 400,
     cuisine: 'Malay',
     deliveryFee: 350,
     prepMinutes: 15,
@@ -313,6 +312,7 @@ export const DEMO_STALLS: StallSpec[] = [
   {
     name: 'Penang Laksa Corner',
     art: 'laksa',
+    joinedDaysAgo: 3,
     cuisine: 'Nyonya',
     deliveryFee: 300,
     prepMinutes: 9,
@@ -342,6 +342,7 @@ export const DEMO_STALLS: StallSpec[] = [
   {
     name: 'Cendol Kak Yah',
     art: 'cendol',
+    joinedDaysAgo: 3,
     cuisine: 'Dessert',
     deliveryFee: 200,
     prepMinutes: 4,
@@ -376,20 +377,34 @@ export const DEMO_STALLS: StallSpec[] = [
 
 const DAYS: Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
-/** A sample stall's rating fields; none for a stall that is new to the centre. */
-function sampleRatings(spec: StallSpec): Pick<StallRecord, 'rating_avg_x100' | 'rating_count' | 'rating_total'> {
-  if (!spec.ratings) return { rating_avg_x100: null, rating_count: 0, rating_total: 0 };
-  const [total, count] = spec.ratings;
-  return { rating_avg_x100: Math.round((total * 100) / count), rating_count: count, rating_total: total };
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** When a sample stall joined the centre, counted back from `nowMs`. */
+function joinedAt(spec: StallSpec, nowMs: number): string {
+  return new Date(nowMs - spec.joinedDaysAgo * DAY_MS).toISOString();
 }
+
+/**
+ * Ratings that an earlier staging build typed into the sample stalls. They
+ * came from no orders, so centres that loaded them get them taken off again.
+ */
+const TYPED_SAMPLE_RATINGS: Record<string, [number, number]> = {
+  "Kak Nor's Nasi Lemak": [837, 182],
+  'Ah Seng Char Kway Teow': [554, 126],
+  'Mamak Ali': [391, 93],
+  'Pak Mat Satay': [288, 64],
+};
 
 function build(spec: StallSpec, nowMs: number) {
   const id = () => uuidv7(nowMs);
   const stallId = id();
   const stall: StallRecord = {
-    ...newStallRecord(stallId, { name: spec.name, cuisine: spec.cuisine, delivery_fee_sen: spec.deliveryFee }),
+    ...newStallRecord(
+      stallId,
+      { name: spec.name, cuisine: spec.cuisine, delivery_fee_sen: spec.deliveryFee },
+      joinedAt(spec, nowMs),
+    ),
     image_url: `sample:${spec.art}`,
-    ...sampleRatings(spec),
     prep_minutes: spec.prepMinutes,
     opening_hours: DAYS.filter((d) => !spec.closedOn?.includes(d)).map((day): OpeningPeriod => ({
       day,
@@ -436,25 +451,27 @@ export function buildSampleStalls(nowMs: number) {
 }
 
 /**
- * Sample centres loaded before the stalls carried their dish photos and
- * ratings get them on the next start: only stalls of the loaded sample,
- * matched by name. A stall keeps a picture of its own, and keeps any ratings
- * it has gathered since.
+ * Sample centres loaded by earlier builds get what later builds add, on the
+ * next start: each sample stall's dish photo and join date, and the typed
+ * ratings an earlier staging build added are taken off. Only stalls of the
+ * loaded sample, matched by name, are touched. A stall keeps a picture of its
+ * own, and keeps ratings that differ from the typed ones.
  */
-export async function addSampleArt(tx: Tx): Promise<void> {
+export async function addSampleArt(tx: Tx, nowMs: number = Date.now()): Promise<void> {
   if (!(await tx.get('meta', 'sample_loaded'))) return;
   const specs = new Map(DEMO_STALLS.map((spec) => [spec.name, spec]));
   for (const stall of await tx.getAll<StallRecord>('stalls')) {
     const spec = specs.get(stall.name);
     if (!spec) continue;
-    const needsArt = stall.image_url === null;
-    const needsRatings = stall.rating_count === 0 && spec.ratings !== undefined;
-    if (!needsArt && !needsRatings) continue;
-    await tx.put('stalls', {
-      ...stall,
-      ...(needsArt ? { image_url: `sample:${spec.art}` } : {}),
-      ...(needsRatings ? sampleRatings(spec) : {}),
-    });
+    const typed = TYPED_SAMPLE_RATINGS[stall.name];
+    const fixes: Partial<StallRecord> = {
+      ...(stall.image_url === null ? { image_url: `sample:${spec.art}` } : {}),
+      ...(stall.joined_at === undefined || stall.joined_at === null ? { joined_at: joinedAt(spec, nowMs) } : {}),
+      ...(typed && stall.rating_total === typed[0] && stall.rating_count === typed[1]
+        ? { rating_avg_x100: null, rating_count: 0, rating_total: 0 }
+        : {}),
+    };
+    if (Object.keys(fixes).length > 0) await tx.put('stalls', { ...stall, ...fixes });
   }
 }
 
