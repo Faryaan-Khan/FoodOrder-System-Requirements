@@ -117,6 +117,9 @@ function StallScreen({
               <Rating avgX100={stall.rating_avg_x100} count={stall.rating_count} />
             </p>
             <p>{t('common.etaFee', { n: stall.eta_minutes, fee: formatSen(stall.delivery_fee_sen) })}</p>
+            {!status.closed && status.text && (
+              <p className={status.closingSoon ? styles.soon : undefined}>{status.text}</p>
+            )}
           </>
         ),
       }}
