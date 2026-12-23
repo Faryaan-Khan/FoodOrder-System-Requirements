@@ -75,35 +75,39 @@ export default function Item() {
       <Link to={paths.stall(stall.id)} className={styles.back}>
         <span aria-hidden="true">←</span> <span translate="no">{stall.name}</span>
       </Link>
-      {item.description && (
-        <p className={styles.description} translate="no">
-          {item.description}
-        </p>
-      )}
-      <DietTags tags={item.tags} />
-
-      {item.option_groups.map((group) => (
-        <section key={group.id} className={styles.group} aria-labelledby={`g-${group.id}`}>
-          <h2 id={`g-${group.id}`} className={styles.groupTitle}>
-            <span translate="no">{group.name}</span> <span className={styles.rule}>{groupRule(t, group)}</span>
-          </h2>
-          <ul className={styles.choices}>
-            {group.choices.map((choice) => (
-              <li key={choice.id}>
-                {choice.price_delta_sen > 0 ? (
-                  <PriceLine name={<span translate="no">{choice.name}</span>} sen={choice.price_delta_sen} plus />
-                ) : (
-                  <span className={styles.free} translate="no">
-                    {choice.name}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-
-      <p className={styles.soon}>{t('item.soon')}</p>
+      <div className={styles.layout}>
+        <div className={styles.about}>
+          {item.description && (
+            <p className={styles.description} translate="no">
+              {item.description}
+            </p>
+          )}
+          <DietTags tags={item.tags} />
+        </div>
+        <div className={styles.options}>
+          {item.option_groups.map((group) => (
+            <section key={group.id} className={styles.group} aria-labelledby={`g-${group.id}`}>
+              <h2 id={`g-${group.id}`} className={styles.groupTitle}>
+                <span translate="no">{group.name}</span> <span className={styles.rule}>{groupRule(t, group)}</span>
+              </h2>
+              <ul className={styles.choices}>
+                {group.choices.map((choice) => (
+                  <li key={choice.id}>
+                    {choice.price_delta_sen > 0 ? (
+                      <PriceLine name={<span translate="no">{choice.name}</span>} sen={choice.price_delta_sen} plus />
+                    ) : (
+                      <span className={styles.free} translate="no">
+                        {choice.name}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          <p className={styles.soon}>{t('item.soon')}</p>
+        </div>
+      </div>
     </Screen>
   );
 }

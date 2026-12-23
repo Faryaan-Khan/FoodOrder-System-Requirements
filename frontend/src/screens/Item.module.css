@@ -74,3 +74,20 @@
   border-radius: var(--r-tag);
   transform: rotate(-0.6deg);
 }
+
+/* From 1024px: what the dish is on the left, its choices on the right. */
+@media (min-width: 1024px) {
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--sp-6);
+    align-items: start;
+  }
+  .about {
+    position: sticky;
+    top: var(--sp-4);
+  }
+  .options > .group:first-child {
+    margin-top: 0;
+  }
+}

@@ -55,10 +55,13 @@
   margin-inline: 0;
 }
 
-/* Forms and account screens: one 540px column, centred, from 1024px. */
+/* Forms and account screens: one 720px column from 1024px, starting at the
+   page column's left edge like the brand and every other page title. */
 @media (min-width: 1024px) {
   .form {
-    max-width: 540px;
-    margin-inline: auto;
+    max-width: 720px;
+  }
+  .meta {
+    margin-top: var(--sp-2);
   }
 }

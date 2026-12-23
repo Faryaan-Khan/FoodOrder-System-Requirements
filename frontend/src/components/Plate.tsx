@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { animate } from 'motion/react';
 import { duration, ease, useCalmMotion } from '../motion';
 import type { PlateRect } from '../lib/sharedPlate';
+import { pictureUrl } from './dishArt';
 import styles from './Plate.module.css';
 
 type Props = {
@@ -31,11 +32,15 @@ export function initials(name: string): string {
 
 /**
  * The stall's enamel plate with a green rim: its photo, or its initials in
- * kopi brown when it has none. Never a stock picture or a cuisine icon.
+ * kopi brown when it has none or the photo can't load. The sample centre's
+ * stalls carry drawings of their own dishes in place of photos.
  */
 export function Plate({ name, imageUrl, size, from, hidden = false }: Props) {
   const calm = useCalmMotion();
   const ref = useRef<HTMLSpanElement>(null);
+  const picture = useRef<HTMLImageElement>(null);
+  const [broken, setBroken] = useState(false);
+  const src = broken ? null : pictureUrl(imageUrl);
 
   // Runs before the first paint. The new page starts at the top, so scroll
   // there first, then measure where the plate lands and move it from the box
@@ -64,7 +69,14 @@ export function Plate({ name, imageUrl, size, from, hidden = false }: Props) {
       },
       { duration: duration.route, ease: ease.inOut },
     );
-    return () => controls.stop();
+    // The dish turns a little as the plate is carried, and settles when it lands.
+    const turn = picture.current
+      ? animate(picture.current, { rotate: [-40, 0] }, { duration: duration.route, ease: ease.out })
+      : null;
+    return () => {
+      controls.stop();
+      turn?.stop();
+    };
   }, [from, calm]);
 
   return (
@@ -75,7 +87,17 @@ export function Plate({ name, imageUrl, size, from, hidden = false }: Props) {
       data-plate=""
       aria-hidden="true"
     >
-      {imageUrl ? <img src={imageUrl} alt="" className={styles.photo} /> : <span>{initials(name)}</span>}
+      {src ? (
+        <img
+          ref={picture}
+          src={src}
+          alt=""
+          className={calm || from ? styles.photo : `${styles.photo} ${styles.setDown}`}
+          onError={() => setBroken(true)}
+        />
+      ) : (
+        <span>{initials(name)}</span>
+      )}
     </span>
   );
 }

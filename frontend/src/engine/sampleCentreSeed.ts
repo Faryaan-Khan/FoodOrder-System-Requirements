@@ -24,6 +24,8 @@ type GroupSpec = { name: string; min: number; max: number; choices: [string, num
 type StallSpec = {
   name: string;
   cuisine: string;
+  /** Which shipped drawing stands in for the stall's photo (see components/dishArt.ts). */
+  art: string;
   deliveryFee: number;
   prepMinutes: number;
   hours: [string, string];
@@ -72,6 +74,7 @@ const sweetness: GroupSpec = {
 export const DEMO_STALLS: StallSpec[] = [
   {
     name: "Kak Nor's Nasi Lemak",
+    art: 'nasi-lemak',
     cuisine: 'Malay',
     deliveryFee: 300,
     prepMinutes: 8,
@@ -132,6 +135,7 @@ export const DEMO_STALLS: StallSpec[] = [
   },
   {
     name: 'Ah Seng Char Kway Teow',
+    art: 'char-kway-teow',
     cuisine: 'Chinese',
     deliveryFee: 300,
     prepMinutes: 10,
@@ -200,6 +204,7 @@ export const DEMO_STALLS: StallSpec[] = [
   },
   {
     name: 'Mamak Ali',
+    art: 'roti-canai',
     cuisine: 'Mamak',
     deliveryFee: 250,
     prepMinutes: 6,
@@ -262,6 +267,7 @@ export const DEMO_STALLS: StallSpec[] = [
   },
   {
     name: 'Pak Mat Satay',
+    art: 'satay',
     cuisine: 'Malay',
     deliveryFee: 350,
     prepMinutes: 15,
@@ -295,6 +301,7 @@ export const DEMO_STALLS: StallSpec[] = [
   },
   {
     name: 'Penang Laksa Corner',
+    art: 'laksa',
     cuisine: 'Nyonya',
     deliveryFee: 300,
     prepMinutes: 9,
@@ -323,6 +330,7 @@ export const DEMO_STALLS: StallSpec[] = [
   },
   {
     name: 'Cendol Kak Yah',
+    art: 'cendol',
     cuisine: 'Dessert',
     deliveryFee: 200,
     prepMinutes: 4,
@@ -362,6 +370,7 @@ function build(spec: StallSpec, nowMs: number) {
   const stallId = id();
   const stall: StallRecord = {
     ...newStallRecord(stallId, { name: spec.name, cuisine: spec.cuisine, delivery_fee_sen: spec.deliveryFee }),
+    image_url: `sample:${spec.art}`,
     prep_minutes: spec.prepMinutes,
     opening_hours: DAYS.filter((d) => !spec.closedOn?.includes(d)).map((day): OpeningPeriod => ({
       day,

@@ -39,8 +39,10 @@ export function timeOfDay(iso: string, locale: Locale = 'en-MY'): string {
 export type StallStatus = {
   /** Closed or paused: the row is dimmed and grouped under "Closed now". */
   closed: boolean;
-  /** Plain words after the "Tutup" tag, or "Closes 3:00 pm" in the last hour; null when open with time to spare. */
+  /** Plain words after the "Tutup" tag, or "Closes 10:00 pm" while open. */
   text: string | null;
+  /** Open, and closing within the hour. */
+  closingSoon: boolean;
 };
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -53,16 +55,18 @@ export function stallStatus(state: OpenState, words: StatusWords, now: Date = ne
     const left = new Date(state.closes_at).getTime() - now.getTime();
     return {
       closed: false,
-      text: left <= HOUR_MS ? t('status.closes', { time: timeOfDay(state.closes_at, locale) }) : null,
+      text: t('status.closes', { time: timeOfDay(state.closes_at, locale) }),
+      closingSoon: left <= HOUR_MS,
     };
   }
-  if (state.kind === 'paused') return { closed: true, text: t('status.paused') };
-  if (!state.opens_at) return { closed: true, text: t('status.closedToday') };
+  if (state.kind === 'paused') return { closed: true, text: t('status.paused'), closingSoon: false };
+  if (!state.opens_at) return { closed: true, text: t('status.closedToday'), closingSoon: false };
   const opens = new Date(state.opens_at);
   const sameDay = dayKey.format(opens) === dayKey.format(now);
   const time = timeOfDay(state.opens_at, locale);
   return {
     closed: true,
+    closingSoon: false,
     text: sameDay ? t('status.opens', { time }) : t('status.opensDay', { day: weekdayFor(locale).format(opens), time }),
   };
 }
