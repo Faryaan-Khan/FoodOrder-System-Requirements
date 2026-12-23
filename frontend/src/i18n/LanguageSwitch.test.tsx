@@ -105,7 +105,7 @@ describe('CT-I18N-01 language switch (FR22)', () => {
       unmount();
       localStorage.removeItem('fos:language');
     }
-  });
+  }, 20_000); // renders every screen in turn
 });
 
 const words = ['Tutup', 'Habis', 'Baru', 'Siap'] as const;
