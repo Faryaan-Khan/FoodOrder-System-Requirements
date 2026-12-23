@@ -2,8 +2,6 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { manualClock } from '../engine/clock';
-import type { FosCore } from '../engine/contract';
-import { createFakeCore } from '../engine/testing/fakeCore';
 import { axeViolations } from '../test/axe';
 import { renderApp, startTestEngine, stopTestEngines } from '../test/renderApp';
 
@@ -39,34 +37,19 @@ async function openStall(name: string) {
   await waitFor(() => expect(page().queryByText('Loading the menu')).not.toBeInTheDocument());
 }
 
-/** The v0.3.0 Rust build: browsing rules and formatting, no account rules yet. */
-function browseOnlyCore(): FosCore {
-  const full = createFakeCore() as unknown as Record<string, unknown>;
-  const keep = ['open_state', 'stall_summary', 'rank_stalls', 'search_catalogue', 'format_myr'];
-  return Object.fromEntries(Object.entries(full).filter(([name]) => keep.includes(name))) as unknown as FosCore;
+/** An engine with the sample centre loaded, as after choosing Load sample centre (FR21). */
+async function sampleEngine(options?: Parameters<typeof startTestEngine>[0]) {
+  const engine = await startTestEngine(options);
+  await engine.loadSampleCentre();
+  return engine;
 }
 
-describe('AS-06 first visit', () => {
-  it('AS-06 sets out the sample stalls and menus by itself', async () => {
-    const engine = await startTestEngine();
-    renderApp('/', engine);
+describe('Browsing a loaded centre (FR02, FR21)', () => {
+  it('opens on the stall list once the sample centre is loaded', async () => {
+    renderApp('/', await sampleEngine());
     await listOf(6);
-    expect((await engine.getCentreStatus()).sample_loaded).toBe(true);
     expect(screen.getByRole('heading', { level: 1, name: 'Medan Selera Seri Pagi' })).toBeInTheDocument();
     expect(document.title).toBe('Stalls · Food Order');
-  });
-
-  it('AS-06 works on a core with only the browsing rules, like the v0.3.0 Rust build', async () => {
-    renderApp('/', await startTestEngine({ core: browseOnlyCore() }));
-    await listOf(6);
-  });
-
-  it('AS-06 leaves a browser that already has stalls alone', async () => {
-    const engine = await startTestEngine();
-    await engine.loadSampleCentre();
-    renderApp('/', engine);
-    await listOf(6);
-    expect(screen.queryByText(/Setting out the stalls/)).not.toBeInTheDocument();
   });
 });
 
@@ -78,7 +61,7 @@ describe('CT-BROWSE-01 stall rows (FR02 fit 3, 4)', () => {
   });
 
   it('CT-BROWSE-01 shows name, cuisine, rating, delivery time and fee on every row', async () => {
-    renderApp('/', await startTestEngine({ clock: manualClock(MONDAY_4PM) }));
+    renderApp('/', await sampleEngine({ clock: manualClock(MONDAY_4PM) }));
     await listOf(6);
     const row = page().getByRole('link', { name: /^Ah Seng Char Kway Teow/ });
     expect(row).toHaveTextContent('Chinese');
@@ -88,7 +71,7 @@ describe('CT-BROWSE-01 stall rows (FR02 fit 3, 4)', () => {
   });
 
   it('CT-BROWSE-01 lists closed stalls after the open ones, marked with when they open', async () => {
-    renderApp('/', await startTestEngine({ clock: manualClock(MONDAY_4PM) }));
+    renderApp('/', await sampleEngine({ clock: manualClock(MONDAY_4PM) }));
     await listOf(6);
     const closedHeading = page().getByRole('heading', { level: 2, name: 'Closed now' });
     const lists = page()
@@ -110,7 +93,7 @@ describe('CT-BROWSE-01 stall rows (FR02 fit 3, 4)', () => {
   });
 
   it('CT-BROWSE-01 AT-01 has no detectable accessibility problems on the stall list', async () => {
-    const { container } = renderApp('/', await startTestEngine({ clock: manualClock(MONDAY_4PM) }));
+    const { container } = renderApp('/', await sampleEngine({ clock: manualClock(MONDAY_4PM) }));
     await listOf(6);
     expect(await axeViolations(container)).toEqual([]);
   });
@@ -118,7 +101,7 @@ describe('CT-BROWSE-01 stall rows (FR02 fit 3, 4)', () => {
 
 describe('CT-BROWSE-03 search, filter chips and empty state (FR07 fit 2, 4)', () => {
   it('CT-BROWSE-03 finds stalls by a dish name and shows which dishes matched', async () => {
-    const { router } = renderApp('/', await startTestEngine());
+    const { router } = renderApp('/', await sampleEngine());
     await listOf(6);
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search stalls or dishes' }), 'satay');
     await waitFor(() => expect(stallNames()).toEqual(['Pak Mat Satay']), { timeout: 4000 });
@@ -130,7 +113,7 @@ describe('CT-BROWSE-03 search, filter chips and empty state (FR07 fit 2, 4)', ()
   });
 
   it('CT-BROWSE-03 combines chips with a query and clears them all in one action', async () => {
-    const { router } = renderApp('/', await startTestEngine());
+    const { router } = renderApp('/', await sampleEngine());
     await listOf(6);
     await userEvent.click(screen.getByRole('button', { name: 'Malay' }));
     await userEvent.click(screen.getByRole('button', { name: 'Halal' }));
@@ -145,7 +128,7 @@ describe('CT-BROWSE-03 search, filter chips and empty state (FR07 fit 2, 4)', ()
   });
 
   it('CT-BROWSE-03 names the query when nothing matches and offers a way back', async () => {
-    renderApp('/?q=pani%20puri', await startTestEngine());
+    renderApp('/?q=pani%20puri', await sampleEngine());
     expect(await screen.findByText('Nothing for “pani puri”')).toBeInTheDocument();
     expect(screen.getByText('Try another dish or clear the filters.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Clear search and filters' }));
@@ -153,14 +136,14 @@ describe('CT-BROWSE-03 search, filter chips and empty state (FR07 fit 2, 4)', ()
   });
 
   it('CT-BROWSE-03 clears the search text with Escape', async () => {
-    renderApp('/?q=satay', await startTestEngine());
+    renderApp('/?q=satay', await sampleEngine());
     const box = await screen.findByRole('searchbox');
     await userEvent.type(box, '{Escape}');
     expect(box).toHaveValue('');
   });
 
   it('CT-BROWSE-03 ignores diet values it does not know', async () => {
-    renderApp('/?diet=keto&diet=halal', await startTestEngine());
+    renderApp('/?diet=keto&diet=halal', await sampleEngine());
     await waitFor(() => expect(screen.getByRole('button', { name: 'Halal' })).toHaveAttribute('aria-pressed', 'true'));
     await waitFor(() => expect(stallNames().length).toBeGreaterThan(0), { timeout: 4000 });
   });
@@ -168,7 +151,7 @@ describe('CT-BROWSE-03 search, filter chips and empty state (FR07 fit 2, 4)', ()
 
 describe('CT-BROWSE-02 stall menu (FR03 fit 1, 2, 3, 4)', () => {
   it('CT-BROWSE-02 groups dishes by section with RM prices, tags and sold-out dishes', async () => {
-    renderApp('/', await startTestEngine());
+    renderApp('/', await sampleEngine());
     await listOf(6);
     await openStall("Kak Nor's Nasi Lemak");
     const sections = page().getAllByRole('heading', { level: 2 });
@@ -179,7 +162,7 @@ describe('CT-BROWSE-02 stall menu (FR03 fit 1, 2, 3, 4)', () => {
   });
 
   it('CT-BROWSE-02 marks a sold-out dish in words and does not let it be opened', async () => {
-    renderApp('/', await startTestEngine());
+    renderApp('/', await sampleEngine());
     await listOf(6);
     await openStall('Pak Mat Satay');
     const soldOut = page().getByText('Sold out').closest('[aria-disabled="true"]');
@@ -189,7 +172,7 @@ describe('CT-BROWSE-02 stall menu (FR03 fit 1, 2, 3, 4)', () => {
   });
 
   it("CT-BROWSE-02 shows the stall's signboard from the tapped row while its menu is still loading", async () => {
-    const engine = await startTestEngine();
+    const engine = await sampleEngine();
     renderApp('/', engine, 'full');
     await listOf(6);
     // A menu that never arrives: the header must not wait for it.
@@ -204,7 +187,7 @@ describe('CT-BROWSE-02 stall menu (FR03 fit 1, 2, 3, 4)', () => {
   });
 
   it('CT-BROWSE-02 jumps between sections with a bar that marks where you are', async () => {
-    renderApp('/', await startTestEngine());
+    renderApp('/', await sampleEngine());
     await listOf(6);
     await openStall("Kak Nor's Nasi Lemak");
     const links = within(page().getByRole('navigation', { name: 'Menu sections' })).getAllByRole('link');
@@ -215,7 +198,7 @@ describe('CT-BROWSE-02 stall menu (FR03 fit 1, 2, 3, 4)', () => {
   });
 
   it('CT-BROWSE-02 shows a dish with its price, option rules and add-on prices', async () => {
-    const { container } = renderApp('/', await startTestEngine());
+    const { container } = renderApp('/', await sampleEngine());
     await listOf(6);
     await openStall("Kak Nor's Nasi Lemak");
     await userEvent.click(page().getByRole('link', { name: /^Nasi lemak ayam goreng/ }));
@@ -226,7 +209,7 @@ describe('CT-BROWSE-02 stall menu (FR03 fit 1, 2, 3, 4)', () => {
   });
 
   it('CT-BROWSE-02 says so when a stall is not there', async () => {
-    renderApp('/stalls/nowhere', await startTestEngine());
+    renderApp('/stalls/nowhere', await sampleEngine());
     expect(await screen.findByRole('heading', { name: 'Stall not found' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to all stalls' })).toBeInTheDocument();
   });

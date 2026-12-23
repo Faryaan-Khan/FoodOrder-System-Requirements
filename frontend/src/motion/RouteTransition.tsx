@@ -7,6 +7,11 @@ type Props = {
   /** Changes whenever the visible page changes, usually the pathname. */
   routeKey: string;
   /**
+   * Counts page changes. Going back to a page that is still fading out starts
+   * it afresh instead of bringing the leaving one back with its old state.
+   */
+  visit?: number;
+  /**
    * 'shared' when an element carries over from the old page (the stall plate):
    * the new page then appears in place with no fade or slide of its own, so the
    * shared element stays solid and on its path, and the page fades the rest
@@ -22,10 +27,10 @@ type Props = {
  * it fades. Only opacity and transform animate (NFR02). Reduced motion gets a
  * short cross-fade.
  */
-export function RouteTransition({ routeKey, enter = 'slide', children }: Props) {
+export function RouteTransition({ routeKey, visit = 0, enter = 'slide', children }: Props) {
   return (
     <AnimatePresence mode="popLayout" initial={false}>
-      <Page key={routeKey} routeKey={routeKey} enter={enter}>
+      <Page key={`${visit}:${routeKey}`} routeKey={routeKey} enter={enter}>
         {children}
       </Page>
     </AnimatePresence>

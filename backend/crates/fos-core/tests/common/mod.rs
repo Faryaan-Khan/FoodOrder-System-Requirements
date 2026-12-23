@@ -3,6 +3,7 @@
 
 use fos_core::{
     Sen, Timestamp,
+    auth::{Account, Actor, ActorRole, Address, Role},
     catalogue::{OpenState, OpeningPeriod, Stall, StallSummary, Weekday},
     menu::{DietaryTag, Menu, MenuItem, MenuSection, OptionChoice, OptionGroup},
     settings::PlatformSettings,
@@ -155,5 +156,77 @@ pub fn ah_seng_menu() -> Menu {
             items: vec![item("ckt", "ah-seng", "Char kway teow", Sen::rm(9, 0))],
         }],
         updated_at: ts("2026-12-01T00:00:00Z"),
+    }
+}
+
+pub fn customer() -> Actor {
+    Actor {
+        account_id: Some("cust-1".into()),
+        role: ActorRole::Customer,
+        stall_id: None,
+    }
+}
+
+pub fn other_customer() -> Actor {
+    Actor {
+        account_id: Some("cust-2".into()),
+        role: ActorRole::Customer,
+        stall_id: None,
+    }
+}
+
+pub fn staff(role: ActorRole, stall_id: &str) -> Actor {
+    Actor {
+        account_id: Some(format!("{stall_id}-{role:?}")),
+        role,
+        stall_id: Some(stall_id.into()),
+    }
+}
+
+pub fn anonymous() -> Actor {
+    Actor {
+        account_id: None,
+        role: ActorRole::Anonymous,
+        stall_id: None,
+    }
+}
+
+pub fn admin() -> Actor {
+    Actor {
+        account_id: Some("admin".into()),
+        role: ActorRole::Admin,
+        stall_id: None,
+    }
+}
+
+pub fn provider() -> Actor {
+    Actor {
+        account_id: None,
+        role: ActorRole::DeliveryProvider,
+        stall_id: None,
+    }
+}
+
+pub fn customer_account() -> Account {
+    Account {
+        id: "cust-1".into(),
+        role: Role::Customer,
+        name: "Aisyah".into(),
+        email: "aisyah@example.com".into(),
+        stall_id: None,
+        created_at: ts("2026-12-01T00:00:00Z"),
+        must_change_password: false,
+    }
+}
+
+pub fn hostel() -> Address {
+    Address {
+        id: "addr-1".into(),
+        label: "Hostel".into(),
+        line1: "Block C, AIU".into(),
+        line2: None,
+        postcode: "06010".into(),
+        city: "Alor Setar".into(),
+        is_default: true,
     }
 }

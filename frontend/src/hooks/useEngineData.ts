@@ -18,6 +18,17 @@ export type DataState<T> = {
  */
 const remembered = new WeakMap<EngineClient, Map<string, unknown>>();
 
+/** Search results get a key per query; only the latest few are worth keeping. */
+const REMEMBER_AT_MOST = 20;
+
+/**
+ * Drops everything remembered for an engine. Call it when the whole centre
+ * changes under the screens: set-up, the sample centre loading, or its removal.
+ */
+export function forgetEngineData(engine: EngineClient) {
+  remembered.delete(engine);
+}
+
 /**
  * Loads data from the engine and keeps it fresh: it reloads when `key`
  * changes and whenever an engine event passes `refreshOn`. Stale responses
@@ -49,7 +60,9 @@ export function useEngineData<T>(
           if (!live) return;
           let byKey = remembered.get(engine);
           if (!byKey) remembered.set(engine, (byKey = new Map()));
+          byKey.delete(key); // re-inserted last, so the oldest key is first
           byKey.set(key, data);
+          if (byKey.size > REMEMBER_AT_MOST) byKey.delete(byKey.keys().next().value!);
           setResult({ key, data });
         },
         (error: unknown) =>

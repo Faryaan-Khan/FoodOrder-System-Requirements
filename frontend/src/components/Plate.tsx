@@ -44,6 +44,14 @@ export function Plate({ name, imageUrl, size, from, hidden = false }: Props) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!from || calm || !el) return;
+    // The list fading out sits in the same document; hold it where it was on
+    // screen, so the rows don't jump to its top while the plate leaves them.
+    const lost = window.scrollY;
+    if (lost > 0) {
+      for (const leaving of document.querySelectorAll<HTMLElement>('[data-route-key][inert]')) {
+        leaving.style.translate = `0 ${-lost}px`;
+      }
+    }
     window.scrollTo(0, 0);
     const to = el.getBoundingClientRect();
     if (to.width === 0) return;

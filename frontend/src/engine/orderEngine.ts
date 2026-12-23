@@ -8,6 +8,7 @@ import type {
   Cart,
   CartPricing,
   CatalogueQuery,
+  CentreStatus,
   CoreAction,
   CreateStaffInput,
   CreateStallInput,
@@ -53,37 +54,9 @@ import type {
   StallRecord,
 } from './records';
 import { DEVICE_CART_KEY } from './records';
-import { SAMPLE_CUSTOMER_ADDRESS, SAMPLE_LOGINS, type SampleLogin } from './sample';
+import { SAMPLE_CUSTOMER_ADDRESS, SAMPLE_LOGINS } from './sample';
 import { buildSampleStalls, defaultSettings } from './sampleCentreSeed';
 import { transact, type Tx } from './storage';
-
-/** First run: no server, so each browser holds its own centre and sets it up once. */
-export interface CentreStatus {
-  has_admin: boolean;
-  has_stalls: boolean;
-  sample_loaded: boolean;
-}
-
-/** First-run operations, proposed for engine-api.ts; the host serves them until the contract adds them. */
-export interface FirstRunOperations {
-  getCentreStatus(): Promise<CentreStatus>;
-  /** Creates the administrator and signs in. Only while this browser has no administrator. */
-  setUpCentre(input: RegisterInput): Promise<Session>;
-  /** Writes the sample stalls, menus and one account per role. Only into an empty browser. */
-  loadSampleCentre(): Promise<SampleLogin[]>;
-  /** The sample sign-ins, if this browser loaded the sample centre; otherwise empty. */
-  getSampleLogins(): Promise<SampleLogin[]>;
-  /** Gives a stall without an owner its owner account. Administrator only. */
-  assignStallOwner(stallId: Id, input: CreateStaffInput): Promise<Account>;
-  /**
-   * Removes the sample centre and everything in this browser's engine
-   * storage, so the first-run screen shows again. Administrator only, and only
-   * when the sample centre was loaded.
-   */
-  removeSampleCentre(): Promise<void>;
-  /** Replaces the password; required before anything else for temporary passwords (FR18 fit 5, FR20 fit 4). */
-  changePassword(current: string, next: string): Promise<Session>;
-}
 
 /** What is running, for the v0.2.0 skeleton screen and support. */
 export interface EngineInfo {
@@ -106,7 +79,6 @@ export interface DiagnosticOperations {
 
 /** The OrderEngine without `subscribe`, which lives on the main thread (see host.ts). */
 export type HostEngine = Omit<OrderEngine, 'subscribe'> &
-  FirstRunOperations &
   DiagnosticOperations & {
     /** Hands the tab's stored token to the worker after it starts. */
     attachSession(token: string | null): Promise<void>;
@@ -383,7 +355,13 @@ export function createHostEngine(deps: HostDeps): HostEngine {
   }
 
   async function putAccount(tx: Tx, account: AccountRecord, credential: CredentialRecord) {
-    if (await emailTaken(tx, account.email)) fail('email_taken', 'An account with that email already exists.');
+    // FR01 fit 2: the message never says whether an account with that email exists.
+    if (await emailTaken(tx, account.email)) {
+      fail(
+        'email_taken',
+        "We couldn't create an account with these details. If you've signed up before, sign in instead.",
+      );
+    }
     await tx.put('accounts', account);
     await tx.put('credentials', credential);
   }
@@ -576,12 +554,8 @@ export function createHostEngine(deps: HostDeps): HostEngine {
         if (!account) fail('unauthenticated');
         return account;
       });
-      if (next === current) {
-        fail('validation_failed', 'Choose a password you have not used here.', {
-          field_errors: [{ field: 'next', message: 'Must differ from the current password' }],
-        });
-      }
-      unwrap(core.validate_registration({ name: account.name, email: account.email, password: next }));
+      // The core owns the rules (FR01, FR18 fit 5, FR20 fit 4); the host only says whether they match.
+      unwrap(core.validate_password_change(next, next === current));
       const credential = await read(['credentials'], (tx) => tx.get<CredentialRecord>('credentials', account.id));
       if (!credential || !(await verifyPassword(current, credential.hash))) fail('invalid_credentials');
       const hash = await hashPassword(next, iterations);
@@ -1142,10 +1116,12 @@ export function createHostEngine(deps: HostDeps): HostEngine {
     },
 
     async setUpCentre(input: RegisterInput) {
+      const before = await read(['meta', 'accounts', 'stalls'], centreStatus);
+      unwrap(core.validate_centre_setup(input, before.has_admin));
       const { account, credential } = await newAccountRecords(input, 'admin', null);
       return write(['meta', 'accounts', 'credentials', 'sessions', 'stalls', 'settings'], async (tx) => {
-        if ((await centreStatus(tx)).has_admin)
-          fail('forbidden', 'This centre already has an administrator. Please sign in.');
+        // Checked again inside the write, in case another tab set up the centre meanwhile.
+        unwrap(core.validate_centre_setup(input, (await centreStatus(tx)).has_admin));
         await putAccount(tx, account, credential);
         if (!(await tx.get('settings', 'platform'))) await tx.put('settings', defaultSettings(clock.now()));
         return createSession(tx, account, false);
@@ -1154,7 +1130,7 @@ export function createHostEngine(deps: HostDeps): HostEngine {
 
     async loadSampleCentre() {
       const empty = await read(['meta', 'accounts', 'stalls'], centreStatus);
-      if (empty.has_admin || empty.has_stalls) fail('forbidden', 'This browser already has a centre.');
+      unwrap(core.can_load_sample(empty.has_admin, empty.has_stalls));
       const now = clock.now();
       const stalls = buildSampleStalls(now);
       // Hash before the transaction opens (see transact in storage.ts).
@@ -1172,7 +1148,7 @@ export function createHostEngine(deps: HostDeps): HostEngine {
       );
       await write(['meta', 'accounts', 'credentials', 'stalls', 'menus', 'settings', 'addresses'], async (tx) => {
         const status = await centreStatus(tx);
-        if (status.has_admin || status.has_stalls) fail('forbidden', 'This browser already has a centre.');
+        unwrap(core.can_load_sample(status.has_admin, status.has_stalls));
         for (const { stall, menu } of stalls) {
           await tx.put('stalls', stall);
           await tx.put('menus', menu);
@@ -1195,8 +1171,8 @@ export function createHostEngine(deps: HostDeps): HostEngine {
 
     async removeSampleCentre() {
       await write(ALL, async (tx, events) => {
-        await adminCtx(tx, 'administer_stalls');
-        if (!(await centreStatus(tx)).sample_loaded) fail('forbidden', 'Only a sample centre can be removed.');
+        const { ctx } = await actor(tx);
+        unwrap(core.can_remove_sample(ctx, (await centreStatus(tx)).sample_loaded));
         for (const store of ALL) await tx.clear(store);
         // One event for every tab: sessions end and views go back to set-up (FR21).
         events.push({ type: 'centre.reset' });
