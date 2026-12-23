@@ -25,7 +25,7 @@ type GroupSpec = { name: string; min: number; max: number; choices: [string, num
 type StallSpec = {
   name: string;
   cuisine: string;
-  /** Which shipped drawing stands in for the stall's photo (see components/dishArt.ts). */
+  /** Which shipped dish photo the stall shows (see components/dishArt.ts). */
   art: string;
   deliveryFee: number;
   prepMinutes: number;
@@ -418,7 +418,7 @@ export function buildSampleStalls(nowMs: number) {
 }
 
 /**
- * Sample centres loaded before the stalls carried their dish drawings get
+ * Sample centres loaded before the stalls carried their dish photos get
  * them on the next start: only stalls of the loaded sample, matched by name,
  * that still have no picture of their own.
  */

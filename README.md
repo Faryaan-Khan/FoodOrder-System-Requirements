@@ -151,6 +151,12 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full workflow.
 
 Released under the [MIT Licence](LICENSE).
 
+The six dish photos used by the sample centre are crops of photos on
+Wikimedia Commons and keep their own licences (CC BY-SA and CC0). Their
+authors and licences are listed in
+[`frontend/src/assets/dishes/CREDITS.md`](frontend/src/assets/dishes/CREDITS.md)
+and on the app's Settings screen.
+
 ## Author
 
 Faryaan Khan, School of Computing and Informatics, Albukhary International

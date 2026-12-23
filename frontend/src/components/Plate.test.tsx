@@ -1,6 +1,6 @@
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import satay from '../assets/dishes/satay.svg';
+import satay from '../assets/dishes/satay.jpg';
 import { Plate } from './Plate';
 
 describe('Plate (FR02)', () => {
@@ -10,7 +10,7 @@ describe('Plate (FR02)', () => {
     expect(container.querySelector('img')).toBeNull();
   });
 
-  it('shows a sample stall its shipped drawing, and an owner photo as given', () => {
+  it('shows a sample stall its shipped photo, and an owner photo as given', () => {
     const sample = render(<Plate name="Pak Mat Satay" imageUrl="sample:satay" size="row" />);
     expect(sample.container.querySelector('img')).toHaveAttribute('src', satay);
     const photo = render(<Plate name="Pak Mat Satay" imageUrl="https://example.com/satay.jpg" size="row" />);

@@ -1,5 +1,5 @@
-import charKwayTeow from '../assets/dishes/char-kway-teow.svg';
-import satay from '../assets/dishes/satay.svg';
+import charKwayTeow from '../assets/dishes/char-kway-teow.jpg';
+import satay from '../assets/dishes/satay.jpg';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
