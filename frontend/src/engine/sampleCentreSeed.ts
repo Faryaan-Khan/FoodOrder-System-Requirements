@@ -3,6 +3,7 @@ import type { DietaryTag, MenuItem, MenuSection, OpeningPeriod, OptionGroup, Wee
 import { uuidv7 } from './ids';
 import { newStallRecord, DEFAULT_SETTINGS } from './orderEngine';
 import type { MenuRecord, SettingsRecord, StallRecord } from './records';
+import type { Tx } from './storage';
 
 /**
  * The sample hawker centre a visitor can load on the first-run screen, so the
@@ -414,6 +415,20 @@ function build(spec: StallSpec, nowMs: number) {
 /** SampleCentreSeed (CR-05): builds the sample stalls and menus with fresh ids. */
 export function buildSampleStalls(nowMs: number) {
   return DEMO_STALLS.map((spec) => ({ spec, ...build(spec, nowMs) }));
+}
+
+/**
+ * Sample centres loaded before the stalls carried their dish drawings get
+ * them on the next start: only stalls of the loaded sample, matched by name,
+ * that still have no picture of their own.
+ */
+export async function addSampleArt(tx: Tx): Promise<void> {
+  if (!(await tx.get('meta', 'sample_loaded'))) return;
+  const art = new Map(DEMO_STALLS.map((spec) => [spec.name, spec.art]));
+  for (const stall of await tx.getAll<StallRecord>('stalls')) {
+    const name = art.get(stall.name);
+    if (name && stall.image_url === null) await tx.put('stalls', { ...stall, image_url: `sample:${name}` });
+  }
 }
 
 /** Default platform settings, written with the sample centre or the first admin. */
