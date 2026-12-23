@@ -10,6 +10,7 @@ import { useI18n, useT } from '../i18n';
 import { duration, ease, useCalmMotion } from '../motion';
 import { paths } from '../app/paths';
 import { DietTags } from '../components/DietTags';
+import { SAMPLE_ART_PREFIX } from '../components/dishArt';
 import { HandTag } from '../components/HandTag';
 import { Plate } from '../components/Plate';
 import { Rating } from '../components/Rating';
@@ -132,7 +133,10 @@ function StallScreen({
             : t('stall.closedNote', { status: status.text ?? '' })}
         </p>
       )}
-      {stall.image_url && <img src={stall.image_url} alt="" className={styles.photo} />}
+      {/* An owner's own photo runs wide here; a sample stall's drawing stays on its plate. */}
+      {stall.image_url && !stall.image_url.startsWith(SAMPLE_ART_PREFIX) && (
+        <img src={stall.image_url} alt="" className={styles.photo} />
+      )}
       <Link to={paths.home} className={styles.back}>
         <span aria-hidden="true">←</span> {t('stall.allStalls')}
       </Link>
