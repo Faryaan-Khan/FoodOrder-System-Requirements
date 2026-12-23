@@ -55,3 +55,15 @@
   border-radius: 50%;
   object-fit: cover;
 }
+
+/* A picture is set down with a quarter turn when it is first shown. Only the
+   start is held, so the hover turn still works once it has landed. */
+.setDown {
+  animation: set-down var(--d-route) var(--e-out) backwards;
+}
+@keyframes set-down {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.86);
+  }
+}
