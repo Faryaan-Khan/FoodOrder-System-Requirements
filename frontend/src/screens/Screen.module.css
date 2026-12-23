@@ -55,13 +55,17 @@
   margin-inline: 0;
 }
 
-/* Forms and account screens: one 720px column from 1024px, starting at the
-   page column's left edge like the brand and every other page title. */
+/* Forms and account screens: one 720px column from 1024px, centred in the
+   page column, with the heading's plaque at the column's left edge. */
 @media (min-width: 1024px) {
   /* The column's contents keep to 720px; the signboard's tile strip still
      runs from window edge to window edge, measured from the page column. */
   .form > :not(.signboard) {
     max-width: 720px;
+    margin-inline: auto;
+  }
+  .form .plaque {
+    margin-left: max(0px, calc((100% - 720px) / 2));
   }
   .meta {
     margin-top: var(--sp-2);

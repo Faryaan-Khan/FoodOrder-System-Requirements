@@ -2,7 +2,9 @@
 
 The sample centre shows one photo per stall. Each file here is a square crop,
 scaled to 256 by 256 pixels, of a photo on Wikimedia Commons. Each crop keeps
-the licence of its original. The app lists the same credits on the Settings
+the licence of its original. The cendol photo is wider than it is tall, so
+its square is filled out above and below with a blurred copy of the same photo.
+The app lists the same credits on the Settings
 screen.
 
 | File               | Dish           | Photo by                        | Licence                                                         | Original                                                                                                                                |
@@ -12,7 +14,7 @@ screen.
 | roti-canai.jpg     | Roti canai     | Orderinchaos                    | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [Commons](<https://commons.wikimedia.org/wiki/File:Roti_chanai_at_Lepak_Victoria_Park_(cropped).jpg>)                                   |
 | satay.jpg          | Satay          | Alpha from Melbourne, Australia | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) | [Commons](https://commons.wikimedia.org/wiki/File:Chicken_satay_86.jpg)                                                                 |
 | laksa.jpg          | Asam laksa     | Ardzun                          | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [Commons](<https://commons.wikimedia.org/wiki/File:Asam_Laksa_at_KLCC_(2).jpg>)                                                         |
-| cendol.jpg         | Cendol         | Popo le Chien                   | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)   | [Commons](https://commons.wikimedia.org/wiki/File:Cendol_Penang.JPG)                                                                    |
+| cendol.jpg         | Cendol         | Terence Ong                     | [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/)       | [Commons](https://commons.wikimedia.org/wiki/File:Chendol.JPG)                                                                          |
 
 A centre that runs the app replaces these with its own photos: each stall's picture is
 stored with the stall, so nothing here is built into another centre's app.

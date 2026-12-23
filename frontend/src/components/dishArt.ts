@@ -71,10 +71,10 @@ export const sampleArtCredits: ArtCredit[] = [
   },
   {
     dish: 'Cendol',
-    author: 'Popo le Chien',
-    licence: 'CC0 1.0',
-    licenceUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
-    sourceUrl: 'https://commons.wikimedia.org/wiki/File:Cendol_Penang.JPG',
+    author: 'Terence Ong',
+    licence: 'CC BY 2.5',
+    licenceUrl: 'https://creativecommons.org/licenses/by/2.5/',
+    sourceUrl: 'https://commons.wikimedia.org/wiki/File:Chendol.JPG',
   },
 ];
 
