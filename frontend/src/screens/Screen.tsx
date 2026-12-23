@@ -5,7 +5,7 @@ import styles from './Screen.module.css';
 
 type Props = {
   title: string;
-  /** A form or account screen: one 540px column, centred, on a laptop. */
+  /** A form or account screen: one 720px column, centred, on a laptop. */
   narrow?: boolean;
   /** The heading is a name someone typed in (a stall or a dish), shown as entered in every language (FR22). */
   entered?: boolean;

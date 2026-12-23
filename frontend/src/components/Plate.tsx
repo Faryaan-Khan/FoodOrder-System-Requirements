@@ -88,13 +88,7 @@ export function Plate({ name, imageUrl, size, from, hidden = false }: Props) {
       aria-hidden="true"
     >
       {src ? (
-        <img
-          ref={picture}
-          src={src}
-          alt=""
-          className={calm || from ? styles.photo : `${styles.photo} ${styles.setDown}`}
-          onError={() => setBroken(true)}
-        />
+        <img ref={picture} src={src} alt="" className={styles.photo} onError={() => setBroken(true)} />
       ) : (
         <span>{initials(name)}</span>
       )}
