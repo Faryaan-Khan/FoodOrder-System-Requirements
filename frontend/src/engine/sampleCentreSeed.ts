@@ -27,6 +27,12 @@ type StallSpec = {
   cuisine: string;
   /** Which shipped dish photo the stall shows (see components/dishArt.ts). */
   art: string;
+  /**
+   * Star ratings the sample stall has gathered, as [sum of stars, number of
+   * ratings]. Left out for the stalls that are new to the centre, which show
+   * the Baru tag instead.
+   */
+  ratings?: [number, number];
   deliveryFee: number;
   prepMinutes: number;
   hours: [string, string];
@@ -76,6 +82,7 @@ export const DEMO_STALLS: StallSpec[] = [
   {
     name: "Kak Nor's Nasi Lemak",
     art: 'nasi-lemak',
+    ratings: [837, 182],
     cuisine: 'Malay',
     deliveryFee: 300,
     prepMinutes: 8,
@@ -137,6 +144,7 @@ export const DEMO_STALLS: StallSpec[] = [
   {
     name: 'Ah Seng Char Kway Teow',
     art: 'char-kway-teow',
+    ratings: [554, 126],
     cuisine: 'Chinese',
     deliveryFee: 300,
     prepMinutes: 10,
@@ -206,6 +214,7 @@ export const DEMO_STALLS: StallSpec[] = [
   {
     name: 'Mamak Ali',
     art: 'roti-canai',
+    ratings: [391, 93],
     cuisine: 'Mamak',
     deliveryFee: 250,
     prepMinutes: 6,
@@ -269,6 +278,7 @@ export const DEMO_STALLS: StallSpec[] = [
   {
     name: 'Pak Mat Satay',
     art: 'satay',
+    ratings: [288, 64],
     cuisine: 'Malay',
     deliveryFee: 350,
     prepMinutes: 15,
@@ -366,12 +376,20 @@ export const DEMO_STALLS: StallSpec[] = [
 
 const DAYS: Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
+/** A sample stall's rating fields; none for a stall that is new to the centre. */
+function sampleRatings(spec: StallSpec): Pick<StallRecord, 'rating_avg_x100' | 'rating_count' | 'rating_total'> {
+  if (!spec.ratings) return { rating_avg_x100: null, rating_count: 0, rating_total: 0 };
+  const [total, count] = spec.ratings;
+  return { rating_avg_x100: Math.round((total * 100) / count), rating_count: count, rating_total: total };
+}
+
 function build(spec: StallSpec, nowMs: number) {
   const id = () => uuidv7(nowMs);
   const stallId = id();
   const stall: StallRecord = {
     ...newStallRecord(stallId, { name: spec.name, cuisine: spec.cuisine, delivery_fee_sen: spec.deliveryFee }),
     image_url: `sample:${spec.art}`,
+    ...sampleRatings(spec),
     prep_minutes: spec.prepMinutes,
     opening_hours: DAYS.filter((d) => !spec.closedOn?.includes(d)).map((day): OpeningPeriod => ({
       day,
@@ -418,16 +436,25 @@ export function buildSampleStalls(nowMs: number) {
 }
 
 /**
- * Sample centres loaded before the stalls carried their dish photos get
- * them on the next start: only stalls of the loaded sample, matched by name,
- * that still have no picture of their own.
+ * Sample centres loaded before the stalls carried their dish photos and
+ * ratings get them on the next start: only stalls of the loaded sample,
+ * matched by name. A stall keeps a picture of its own, and keeps any ratings
+ * it has gathered since.
  */
 export async function addSampleArt(tx: Tx): Promise<void> {
   if (!(await tx.get('meta', 'sample_loaded'))) return;
-  const art = new Map(DEMO_STALLS.map((spec) => [spec.name, spec.art]));
+  const specs = new Map(DEMO_STALLS.map((spec) => [spec.name, spec]));
   for (const stall of await tx.getAll<StallRecord>('stalls')) {
-    const name = art.get(stall.name);
-    if (name && stall.image_url === null) await tx.put('stalls', { ...stall, image_url: `sample:${name}` });
+    const spec = specs.get(stall.name);
+    if (!spec) continue;
+    const needsArt = stall.image_url === null;
+    const needsRatings = stall.rating_count === 0 && spec.ratings !== undefined;
+    if (!needsArt && !needsRatings) continue;
+    await tx.put('stalls', {
+      ...stall,
+      ...(needsArt ? { image_url: `sample:${spec.art}` } : {}),
+      ...(needsRatings ? sampleRatings(spec) : {}),
+    });
   }
 }
 

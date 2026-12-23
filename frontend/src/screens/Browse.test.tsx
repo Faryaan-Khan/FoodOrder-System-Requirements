@@ -1,5 +1,6 @@
 import charKwayTeow from '../assets/dishes/char-kway-teow.jpg';
 import satay from '../assets/dishes/satay.jpg';
+import satayLarge from '../assets/dishes/satay-large.jpg';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -67,9 +68,14 @@ describe('CT-BROWSE-01 stall rows (FR02 fit 3, 4)', () => {
     await listOf(6);
     const row = page().getByRole('link', { name: /^Ah Seng Char Kway Teow/ });
     expect(row).toHaveTextContent('Chinese');
-    expect(row).toHaveTextContent('No ratings yet');
+    expect(row).toHaveTextContent('Rated 4.4 out of 5 from 126 ratings');
     expect(row).toHaveTextContent(/About \d+ min, RM \d+\.\d\d delivery/);
-    // The sample stall's plate carries a drawing of its dish in place of a photo.
+    // Only the stalls new to the centre carry the Baru tag: two of the six.
+    const rows = page()
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('href')?.startsWith('/stalls/'));
+    expect(rows.filter((link) => /No ratings yet/.test(link.textContent ?? ''))).toHaveLength(2);
+    // The sample stall's plate carries a photo of its dish.
     expect(row.querySelector('[data-plate] img')).toHaveAttribute('src', charKwayTeow);
     expect(within(row).queryByText('AS')).not.toBeInTheDocument();
     // Open stalls say when they close, all day, not only in their last hour.
@@ -236,5 +242,35 @@ describe('CT-BROWSE-02 stall menu (FR03 fit 1, 2, 3, 4)', () => {
     renderApp('/stalls/nowhere', await sampleEngine());
     expect(await screen.findByRole('heading', { name: 'Stall not found' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to all stalls' })).toBeInTheDocument();
+  });
+});
+
+describe('full-size stall photo (FR02)', () => {
+  it('opens the stall photo full size from the header plate, with its credit, and closes on Esc', async () => {
+    renderApp('/', await sampleEngine());
+    await listOf(6);
+    await openStall('Pak Mat Satay');
+    const open = page().getByRole('button', { name: 'See the photo of Pak Mat Satay full size' });
+    await userEvent.click(open);
+    const viewer = await screen.findByRole('dialog', { name: 'Food from Pak Mat Satay' });
+    expect(within(viewer).getByRole('img', { name: 'Food from Pak Mat Satay' })).toHaveAttribute('src', satayLarge);
+    expect(viewer).toHaveTextContent('Photo by Alpha from Melbourne, Australia, CC BY-SA 2.0');
+    expect(within(viewer).getByRole('button', { name: 'Close' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(open).toHaveFocus();
+  });
+
+  it('closes with the close button and with a tap outside the photo', async () => {
+    renderApp('/', await sampleEngine());
+    await listOf(6);
+    await openStall('Pak Mat Satay');
+    const open = page().getByRole('button', { name: 'See the photo of Pak Mat Satay full size' });
+    await userEvent.click(open);
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await userEvent.click(open);
+    await userEvent.click(await screen.findByRole('dialog'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });
