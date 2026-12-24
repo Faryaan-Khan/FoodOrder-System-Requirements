@@ -20,6 +20,7 @@ const ready: Promise<HostEngine> = (async () => {
   const publisher = createPublisher();
   const engine = await createEngine({
     core,
+    indexedDB: await storageFactory(),
     publish: publisher.publish,
     onToken: (token, remember) => self.postMessage({ kind: 'token', token, remember } satisfies WorkerNotice),
     info: { host: 'worker', core: { kind: 'wasm', version: coreVersion() } },
@@ -28,6 +29,32 @@ const ready: Promise<HostEngine> = (async () => {
   setInterval(() => void engine.tickDelivery().catch(() => {}), TICK_MS);
   return engine;
 })();
+
+/**
+ * The browser's IndexedDB. A build with VITE_STORAGE_FALLBACK=memory (the
+ * single-file preview) keeps data in memory for the tab when the page's frame
+ * blocks IndexedDB; every other build leaves this branch out.
+ */
+async function storageFactory(): Promise<IDBFactory | undefined> {
+  if (import.meta.env.VITE_STORAGE_FALLBACK !== 'memory') return undefined;
+  try {
+    if (typeof indexedDB !== 'undefined') {
+      await new Promise<void>((resolve, reject) => {
+        const probe = indexedDB.open('fos-probe');
+        probe.onsuccess = () => {
+          probe.result.close();
+          resolve();
+        };
+        probe.onerror = () => reject(probe.error);
+      });
+      return indexedDB;
+    }
+  } catch {
+    /* blocked: fall through to memory */
+  }
+  const { IDBFactory: MemoryFactory } = await import('fake-indexeddb');
+  return new MemoryFactory();
+}
 
 const lazy = new Proxy({} as AsyncApi, {
   get:
