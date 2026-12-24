@@ -1,0 +1,27 @@
+.sent {
+  font-size: var(--fs-item);
+}
+.copy {
+  position: relative;
+}
+.topSheet {
+  position: absolute;
+  inset: 0;
+  transform-origin: top left;
+}
+.facts {
+  display: grid;
+  gap: var(--sp-4);
+  margin: var(--sp-5) auto;
+}
+.facts dt {
+  font-weight: 700;
+}
+.facts dd {
+  margin: var(--sp-1) 0 0;
+}
+@media (min-width: 768px) {
+  .facts {
+    grid-template-columns: 1fr 1fr;
+  }
+}

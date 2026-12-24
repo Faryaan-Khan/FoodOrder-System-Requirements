@@ -38,6 +38,8 @@
 
 /* A button that reads as a link: Edit, Remove, Use this sign-in. */
 .text {
+  display: inline-flex;
+  align-items: center;
   min-height: var(--tap);
   padding: 0 var(--sp-2);
   border: 0;

@@ -11,10 +11,16 @@ import { duration, ease, useCalmMotion } from '../motion';
 import { paths } from '../app/paths';
 import { DietTags } from '../components/DietTags';
 import { SAMPLE_ART_PREFIX, fullPictureUrl, pictureCredit, pictureUrl } from '../components/dishArt';
+import form from '../components/Form.module.css';
 import { HandTag } from '../components/HandTag';
 import { Plate } from '../components/Plate';
 import { PhotoViewer } from '../components/PhotoViewer';
+import { PriceLine } from '../components/PriceLine';
 import { Rating } from '../components/Rating';
+import { CartBar } from '../features/cart/CartBar';
+import { useCart } from '../features/cart/CartProvider';
+import { OrderPad } from '../features/cart/OrderPad';
+import { padLines } from '../features/cart/padLines';
 import { Screen } from './Screen';
 import styles from './Stall.module.css';
 
@@ -81,6 +87,7 @@ export default function Stall() {
       {problem}
       {loading}
       {menu.data && <MenuSections menu={menu.data} />}
+      <CartBar />
     </StallScreen>
   );
 }
@@ -219,24 +226,38 @@ function MenuSections({ menu }: { menu: Menu }) {
           </section>
         ))}
       </div>
-      <OrderPad stallName={menu.stall.name} />
+      <PadBeside stallName={menu.stall.name} />
     </div>
   );
 }
 
-/** The order pad beside the menu from 1024px. Until ordering opens (v0.5.0 cart) it is empty. */
-function OrderPad({ stallName }: { stallName: string }) {
+/** The order so far, on the pad beside the menu from 1024px. Phones have the cart bar instead. */
+function PadBeside({ stallName }: { stallName: string }) {
+  const { view, status } = useCart();
   const t = useT();
   const id = useId();
+  if (status === 'unavailable') return null;
+  const lines = view ? padLines(view, t) : [];
   return (
     <aside className={styles.pad} aria-labelledby={id}>
-      <h2 id={id} className={styles.padTitle}>
-        {t('stall.padTitle')}
-      </h2>
-      <p className={styles.padStall} translate="no">
-        {stallName}
-      </p>
-      <p className={styles.padEmpty}>{t('stall.padEmpty')}</p>
+      <OrderPad
+        title={t('stall.padTitle')}
+        titleId={id}
+        stallName={lines.length > 0 ? view?.menu?.stall.name : stallName}
+        lines={lines}
+        label={t('cart.dishes')}
+      >
+        {view && lines.length > 0 ? (
+          <>
+            <PriceLine name={t('cart.subtotal')} sen={view.pricing.subtotal_sen} />
+            <Link to={paths.cart} className={`${form.primary} ${styles.padButton}`}>
+              {t('cart.see')}
+            </Link>
+          </>
+        ) : (
+          <p className={styles.padEmpty}>{t('stall.padEmpty')}</p>
+        )}
+      </OrderPad>
     </aside>
   );
 }
@@ -278,7 +299,7 @@ function ItemRow({ item, stallId }: { item: MenuItem; stallId: string }) {
     );
   }
   return (
-    <Link to={paths.item(stallId, item.id)} className={styles.item}>
+    <Link to={paths.item(stallId, item.id)} state={{ fromMenu: true }} className={styles.item}>
       {content}
     </Link>
   );

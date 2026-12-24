@@ -1,0 +1,28 @@
+.stepper {
+  display: inline-grid;
+  grid-template-columns: var(--tap) minmax(32px, auto) var(--tap);
+  align-items: center;
+  height: var(--tap);
+  border: 1.5px solid var(--c-muted);
+  border-radius: var(--r-control);
+  background: var(--surface);
+}
+.stepper button {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-ink);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.stepper button:disabled {
+  color: var(--fg-muted);
+  opacity: 0.5;
+  cursor: default;
+}
+.value {
+  text-align: center;
+  font-weight: 700;
+}

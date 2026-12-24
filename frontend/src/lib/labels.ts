@@ -35,6 +35,12 @@ export function timeOfDay(iso: string, locale: Locale = 'en-MY'): string {
     .toLowerCase();
 }
 
+/** "24 Dec, 7:05 pm", in Malaysian time. */
+export function dayAndTime(iso: string, locale: Locale = 'en-MY'): string {
+  const day = new Intl.DateTimeFormat(locale, { timeZone: TIME_ZONE, day: 'numeric', month: 'short' });
+  return `${day.format(new Date(iso))}, ${timeOfDay(iso, locale)}`;
+}
+
 /** How a stall row and header describe the stall's state (FR02, FR17). */
 export type StallStatus = {
   /** Closed or paused: the row is dimmed and grouped under "Closed now". */

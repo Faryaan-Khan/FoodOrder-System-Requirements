@@ -33,6 +33,10 @@ const CODE_MESSAGE: Record<string, MessageKey> = {
   internal: 'error.internal',
   version_conflict: 'error.version_conflict',
   email_taken: 'error.email_taken',
+  item_unavailable: 'error.item_unavailable',
+  stall_closed: 'error.stall_closed',
+  option_rules_violated: 'error.option_rules_violated',
+  quantity_out_of_range: 'error.quantity_out_of_range',
 };
 
 /**
