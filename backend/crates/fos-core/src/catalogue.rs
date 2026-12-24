@@ -6,6 +6,7 @@ use std::cmp::Ordering;
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    error::{EngineError, EngineResult, FieldError},
     menu::{DietaryTag, Menu, MenuItem},
     money::Sen,
     settings::PlatformSettings,
@@ -192,6 +193,26 @@ fn parse_hhmm(text: &str, allow_24: bool) -> Option<i64> {
     let minutes = h * 60 + m;
     let ok = m < 60 && (h < 24 || (allow_24 && minutes == 1440));
     ok.then_some(minutes)
+}
+
+/// Checks a stall owner's opening hours (FR17).
+pub fn validate_opening_hours(periods: &[OpeningPeriod]) -> EngineResult<()> {
+    let mut errors = Vec::new();
+    for (i, p) in periods.iter().enumerate() {
+        if parse_hhmm(&p.open, false).is_none() {
+            errors.push(FieldError::new(
+                format!("opening_hours[{i}].open"),
+                "use HH:MM, 00:00 to 23:59",
+            ));
+        }
+        if parse_hhmm(&p.close, true).is_none() {
+            errors.push(FieldError::new(
+                format!("opening_hours[{i}].close"),
+                "use HH:MM, 00:00 to 24:00",
+            ));
+        }
+    }
+    EngineError::check_fields(errors, "Check the opening hours.")
 }
 
 /// Opening windows as `[start, end)` minutes from Monday 00:00, with copies a

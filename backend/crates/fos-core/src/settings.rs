@@ -1,8 +1,13 @@
-//! Settings the administrator changes (FR05).
+//! Settings the administrator and stall owners change (FR05, FR17).
 
 use serde::{Deserialize, Serialize};
 
-use crate::{money::Sen, time::Timestamp};
+use crate::{
+    catalogue::{OpeningPeriod, validate_opening_hours},
+    error::{EngineError, EngineResult, FieldError},
+    money::Sen,
+    time::Timestamp,
+};
 
 /// Platform-wide values set by the administrator.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -26,4 +31,62 @@ impl PlatformSettings {
             updated_at,
         }
     }
+}
+
+/// A change to the platform settings; absent fields stay as they are.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct PlatformSettingsInput {
+    #[serde(default)]
+    pub service_fee_sen: Option<u64>,
+    #[serde(default)]
+    pub travel_minutes: Option<u32>,
+}
+
+/// Service fee 0 to RM 10.00 and travel time 1 to 120 minutes.
+pub fn validate_platform_settings(input: &PlatformSettingsInput) -> EngineResult<()> {
+    let mut errors = Vec::new();
+    if input.service_fee_sen.is_some_and(|fee| fee > 1_000) {
+        errors.push(FieldError::new(
+            "service_fee_sen",
+            "must be between RM 0.00 and RM 10.00",
+        ));
+    }
+    if input
+        .travel_minutes
+        .is_some_and(|m| !(1..=120).contains(&m))
+    {
+        errors.push(FieldError::new(
+            "travel_minutes",
+            "must be between 1 and 120 minutes",
+        ));
+    }
+    EngineError::check_fields(errors, "Check the platform settings.")
+}
+
+/// A change to a stall's own settings (FR17); absent fields stay as they are.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct StallSettingsInput {
+    #[serde(default)]
+    pub opening_hours: Option<Vec<OpeningPeriod>>,
+    #[serde(default)]
+    pub prep_minutes: Option<u32>,
+    #[serde(default)]
+    pub paused: Option<bool>,
+}
+
+/// Opening hours in `HH:MM` and preparation time 1 to 120 minutes (FR17).
+pub fn validate_stall_settings(input: &StallSettingsInput) -> EngineResult<()> {
+    let mut errors = Vec::new();
+    if let Some(hours) = &input.opening_hours
+        && let Err(e) = validate_opening_hours(hours)
+    {
+        errors.extend(e.field_errors);
+    }
+    if input.prep_minutes.is_some_and(|m| !(1..=120).contains(&m)) {
+        errors.push(FieldError::new(
+            "prep_minutes",
+            "must be between 1 and 120 minutes",
+        ));
+    }
+    EngineError::check_fields(errors, "Check the stall settings.")
 }

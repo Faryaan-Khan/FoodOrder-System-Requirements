@@ -7,7 +7,8 @@ use fos_core::{
     Sen,
     catalogue::{
         CatalogueQuery, OpenState, OpeningPeriod, Weekday, fold, open_state, rank_stalls,
-        rating_avg_x100, search_catalogue, stall_summary, visible_to_customers,
+        rating_avg_x100, search_catalogue, stall_summary, validate_opening_hours,
+        visible_to_customers,
     },
     menu::{DietaryTag, Menu, MenuSection},
 };
@@ -268,6 +269,20 @@ fn ut_core_12_all_day_paused_suspended_and_no_hours() {
     // Bad entries never open a stall.
     empty.opening_hours = daily("7am", "10pm");
     assert!(!open_state(&empty, noon()).is_open());
+}
+
+/// UT-CORE-12
+#[test]
+fn ut_core_12_opening_hours_are_validated() {
+    assert!(validate_opening_hours(&daily("07:00", "24:00")).is_ok());
+    let err = validate_opening_hours(&[OpeningPeriod {
+        day: Weekday::Mon,
+        open: "24:00".into(),
+        close: "7:00".into(),
+    }])
+    .unwrap_err();
+    assert_eq!(err.field_errors.len(), 2);
+    assert!(validate_opening_hours(&daily("07:60", "22:00")).is_err());
 }
 
 /// FR18 (no test case ID yet)
