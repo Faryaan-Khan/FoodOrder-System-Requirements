@@ -11,10 +11,14 @@
 //! All money is an integer number of sen (1 MYR = 100 sen), see [`Sen`].
 
 pub mod auth;
+pub mod cart;
 pub mod catalogue;
 pub mod error;
 pub mod menu;
 pub mod money;
+pub mod order;
+pub mod payment;
+pub mod pricing;
 pub mod settings;
 pub mod time;
 

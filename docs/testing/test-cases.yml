@@ -395,6 +395,63 @@ cases:
     where: frontend/src/features/cart/cartRepository.test.ts
     release: v0.5.0
 
+  - id: UT-WEB-02
+    title: Language is chosen, remembered and set on the page
+    level: unit
+    technique: partition
+    verifies: {FR22: [3, 4, 6]}
+    steps: >-
+      With no stored choice, start with browser languages ["ms"], ["ms-MY",
+      "en"], ["en-GB", "ms"], ["zh-CN"] and []; store "ms", reload with the
+      browser set to English; store a value that is neither "en" nor "ms".
+    expected: >-
+      A first language starting with "ms" gives Bahasa Melayu and anything else,
+      including an empty list, gives English; a stored choice wins over the
+      browser; an unknown stored value falls back to the browser rule; every
+      change writes the choice to the device and sets document.documentElement.lang
+      to "en" or "ms".
+    where: frontend/src/i18n/language.test.ts
+    release: v0.5.0
+
+  - id: UT-WEB-03
+    title: Both message files have every key, filled in
+    level: unit
+    technique: guideline
+    verifies: {FR22: [7], NFR14: [1]}
+    steps: >-
+      Run the key check on the real files; then on fixtures with a key only in
+      English, a key only in Malay, an empty or whitespace-only value, and a
+      value whose placeholders differ between the languages (for example
+      "{count}" in one and none in the other).
+    expected: >-
+      The real files pass; each fixture fails the check with the key and file
+      named, and the same check runs in the front-end CI job so a missing
+      translation fails the build.
+    where: frontend/scripts/check-messages.test.ts (check in frontend/scripts/check-messages.mjs)
+    release: v0.5.0
+
+  - id: CT-I18N-01
+    title: The language switch changes every word and keeps your place
+    level: component
+    technique: scenario
+    verifies: {FR22: [1, 2, 5]}
+    steps: >-
+      On every route, find the language switch by its role and accessible name.
+      On a stall menu with an item in the cart, switch to Bahasa Melayu; on the
+      sign-in form with an email typed, switch back to English; spy on
+      location.reload and on full-page navigation.
+    expected: >-
+      The switch is present on every route; interface text changes at once to
+      the other language, except the hand-written tags Tutup, Habis, Baru and
+      Siap, which stay in Malay; the route, scroll position, cart contents and
+      typed input stay the same; no reload or full navigation happens; stall
+      names, dish names and descriptions are identical in both languages. In
+      English each hand-written tag is marked translate="no", hidden from
+      screen readers and followed by its meaning in English (Closed, Sold out,
+      New, Done), so a screen reader never reads the Malay word.
+    where: frontend/src/i18n/LanguageSwitch.test.tsx
+    release: v0.5.0
+
   - id: ST-03
     title: A customer customises, edits and places an order
     level: system
@@ -891,6 +948,45 @@ cases:
     expected: A polite live region's text changes once per status change.
     where: frontend/e2e/a11y/live-region.spec.ts
     release: v0.6.0
+
+  - id: AT-15
+    title: The language switch is accessible and sets the page language
+    level: system
+    technique: guideline
+    verifies: {FR22: [1, 6]}
+    steps: >-
+      In a real browser, open the stall list, a stall menu, sign in and the
+      account screen in each language; reach the switch by keyboard only; run
+      axe on each screen in each language.
+    expected: >-
+      The switch is reachable by Tab and works with Enter or Space, its name
+      and each option are announced in the current language, the html lang
+      attribute is "en" or "ms" to match, and axe finds no serious or critical
+      problem in either language.
+    where: frontend/e2e/a11y/language.spec.ts
+    release: v0.5.0
+
+  - id: AT-16
+    title: No screen mixes the two languages
+    level: system
+    technique: scenario
+    verifies: {NFR14: [2, 3]}
+    steps: >-
+      Visit every route in each language with the sample centre loaded. Collect
+      the visible text, leaving out elements marked translate="no" (stall-entered
+      names and descriptions, and the hand-written tags Tutup, Habis, Baru and
+      Siap). Compare it with the strings that exist only in the other language's
+      message file. List every translate="no" element and check it is one of
+      those two kinds. Read each date, time and price shown.
+    expected: >-
+      No string from the other language's file appears on any screen; the only
+      translate="no" text is stall-entered content or one of the four tags, so
+      the exception can't hide interface text; dates use
+      the chosen language's format (for example "Isnin" and "Monday"); times
+      stay in Asia/Kuala_Lumpur; every price reads RM followed by two decimals
+      in both languages.
+    where: frontend/e2e/language.spec.ts
+    release: v1.0.0
 
   # ------------------------------------------------------- Visual regression
   - id: VT-01
