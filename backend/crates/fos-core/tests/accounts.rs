@@ -41,12 +41,32 @@ fn fr01_registration_rules() {
     assert_eq!(fields, ["name", "email", "password"]);
     let long = RegisterInput {
         name: "x".repeat(81),
-        ..good
+        ..good.clone()
     };
     assert_eq!(
         validate_registration(&long).unwrap_err().field_errors[0].field,
         "name"
     );
+    // Boundaries: 80 characters is the longest name, counted after trimming.
+    let longest = RegisterInput {
+        name: format!("  {}  ", "x".repeat(80)),
+        ..good.clone()
+    };
+    assert!(validate_registration(&longest).is_ok());
+    // 8 characters is the shortest password; 7 is refused.
+    let seven = RegisterInput {
+        password: "1234567".into(),
+        ..good.clone()
+    };
+    let err = validate_registration(&seven).unwrap_err();
+    let fields: Vec<_> = err.field_errors.iter().map(|f| f.field.as_str()).collect();
+    assert_eq!(fields, ["password"]);
+    // Spaces around the email are trimmed, not refused.
+    let padded = RegisterInput {
+        email: "  aisyah@student.aiu.edu.my  ".into(),
+        ..good
+    };
+    assert!(validate_registration(&padded).is_ok());
     for bad in [
         "",
         "no-at.com",

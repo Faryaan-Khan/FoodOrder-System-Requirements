@@ -6,6 +6,49 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
+Accounts. A new browser opens on first-run set-up, and customers can create an
+account, sign in, keep delivery addresses and delete their account.
+
+### Added
+
+- First-run set-up: a new browser opens on set-up, where you can load the sample centre or set up your own centre and become its administrator; the administrator can remove the sample centre, which brings set-up back (FR21). (#59, #64, #70)
+- Create an account or sign in with an email and password; the sample centre's sign-ins are listed on the sign-in page (FR01). (#59, #70)
+- Save delivery addresses, edit them and choose a default; removing the default makes the next address the default (FR11). (#59, #70)
+- Change your password, sign out, or delete your customer account; past orders stay with the stalls as "Deleted customer" (NFR05). (#70)
+- Engine rules for accounts in the Rust core: sign-up and address checks, first-run checks, password changes for temporary passwords, and the role and stall permission check every action goes through (FR01, FR11, FR18, FR20, FR21, NFR12). (#59)
+- Sign-up boundary tests and a timing test that measures FR07's search on a 200-stall catalogue (95th percentile under 100 ms). (#73)
+
+### Changed
+
+- The engine host takes the first-run checks from the Rust core, so the browser and the core always agree. (#64)
+- Assumption AS-06 is closed by change request CR-07: the sample centre now loads only from "Load sample centre" on the set-up screen. (#71)
+- Test case paths for the v0.4.0 cases point at their test files. (#72)
+
+## [0.3.0] - 2026-12-22
+
+Browse. The first version to use: the live site opens on the hawker centre's
+stalls in the Kedai kopi look, and every stall, menu and dish can be browsed,
+searched and filtered.
+
+### Added
+
+- Stall list ordered by rating, with open stalls first and closed stalls under "Closed now" with their opening time (FR02). (#58, #66)
+- Stall menus grouped by section, with prices in RM, diet tags, sold-out dishes and each dish's options and add-on prices (FR03, NFR10). (#66)
+- Search across stall, cuisine and dish names, with cuisine and diet filters that clear in one action (FR07). (#58, #66)
+- On the first visit the site sets out a sample hawker centre to browse (AS-06). (#66)
+- Stall browsing rules in the Rust core: opening state, stall summaries, ranking and catalogue search. (#58)
+- The Kedai kopi visual style: design tokens, enamel stall plates and hand-lettered tags, with motion that respects reduced motion (NFR02, NFR03). (#66)
+- Component and end-to-end tests for browsing (CT-BROWSE-01 to 03, ST-02). (#66, #67)
+- A link to the live app in the README.
+
+### Changed
+
+- The engine check page moved from the start page to Settings. (#66)
+- Stall pages open at the top, and Back to the stall list returns to where you were. (#69)
+- A stall's plate grows from the tapped row into the stall header from wherever the row was on screen. (#69)
+
 ## [0.2.0] - 2026-12-22
 
 Walking skeleton. The React front end, the engine host in a Web Worker and the
@@ -59,6 +102,8 @@ system must do, how it is designed and how it will be verified.
 
 - FR14: the kitchen queue groups orders as New, Accepted, Preparing and Ready (change request CR-04).
 
-[Unreleased]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/releases/tag/v0.1.0
