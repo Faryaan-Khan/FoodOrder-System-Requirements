@@ -1,7 +1,8 @@
-import { Component, createRef, useState, type ReactNode, type Ref } from 'react';
-import { AnimatePresence, motion, useIsPresent } from 'motion/react';
+import { Component, createRef, useContext, useMemo, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion, PresenceContext, useIsPresent } from 'motion/react';
 import { duration, ease } from './tokens';
 import { useCalmMotion } from './useMotionPreference';
+import styles from './RouteTransition.module.css';
 
 type Props = {
   /** Changes whenever the visible page changes, usually the pathname. */
@@ -35,7 +36,7 @@ const HANDOVER_S = 0.06;
 export function RouteTransition({ routeKey, visit = 0, enter = 'slide', children }: Props) {
   return (
     <HoldLeavingPage visit={`${visit}:${routeKey}`}>
-      <AnimatePresence mode="popLayout" initial={false}>
+      <AnimatePresence initial={false}>
         <Page key={`${visit}:${routeKey}`} routeKey={routeKey} enter={enter}>
           {children}
         </Page>
@@ -66,23 +67,22 @@ class HoldLeavingPage extends Component<{ visit: string; children: ReactNode }> 
     for (const page of this.box.current?.querySelectorAll<HTMLElement>('[data-route-key][inert]') ?? []) {
       const held = Number(page.dataset.held ?? 0) + moved;
       page.dataset.held = String(held);
-      // On the content, not the page itself: Motion pins the page and would take the move back.
+      // On the content, not the page itself, which Motion moves.
       for (const content of page.children) (content as HTMLElement).style.translate = `0 ${held}px`;
     }
   }
 
   override render() {
-    return <div ref={this.box}>{this.props.children}</div>;
+    return (
+      <div ref={this.box} className={styles.pages}>
+        {this.props.children}
+      </div>
+    );
   }
 }
 
-/**
- * popLayout takes the leaving page out of the flow (absolute, at its measured
- * size) so only the new page takes layout space (NFR01). It reaches the DOM
- * element through the ref React 19 passes as a prop, so the ref must land on
- * the motion element.
- */
-function Page({ routeKey, enter: entering, children, ref }: Props & { ref?: Ref<HTMLDivElement> }) {
+/** The leaving page is out of the flow, so only the new page takes layout space (NFR01). */
+function Page({ routeKey, enter: entering, children }: Props) {
   const calm = useCalmMotion();
   // Read once, when the page mounts: only its entrance depends on it.
   const [arrival] = useState(() => (calm && entering !== 'fade' ? 'fade' : entering));
@@ -94,16 +94,31 @@ function Page({ routeKey, enter: entering, children, ref }: Props & { ref?: Ref<
 
   return (
     <motion.div
-      ref={ref}
       data-route-key={routeKey}
       inert={!present}
-      // Keeps the screen's margins inside, as they are once the page is pinned to leave: without it, it jumps by them.
-      style={{ display: 'flow-root' }}
+      className={present ? styles.page : `${styles.page} ${styles.leaving}`}
       initial={arrival === 'shared' ? { opacity: 1, y: 0 } : { opacity: 0, y: arrival === 'slide' ? 12 : 0 }}
       animate={{ opacity: 1, y: 0, transition: enter }}
       exit={{ opacity: 0, transition: exit }}
     >
-      {children}
+      <Contents>{children}</Contents>
     </motion.div>
   );
+}
+
+/**
+ * Motion waits for everything animated inside a leaving page before it takes
+ * the page away. One part that never answers, like the line under a menu's
+ * section, would leave the old page in the document for good, above the new
+ * one. So the parts still know that the page is leaving, but nobody waits for
+ * them: the page's own fade decides.
+ */
+function Contents({ children }: { children: ReactNode }) {
+  const page = useContext(PresenceContext);
+  const { id = '', initial, isPresent = true } = page ?? {};
+  const contents = useMemo(
+    () => ({ id, initial, isPresent, register: () => () => {}, onExitComplete: () => {} }),
+    [id, initial, isPresent],
+  );
+  return <PresenceContext.Provider value={contents}>{children}</PresenceContext.Provider>;
 }

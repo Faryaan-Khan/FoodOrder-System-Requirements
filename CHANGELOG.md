@@ -8,8 +8,8 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [0.5.1] - 2026-12-24
 
-Smoother movement through the whole app, and a question before the cart lets go
-of a dish.
+Smoother movement through the whole app, a question before the cart lets go of
+a dish, and a fix for the blank cart page on laptops.
 
 ### Changed
 
@@ -19,6 +19,8 @@ of a dish.
 
 ### Fixed
 
+- On laptops, opening the cart from a stall with a dish in the order showed a blank screen with the cart far below it. (#93)
+- On the live site the old screen pushed the new one down for a moment at every change, because the Content Security Policy blocks the style tag the animation library uses. The app now does this itself, and the previewed build sends the live site's headers so the browser tests catch it (NFR01, NFR04). (#93)
 - Pressing minus on the last one of a dish, or Remove, asks before it leaves the cart (FR08). (#93)
 
 ## [0.5.0] - 2026-12-24

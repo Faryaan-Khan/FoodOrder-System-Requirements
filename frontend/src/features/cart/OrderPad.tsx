@@ -1,9 +1,9 @@
-import { useLayoutEffect, useRef, type ReactNode, type Ref, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { animate, AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { PriceLine } from '../../components/PriceLine';
 import { useT } from '../../i18n';
 import { formatSen } from '../../lib/money';
-import { duration, ease, useCalmMotion } from '../../motion';
+import { duration, ease, useCalmMotion, usePinLeaving } from '../../motion';
 import styles from './OrderPad.module.css';
 
 export type PadLine = {
@@ -45,6 +45,8 @@ export function OrderPad({
   children?: ReactNode;
 }) {
   const pad = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  usePinLeaving(list);
   useClosingUp(pad, lines.map((line) => line.id).join());
   return (
     <div ref={pad} className={carbon ? `${styles.pad} ${styles.carbon}` : styles.pad}>
@@ -60,8 +62,8 @@ export function OrderPad({
         )}
       </div>
       {lines.length > 0 && (
-        <ul className={styles.lines} aria-label={label}>
-          <AnimatePresence initial={false} mode="popLayout">
+        <ul ref={list} className={styles.lines} aria-label={label}>
+          <AnimatePresence initial={false}>
             {lines.map((line) => (
               <Row key={line.id}>
                 <Written line={line} />
@@ -115,11 +117,10 @@ function topIn(box: HTMLElement, part: HTMLElement): number {
 }
 
 /** One dish. Taken off, it fades where it was while the dishes under it close the gap. */
-function Row({ children, ref }: { children: ReactNode; ref?: Ref<HTMLLIElement> }) {
+function Row({ children }: { children: ReactNode }) {
   const present = useIsPresent();
   return (
     <motion.li
-      ref={ref}
       data-slides=""
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
