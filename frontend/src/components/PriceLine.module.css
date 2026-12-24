@@ -1,0 +1,23 @@
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(var(--sp-4), 1fr) auto;
+  align-items: start;
+  gap: var(--sp-1);
+}
+
+.name {
+  min-width: 0;
+  text-wrap: pretty;
+}
+
+/* The leader sits on the baseline of the name's first line. */
+.leader {
+  margin-top: 1.05em;
+  border-bottom: var(--rule-dashed);
+}
+
+.price {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
