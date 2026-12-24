@@ -80,7 +80,7 @@ its own milestone, branch (`release/vX.Y.Z`) and pull request.
 | v0.2.0 | Architecture skeleton | NFR08, NFR09 |
 | v0.3.0 | Browse | FR02, FR03, FR07, NFR10 |
 | v0.4.0 | Accounts | FR01, FR11, NFR05 |
-| v0.5.0 | Cart and checkout | FR04, FR05, FR08, FR09, FR13, NFR04, NFR06 |
+| v0.5.0 | Cart and checkout | FR04, FR05, FR08, FR09, FR13, FR22, NFR04, NFR06 |
 | v0.6.0 | Tracking and kitchen | FR06, FR10, FR12, FR14, FR15, NFR11, NFR12 |
 | v1.0.0 | Release | FR16, FR17, FR18, FR19, FR20, NFR01, NFR02, NFR03, NFR07, NFR13, release and user testing |
 
@@ -108,6 +108,7 @@ its own milestone, branch (`release/vX.Y.Z`) and pull request.
 | [FR18](../../issues/29) | Stall administration | Could | v1.0.0 |
 | [FR19](../../issues/30) | Rate a delivered order | Should | v1.0.0 |
 | FR20 | Stall staff accounts | Should | v1.0.0 |
+| [FR22](../../issues/79) | English and Bahasa Melayu | Should | v0.5.0 |
 | [NFR01](../../issues/13) | Load performance | Must | v1.0.0 |
 | [NFR02](../../issues/14) | Responsiveness and smooth motion | Must | v1.0.0 |
 | [NFR03](../../issues/15) | Accessibility | Must | v1.0.0 |
