@@ -1,21 +1,25 @@
 import type { DietaryTag, OpenState } from '../engine/contract';
+import type { Translate } from '../i18n';
 
-/** Words shown for engine values, kept in one place. */
-export const tagLabel: Record<DietaryTag, string> = {
-  halal: 'Halal',
-  vegetarian: 'Vegetarian',
-  vegan: 'Vegan',
-  spicy: 'Spicy',
-  contains_nuts: 'Contains nuts',
-  contains_seafood: 'Contains seafood',
-};
+/** Words shown for engine values, in the chosen language. */
+export const tagLabel = (t: Translate, tag: DietaryTag): string => t(`tag.${tag}`);
 
 /** The diet filters offered on the stall list (FR07), in the order shown. */
 export const dietFilters: DietaryTag[] = ['halal', 'vegetarian', 'vegan', 'spicy'];
 
+// Times are always Malaysian time; only the words follow the language (NFR14).
 const TIME_ZONE = 'Asia/Kuala_Lumpur';
-const clock = new Intl.DateTimeFormat('en-MY', { timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit' });
-const weekday = new Intl.DateTimeFormat('en-MY', { timeZone: TIME_ZONE, weekday: 'long' });
+type Locale = 'en-MY' | 'ms-MY';
+const clocks = new Map<Locale, Intl.DateTimeFormat>();
+const weekdays = new Map<Locale, Intl.DateTimeFormat>();
+const clockFor = (locale: Locale) =>
+  clocks.get(locale) ??
+  clocks
+    .set(locale, new Intl.DateTimeFormat(locale, { timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit' }))
+    .get(locale)!;
+const weekdayFor = (locale: Locale) =>
+  weekdays.get(locale) ??
+  weekdays.set(locale, new Intl.DateTimeFormat(locale, { timeZone: TIME_ZONE, weekday: 'long' })).get(locale)!;
 const dayKey = new Intl.DateTimeFormat('en-CA', {
   timeZone: TIME_ZONE,
   year: 'numeric',
@@ -23,39 +27,64 @@ const dayKey = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
-/** "7:00 am", in Malaysian time whatever the device's zone. */
-export function timeOfDay(iso: string): string {
-  return clock
+/** "7:00 am" (or "7:00 PG"), in Malaysian time whatever the device's zone. */
+export function timeOfDay(iso: string, locale: Locale = 'en-MY'): string {
+  return clockFor(locale)
     .format(new Date(iso))
     .replace(/\u202f|\u00a0/g, ' ')
     .toLowerCase();
+}
+
+/** "24 Dec, 7:05 pm", in Malaysian time. */
+export function dayAndTime(iso: string, locale: Locale = 'en-MY'): string {
+  const day = new Intl.DateTimeFormat(locale, { timeZone: TIME_ZONE, day: 'numeric', month: 'short' });
+  return `${day.format(new Date(iso))}, ${timeOfDay(iso, locale)}`;
 }
 
 /** How a stall row and header describe the stall's state (FR02, FR17). */
 export type StallStatus = {
   /** Closed or paused: the row is dimmed and grouped under "Closed now". */
   closed: boolean;
-  /** Plain words after the "Tutup" tag, or "Closes 3:00 pm" in the last hour; null when open with time to spare. */
+  /** Plain words after the "Tutup" tag, or "Closes 10:00 pm" while open. */
   text: string | null;
+  /** Open, and closing within the hour. */
+  closingSoon: boolean;
 };
 
 const HOUR_MS = 60 * 60 * 1000;
 
-export function stallStatus(state: OpenState, now: Date = new Date()): StallStatus {
+export type StatusWords = { t: Translate; locale: Locale };
+
+export function stallStatus(state: OpenState, words: StatusWords, now: Date = new Date()): StallStatus {
+  const { t, locale } = words;
   if (state.kind === 'open') {
     const left = new Date(state.closes_at).getTime() - now.getTime();
-    return { closed: false, text: left <= HOUR_MS ? `Closes ${timeOfDay(state.closes_at)}` : null };
+    return {
+      closed: false,
+      text: t('status.closes', { time: timeOfDay(state.closes_at, locale) }),
+      closingSoon: left <= HOUR_MS,
+    };
   }
-  if (state.kind === 'paused') return { closed: true, text: 'Not taking orders right now' };
-  if (!state.opens_at) return { closed: true, text: 'Closed today' };
+  if (state.kind === 'paused') return { closed: true, text: t('status.paused'), closingSoon: false };
+  if (!state.opens_at) return { closed: true, text: t('status.closedToday'), closingSoon: false };
   const opens = new Date(state.opens_at);
   const sameDay = dayKey.format(opens) === dayKey.format(now);
+  const time = timeOfDay(state.opens_at, locale);
   return {
     closed: true,
-    text: sameDay
-      ? `Opens ${timeOfDay(state.opens_at)}`
-      : `Opens ${weekday.format(opens)} ${timeOfDay(state.opens_at)}`,
+    closingSoon: false,
+    text: sameDay ? t('status.opens', { time }) : t('status.opensDay', { day: weekdayFor(locale).format(opens), time }),
   };
+}
+
+/** How long a stall counts as new to the centre and carries the Baru tag (FR02). */
+export const NEW_STALL_DAYS = 30;
+
+/** True for a stall that joined the centre in the last 30 days. */
+export function isNewStall(joinedAt: string | null | undefined, nowMs: number = Date.now()): boolean {
+  if (!joinedAt) return false;
+  const age = nowMs - Date.parse(joinedAt);
+  return age >= 0 && age < NEW_STALL_DAYS * 24 * 60 * 60 * 1000;
 }
 
 /** "4.4" from the engine's exact average x 100, or null when unrated. */

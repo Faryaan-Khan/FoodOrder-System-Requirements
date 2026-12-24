@@ -48,7 +48,7 @@ describe('CT-SETUP-02 sample centre (FR21 fit 3 to 7, NFR04 fit 5)', () => {
       });
       await router.navigate('/account');
       const title = await waitFor(() => page().getByRole('heading', { level: 1, name: login.name }), { timeout: 4000 });
-      expect(title.closest('header')).toHaveTextContent(`${ROLE_WORDS[login.role]} · ${login.email}`);
+      expect(title.closest('header')).toHaveTextContent(`${ROLE_WORDS[login.role]}${login.email}`);
       // FR21 fit 6: sample accounts are not asked to change their password.
       expect(page().queryByText('Choose your own password')).not.toBeInTheDocument();
       await userEvent.click(await waitFor(() => page().getByRole('button', { name: 'Sign out' })));

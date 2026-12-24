@@ -1,6 +1,8 @@
 /* Structural layout only. The look arrives with the design direction. */
 .shell {
   min-height: 100dvh;
+  /* The tile strip bleeds to the window's edges; nothing scrolls sideways. */
+  overflow-x: clip;
   background: var(--bg);
   color: var(--fg);
 }
@@ -23,7 +25,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-4);
-  max-width: var(--content-max);
+  max-width: calc(var(--content-max) + 2 * var(--gutter));
   margin: 0 auto;
   padding: var(--sp-3) var(--gutter);
   border-bottom: var(--rule);
@@ -35,6 +37,14 @@
   min-height: var(--tap);
   display: inline-flex;
   align-items: center;
+}
+
+.navArea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
 }
 
 .nav {
@@ -51,20 +61,45 @@
   padding: 0 var(--sp-3);
   text-decoration: none;
 }
+/* Phones: the name and the language on one row, the links on the next, so all of them fit. */
+@media (max-width: 599px) {
+  .header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 var(--sp-3);
+    padding-block: var(--sp-1);
+  }
+  .navArea {
+    display: contents;
+  }
+  .nav {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    gap: 0;
+    margin-inline: calc(-1 * var(--sp-2));
+  }
+  .nav a {
+    padding: 0 var(--sp-2);
+  }
+}
+.nav a {
+  white-space: nowrap;
+}
 .active {
   text-decoration: underline;
   text-underline-offset: 6px;
 }
 
 .alert {
-  max-width: var(--content-max);
+  max-width: calc(var(--content-max) + 2 * var(--gutter));
   margin: var(--sp-3) auto 0;
   padding: var(--sp-3) var(--gutter);
   border: var(--rule);
 }
 
 .main {
-  max-width: var(--content-max);
+  max-width: calc(var(--content-max) + 2 * var(--gutter));
   margin: 0 auto;
   padding: var(--sp-5) var(--gutter) var(--sp-7);
 }

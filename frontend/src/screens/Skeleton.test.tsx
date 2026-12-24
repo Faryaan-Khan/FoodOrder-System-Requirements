@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { IDBFactory } from 'fake-indexeddb';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
@@ -56,7 +56,8 @@ describe('v0.2.0 skeleton screen (NFR08, NFR09)', () => {
     const { container } = await renderSkeleton(formattingOnlyCore());
     expect(await screen.findByText('Engine ready')).toBeInTheDocument();
     expect(screen.getByTestId('core-price')).toHaveTextContent('RM 12.90');
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    // The page itself offers nothing to press; the header's language switch is the only button.
+    expect(within(screen.getByRole('main')).queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
   });

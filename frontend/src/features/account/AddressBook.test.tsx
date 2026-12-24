@@ -98,16 +98,16 @@ describe('CT-ACC-01 delivery address book (FR11 fit 1, 3)', () => {
     await waitFor(() => expect(saved()).toEqual(['Hostel (default)', 'Faculty', 'Home']));
     // Remove asks first and says where the default goes; Keep leaves everything as it was.
     await userEvent.click(page().getByRole('button', { name: 'Remove Hostel' }));
-    let question = page().getByRole('group', { name: /^Remove Hostel\?/ });
-    expect(question).toHaveTextContent('Remove Hostel? Home becomes your default address.');
+    let question = page().getByRole('group', { name: /^Remove the Hostel address\?/ });
+    expect(question).toHaveTextContent('Remove the Hostel address? Home becomes your default address.');
     expect(within(question).getByRole('button', { name: 'Keep' })).toHaveFocus();
     await userEvent.click(within(question).getByRole('button', { name: 'Keep' }));
     expect(saved()).toEqual(['Hostel (default)', 'Faculty', 'Home']);
 
     await userEvent.click(page().getByRole('button', { name: 'Remove Hostel' }));
-    question = page().getByRole('group', { name: /^Remove Hostel\?/ });
+    question = page().getByRole('group', { name: /^Remove the Hostel address\?/ });
     await userEvent.click(within(question).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(saved()).toEqual(['Faculty', 'Home (default)']));
-    expect(page().getByRole('status')).toHaveTextContent('Removed Hostel.');
+    expect(page().getByRole('status')).toHaveTextContent('Your Hostel address has been removed.');
   });
 });

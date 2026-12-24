@@ -1,28 +1,30 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEngineState } from '../../app/EngineProvider';
 import { paths } from '../../app/paths';
-import type { Address, AddressInput, Session } from '../../engine/contract';
-import { Field } from '../../components/Field';
+import type { Address, Session } from '../../engine/contract';
 import { HandTag } from '../../components/HandTag';
 import form from '../../components/Form.module.css';
 import { useEngineData } from '../../hooks/useEngineData';
-import { useFocusFirstError } from '../../hooks/useFocusFirstError';
-import { formErrors, noErrors, type FormErrors } from '../../lib/formErrors';
+import { formErrors } from '../../lib/formErrors';
 import { duration, ease, exitFactor, useCalmMotion } from '../../motion';
+import { useT } from '../../i18n';
 import { Screen } from '../../screens/Screen';
 import { SignedIn } from '../auth/SignedIn';
+import { AddressForm } from './AddressForm';
 import styles from './AddressBook.module.css';
 
 /** Delivery addresses (FR11): add, edit, remove and choose the default one. */
 export default function AddressBook() {
-  return <SignedIn title="Delivery addresses">{(session) => <AddressPage session={session} />}</SignedIn>;
+  const t = useT();
+  return <SignedIn title={t('addr.title')}>{(session) => <AddressPage session={session} />}</SignedIn>;
 }
 
 function AddressPage({ session }: { session: Session }) {
   const engine = useEngineState();
   const calm = useCalmMotion();
+  const t = useT();
   const customer = session.account.role === 'customer';
   const addresses = useEngineData(customer ? `addresses:${session.account.id}` : null, (e) => e.listAddresses());
   const [editing, setEditing] = useState<string | 'new' | null>(null);
@@ -38,22 +40,22 @@ function AddressPage({ session }: { session: Session }) {
       setSaid({ text: done });
       addresses.reload();
     } catch (error) {
-      setProblem(formErrors(error).form);
+      setProblem(formErrors(error, t).form);
     }
   }
   const client = engine.status === 'ready' ? engine.engine : null;
 
   const back = (
     <Link to={paths.account} className={styles.back}>
-      <span aria-hidden="true">←</span> Your account
+      {t('addr.yourAccount')}
     </Link>
   );
 
   if (!customer) {
     return (
-      <Screen title="Delivery addresses" requirements={['FR11']} plaque={{ size: 'title' }}>
+      <Screen narrow title={t('addr.title')} requirements={['FR11']} plaque={{ size: 'title' }}>
         {back}
-        <p>Only customer accounts keep delivery addresses.</p>
+        <p>{t('addr.customersOnly')}</p>
       </Screen>
     );
   }
@@ -68,9 +70,10 @@ function AddressPage({ session }: { session: Session }) {
 
   return (
     <Screen
-      title="Delivery addresses"
+      narrow
+      title={t('addr.title')}
       requirements={['FR11']}
-      plaque={{ size: 'title', meta: <p>The default one is filled in for you at checkout.</p> }}
+      plaque={{ size: 'title', meta: <p>{t('addr.lead')}</p> }}
     >
       {back}
       <p role="status" className={said ? form.done : 'visually-hidden'}>
@@ -82,24 +85,22 @@ function AddressPage({ session }: { session: Session }) {
           {problem}
         </p>
       )}
-      {addresses.data && list.length === 0 && editing !== 'new' && (
-        <p className={form.lead}>No addresses yet. Add the place you order to most, like your hostel or office.</p>
-      )}
+      {addresses.data && list.length === 0 && editing !== 'new' && <p className={form.lead}>{t('addr.none')}</p>}
       {list.length > 0 && (
-        <ul className={styles.list} aria-label="Saved addresses">
+        <ul className={styles.list} aria-label={t('addr.saved')}>
           <AnimatePresence initial={false}>
             {list.map((address) => (
               <motion.li key={address.id} className={styles.row} layout={calm ? false : 'position'} {...move}>
                 {editing === address.id ? (
                   <div className={styles.editing}>
                     <AddressForm
-                      title={`Edit ${address.label}`}
+                      title={t('addr.edit', { label: address.label })}
                       address={address}
                       onCancel={() => setEditing(null)}
                       onSave={async (input) => {
                         await client!.updateAddress(address.id, input);
                         setEditing(null);
-                        setSaid({ text: `Saved ${input.label}.`, saved: true });
+                        setSaid({ text: t('addr.savedLabel', { label: input.label }), saved: true });
                         addresses.reload();
                       }}
                     />
@@ -113,9 +114,11 @@ function AddressPage({ session }: { session: Session }) {
                       setEditing(address.id);
                     }}
                     onMakeDefault={() =>
-                      act(() => client!.setDefaultAddress(address.id), `${address.label} is now your default address.`)
+                      act(() => client!.setDefaultAddress(address.id), t('addr.nowDefault', { label: address.label }))
                     }
-                    onRemove={() => act(() => client!.removeAddress(address.id), `Removed ${address.label}.`)}
+                    onRemove={() =>
+                      act(() => client!.removeAddress(address.id), t('addr.removed', { label: address.label }))
+                    }
                   />
                 )}
               </motion.li>
@@ -125,13 +128,13 @@ function AddressPage({ session }: { session: Session }) {
       )}
       {editing === 'new' ? (
         <AddressForm
-          title="Add an address"
+          title={t('addr.add')}
           firstOne={list.length === 0}
           onCancel={() => setEditing(null)}
           onSave={async (input) => {
             await client!.addAddress(input);
             setEditing(null);
-            setSaid({ text: `Saved ${input.label}.`, saved: true });
+            setSaid({ text: t('addr.savedLabel', { label: input.label }), saved: true });
             addresses.reload();
           }}
         />
@@ -145,7 +148,7 @@ function AddressPage({ session }: { session: Session }) {
               setEditing('new');
             }}
           >
-            Add an address
+            {t('addr.add')}
           </button>
         )
       )}
@@ -171,6 +174,7 @@ function AddressRow({
   const questionId = useId();
   const removeRef = useRef<HTMLButtonElement>(null);
   const keepRef = useRef<HTMLButtonElement>(null);
+  const t = useT();
   useEffect(() => {
     if (asking) keepRef.current?.focus();
   }, [asking]);
@@ -179,7 +183,7 @@ function AddressRow({
     <>
       <p className={styles.label}>
         {address.label}
-        {address.is_default && <span className={styles.default}>Default</span>}
+        {address.is_default && <span className={styles.default}>{t('addr.default')}</span>}
       </p>
       <address className={styles.lines}>
         {address.line1}
@@ -193,17 +197,22 @@ function AddressRow({
         {address.postcode} {address.city}
       </address>
       <div className={styles.actions}>
-        <button type="button" className={form.text} onClick={onEdit} aria-label={`Edit ${address.label}`}>
-          Edit
+        <button
+          type="button"
+          className={form.text}
+          onClick={onEdit}
+          aria-label={t('addr.edit', { label: address.label })}
+        >
+          {t('addr.editButton')}
         </button>
         {!address.is_default && (
           <button
             type="button"
             className={form.text}
             onClick={onMakeDefault}
-            aria-label={`Make ${address.label} the default`}
+            aria-label={t('addr.makeDefaultLabel', { label: address.label })}
           >
-            Make default
+            {t('addr.makeDefault')}
           </button>
         )}
         {!asking && (
@@ -212,9 +221,9 @@ function AddressRow({
             type="button"
             className={form.textDanger}
             onClick={() => setAsking(true)}
-            aria-label={`Remove ${address.label}`}
+            aria-label={t('addr.removeLabel', { label: address.label })}
           >
-            Remove
+            {t('addr.remove')}
           </button>
         )}
       </div>
@@ -222,12 +231,12 @@ function AddressRow({
       {asking && (
         <div className={styles.confirm} role="group" aria-labelledby={questionId}>
           <p id={questionId}>
-            Remove {address.label}?
-            {address.is_default && nextDefault && ` ${nextDefault} becomes your default address.`}
+            {t('addr.removeAsk', { label: address.label })}
+            {address.is_default && nextDefault && t('addr.becomesDefault', { label: nextDefault })}
           </p>
           <div className={form.actions}>
             <button type="button" className={form.textDanger} onClick={onRemove}>
-              Remove
+              {t('addr.remove')}
             </button>
             <button
               ref={keepRef}
@@ -238,119 +247,11 @@ function AddressRow({
                 requestAnimationFrame(() => removeRef.current?.focus());
               }}
             >
-              Keep
+              {t('addr.keep')}
             </button>
           </div>
         </div>
       )}
     </>
-  );
-}
-
-function AddressForm({
-  title,
-  address,
-  firstOne = false,
-  onSave,
-  onCancel,
-}: {
-  title: string;
-  address?: Address;
-  firstOne?: boolean;
-  onSave: (input: AddressInput) => Promise<void>;
-  onCancel: () => void;
-}) {
-  const [errors, setErrors] = useState<FormErrors>(noErrors);
-  const formRef = useFocusFirstError(errors);
-  const [busy, setBusy] = useState(false);
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const text = (name: string) => String(data.get(name) ?? '').trim();
-    setBusy(true);
-    setErrors(noErrors);
-    try {
-      await onSave({
-        label: text('label'),
-        line1: text('line1'),
-        line2: text('line2') || null,
-        postcode: text('postcode'),
-        city: text('city'),
-        make_default: data.get('make_default') === 'on',
-      });
-    } catch (error) {
-      setErrors(formErrors(error));
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form ref={formRef} className={form.form} onSubmit={submit} noValidate aria-label={title}>
-      <h2 className={styles.formTitle}>{title}</h2>
-      {errors.form && (
-        <p role="alert" className={form.problem}>
-          {errors.form}
-        </p>
-      )}
-      <Field
-        label="Name for this address"
-        name="label"
-        hint="Like Hostel, Office or Home."
-        defaultValue={address?.label}
-        required
-        error={errors.fields.label}
-      />
-      <Field
-        label="Address line 1"
-        name="line1"
-        autoComplete="address-line1"
-        defaultValue={address?.line1}
-        required
-        error={errors.fields.line1}
-      />
-      <Field
-        label="Address line 2 (optional)"
-        name="line2"
-        autoComplete="address-line2"
-        hint="Block, floor or unit."
-        defaultValue={address?.line2 ?? ''}
-        error={errors.fields.line2}
-      />
-      <div className={styles.postcode}>
-        <Field
-          label="Postcode"
-          name="postcode"
-          autoComplete="postal-code"
-          inputMode="numeric"
-          maxLength={5}
-          defaultValue={address?.postcode}
-          required
-          error={errors.fields.postcode}
-        />
-      </div>
-      <Field
-        label="Town or city"
-        name="city"
-        autoComplete="address-level2"
-        defaultValue={address?.city}
-        required
-        error={errors.fields.city}
-      />
-      {!firstOne && !address?.is_default && (
-        <label className={form.checkbox}>
-          <input type="checkbox" name="make_default" />
-          Use as my default address
-        </label>
-      )}
-      <div className={form.actions}>
-        <button type="submit" className={form.primary} disabled={busy}>
-          {busy ? 'Saving…' : 'Save address'}
-        </button>
-        <button type="button" className={form.text} onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
-    </form>
   );
 }

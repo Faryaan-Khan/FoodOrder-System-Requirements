@@ -32,45 +32,16 @@
   text-wrap: pretty;
 }
 
-.group {
-  margin-top: var(--sp-5);
-  max-width: 560px;
-  padding-top: var(--sp-3);
-  border-top: var(--rule);
-}
-.groupTitle {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--sp-3);
-  font-size: var(--fs-item);
-  font-weight: 700;
-}
-.rule {
-  font-size: var(--fs-small);
-  font-weight: 600;
-  color: var(--fg-muted);
-}
-.choices {
-  display: grid;
-  gap: var(--sp-2);
-  margin: var(--sp-2) 0 0;
-  padding: 0;
-  list-style: none;
-}
-.free {
-  display: block;
-}
-
-/* Written on the pad in ballpoint, the only handwriting on this screen. */
-.soon {
-  margin-top: var(--sp-5);
-  padding: var(--sp-2) var(--sp-4);
-  font-family: var(--font-hand);
-  font-size: var(--fs-hand);
-  line-height: 1.1;
-  color: var(--c-carbon);
-  background: repeating-linear-gradient(var(--c-enamel) 0 30px, var(--c-grout) 30px 31px);
-  border-radius: var(--r-tag);
-  transform: rotate(-0.6deg);
+/* From 1024px: what the dish is on the left, its choices on the right. */
+@media (min-width: 1024px) {
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--sp-6);
+    align-items: start;
+  }
+  .about {
+    position: sticky;
+    top: var(--sp-4);
+  }
 }

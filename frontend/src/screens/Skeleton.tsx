@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useEngineState } from '../app/EngineProvider';
 import type { EngineInfo } from '../engine/orderEngine';
+import { useT } from '../i18n';
 import { Screen } from './Screen';
 
 /**
@@ -10,6 +11,7 @@ import { Screen } from './Screen';
  */
 export default function Skeleton() {
   const state = useEngineState();
+  const t = useT();
   const engine = state.status === 'ready' ? state.engine : null;
   const [info, setInfo] = useState<EngineInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -29,27 +31,27 @@ export default function Skeleton() {
   const starting = state.status === 'starting' || (state.status === 'ready' && !info && !error);
 
   return (
-    <Screen title="Food Order: engine check" requirements={['NFR08', 'NFR09']}>
+    <Screen title={t('engineCheck.title')} requirements={['NFR08', 'NFR09']}>
       <section aria-labelledby="engine-heading">
-        <h2 id="engine-heading">Engine</h2>
+        <h2 id="engine-heading">{t('engineCheck.heading')}</h2>
         <p role="status" data-testid="engine-status">
-          {starting && 'Starting the engine…'}
-          {info && 'Engine ready'}
+          {starting && t('engineCheck.starting')}
+          {info && t('engineCheck.ready')}
         </p>
-        {state.status === 'failed' && <p role="alert">The engine could not start: {state.error.message}</p>}
+        {state.status === 'failed' && <p role="alert">{t('engineCheck.failed', { message: state.error.message })}</p>}
         {error && <p role="alert">{error}</p>}
         {info && (
           <dl>
-            <dt>Runs in</dt>
-            <dd>{info.host === 'worker' ? 'A Web Worker in this tab' : 'The main thread'}</dd>
-            <dt>Order rules</dt>
-            <dd>{info.core.kind === 'wasm' ? 'Rust core compiled to WebAssembly, loaded' : 'Test double'}</dd>
-            <dt>Engine version</dt>
-            <dd>{info.core.version ?? 'Not built'}</dd>
-            <dt>Price formatted by the Rust core</dt>
-            <dd data-testid="core-price">{info.core.sample_price ?? 'Not in this build'}</dd>
-            <dt>Storage</dt>
-            <dd>IndexedDB in this browser, schema version {info.storage.schema_version}</dd>
+            <dt>{t('engineCheck.runsIn')}</dt>
+            <dd>{info.host === 'worker' ? t('engineCheck.worker') : t('engineCheck.mainThread')}</dd>
+            <dt>{t('engineCheck.rules')}</dt>
+            <dd>{info.core.kind === 'wasm' ? t('engineCheck.wasm') : t('engineCheck.double')}</dd>
+            <dt>{t('engineCheck.version')}</dt>
+            <dd>{info.core.version ?? t('engineCheck.notBuilt')}</dd>
+            <dt>{t('engineCheck.price')}</dt>
+            <dd data-testid="core-price">{info.core.sample_price ?? t('engineCheck.notInBuild')}</dd>
+            <dt>{t('engineCheck.storage')}</dt>
+            <dd>{t('engineCheck.storageValue', { version: info.storage.schema_version })}</dd>
           </dl>
         )}
       </section>

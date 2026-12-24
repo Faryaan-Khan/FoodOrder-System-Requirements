@@ -2,7 +2,7 @@
 
 # Test Case Specification
 
-Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Part of the [Master Test Plan](test-plan.md); the reverse view is the [traceability matrix](traceability.md).
+Generated from `test-cases.yml` against requirements catalogue version 1.10.0. Part of the [Master Test Plan](test-plan.md); the reverse view is the [traceability matrix](traceability.md).
 
 | Prefix | Level |
 |---|---|
@@ -50,6 +50,9 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | [CT-CHECKOUT-01](#ct-checkout-01) | Checkout enables ordering only when ready | component | FR05 (1, 3), FR11 (2) | v0.5.0 |
 | [CT-CHECKOUT-02](#ct-checkout-02) | Payment step keeps card data out of storage and logs | component | FR09 (1, 2, 3), NFR04 (2) | v0.5.0 |
 | [UT-WEB-01](#ut-web-01) | Cart repository survives reloads and corrupted data | unit | NFR06 (1, 2), FR08 (4) | v0.5.0 |
+| [UT-WEB-02](#ut-web-02) | Language is chosen, remembered and set on the page | unit | FR22 (3, 4, 6) | v0.5.0 |
+| [UT-WEB-03](#ut-web-03) | Both message files have every key, filled in | unit | FR22 (7), NFR14 (1) | v0.5.0 |
+| [CT-I18N-01](#ct-i18n-01) | The language switch changes every word and keeps your place | component | FR22 (1, 2, 5) | v0.5.0 |
 | [ST-03](#st-03) | A customer customises, edits and places an order | system | FR04 (1), FR05 (3, 4), FR13 (1), FR09 (1) | v0.5.0 |
 | [ST-06](#st-06) | Secrets stay out of storage and the engine enforces roles | system | NFR04 (1, 2, 3), NFR12 (2) | v0.5.0 |
 | [UT-CORE-05](#ut-core-05) | Order state machine allows only forward transitions | unit | FR06 (2), FR12 (3), FR15 (2) | v0.6.0 |
@@ -96,6 +99,8 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | [AT-12](#at-12) | Interactive targets are large enough | system | NFR03 (1) | v0.3.0 |
 | [AT-13](#at-13) | Reflow at 320 px and 200 percent text | system | NFR03 (1), NFR07 (2) | v0.3.0 |
 | [AT-14](#at-14) | Status changes are announced to screen readers | system | NFR03 (1), FR06 (1) | v0.6.0 |
+| [AT-15](#at-15) | The language switch is accessible and sets the page language | system | FR22 (1, 6) | v0.5.0 |
+| [AT-16](#at-16) | No screen mixes the two languages | system | NFR14 (2, 3) | v1.0.0 |
 | [VT-01](#vt-01) | Visual baselines of key screens | system | NFR07 (2) | v0.3.0 |
 | [VT-02](#vt-02) | Built styles match the design tokens | unit | NFR03 (1) | v0.3.0 |
 | [CI-01](#ci-01) | main accepts changes only through passing pull requests | process | NFR08 (1) | v0.2.0 |
@@ -474,7 +479,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR04 fit 1, 5 |
 | Steps and data | Add an item; add an item from another stall and cancel; repeat and confirm. |
 | Expected result | Count and subtotal update at once; cancelling leaves the cart as it was; confirming replaces it with the new item. |
-| Automated in | `frontend/src/features/cart/CartDrawer.test.tsx` |
+| Automated in | `frontend/src/features/cart/Cart.test.tsx` |
 | First release | v0.5.0 |
 
 ### CT-CART-02
@@ -488,7 +493,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR08 fit 1, 2, 4 |
 | Steps and data | Change a quantity to 0, edit another line, unmount and remount the app. |
 | Expected result | The zero line disappears; totals update; the remounted app shows the same cart. |
-| Automated in | `frontend/src/features/cart/CartDrawer.test.tsx` |
+| Automated in | `frontend/src/features/cart/Cart.test.tsx` |
 | First release | v0.5.0 |
 
 ### CT-CART-03
@@ -502,7 +507,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR13 fit 1, 2 |
 | Steps and data | Open an item with a required size group and an add-on group with a maximum of 2. |
 | Expected result | The add button stays disabled until a size is chosen; a third add-on cannot be selected and the reason is stated. |
-| Automated in | `frontend/src/features/menu/ItemSheet.test.tsx` |
+| Automated in | `frontend/src/features/menu/ItemOrder.test.tsx` |
 | First release | v0.5.0 |
 
 ### CT-CHECKOUT-01
@@ -545,6 +550,48 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Steps and data | Save a cart and load it; store invalid JSON; store valid JSON with the wrong schema version; store an empty string. |
 | Expected result | A saved cart loads unchanged; every corrupted value yields an empty cart and no thrown error. |
 | Automated in | `frontend/src/features/cart/cartRepository.test.ts` |
+| First release | v0.5.0 |
+
+### UT-WEB-02
+
+**Language is chosen, remembered and set on the page**
+
+| Field | Value |
+|---|---|
+| Level | unit |
+| Technique | partition |
+| Verifies | FR22 fit 3, 4, 6 |
+| Steps and data | With no stored choice, start with browser languages ["ms"], ["ms-MY", "en"], ["en-GB", "ms"], ["zh-CN"] and []; store "ms", reload with the browser set to English; store a value that is neither "en" nor "ms". |
+| Expected result | A first language starting with "ms" gives Bahasa Melayu and anything else, including an empty list, gives English; a stored choice wins over the browser; an unknown stored value falls back to the browser rule; every change writes the choice to the device and sets document.documentElement.lang to "en" or "ms". |
+| Automated in | `frontend/src/i18n/language.test.ts` |
+| First release | v0.5.0 |
+
+### UT-WEB-03
+
+**Both message files have every key, filled in**
+
+| Field | Value |
+|---|---|
+| Level | unit |
+| Technique | guideline |
+| Verifies | FR22 fit 7; NFR14 fit 1 |
+| Steps and data | Run the key check on the real files; then on fixtures with a key only in English, a key only in Malay, an empty or whitespace-only value, and a value whose placeholders differ between the languages (for example "{count}" in one and none in the other). |
+| Expected result | The real files pass; each fixture fails the check with the key and file named, and the same check runs in the front-end CI job so a missing translation fails the build. |
+| Automated in | `frontend/scripts/check-messages.test.ts (check in frontend/scripts/check-messages.mjs)` |
+| First release | v0.5.0 |
+
+### CT-I18N-01
+
+**The language switch changes every word and keeps your place**
+
+| Field | Value |
+|---|---|
+| Level | component |
+| Technique | scenario |
+| Verifies | FR22 fit 1, 2, 5 |
+| Steps and data | On every route, find the language switch by its role and accessible name. On a stall menu with an item in the cart, switch to Bahasa Melayu; on the sign-in form with an email typed, switch back to English; spy on location.reload and on full-page navigation. |
+| Expected result | The switch is present on every route; interface text changes at once to the other language, except the hand-written tags Tutup, Habis, Baru and Siap, which stay in Malay; the route, scroll position, cart contents and typed input stay the same; no reload or full navigation happens; stall names, dish names and descriptions are identical in both languages. In English each hand-written tag is marked translate="no", hidden from screen readers and followed by its meaning in English (Closed, Sold out, New, Done), so a screen reader never reads the Malay word. |
+| Automated in | `frontend/src/i18n/LanguageSwitch.test.tsx` |
 | First release | v0.5.0 |
 
 ### ST-03
@@ -1190,6 +1237,34 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Expected result | A polite live region's text changes once per status change. |
 | Automated in | `frontend/e2e/a11y/live-region.spec.ts` |
 | First release | v0.6.0 |
+
+### AT-15
+
+**The language switch is accessible and sets the page language**
+
+| Field | Value |
+|---|---|
+| Level | system |
+| Technique | guideline |
+| Verifies | FR22 fit 1, 6 |
+| Steps and data | In a real browser, open the stall list, a stall menu, sign in and the account screen in each language; reach the switch by keyboard only; run axe on each screen in each language. |
+| Expected result | The switch is reachable by Tab and works with Enter or Space, its name and each option are announced in the current language, the html lang attribute is "en" or "ms" to match, and axe finds no serious or critical problem in either language. |
+| Automated in | `frontend/e2e/a11y/language.spec.ts` |
+| First release | v0.5.0 |
+
+### AT-16
+
+**No screen mixes the two languages**
+
+| Field | Value |
+|---|---|
+| Level | system |
+| Technique | scenario |
+| Verifies | NFR14 fit 2, 3 |
+| Steps and data | Visit every route in each language with the sample centre loaded. Collect the visible text, leaving out elements marked translate="no" (stall-entered names and descriptions, and the hand-written tags Tutup, Habis, Baru and Siap). Compare it with the strings that exist only in the other language's message file. List every translate="no" element and check it is one of those two kinds. Read each date, time and price shown. |
+| Expected result | No string from the other language's file appears on any screen; the only translate="no" text is stall-entered content or one of the four tags, so the exception can't hide interface text; dates use the chosen language's format (for example "Isnin" and "Monday"); times stay in Asia/Kuala_Lumpur; every price reads RM followed by two decimals in both languages. |
+| Automated in | `frontend/e2e/language.spec.ts` |
+| First release | v1.0.0 |
 
 ### VT-01
 

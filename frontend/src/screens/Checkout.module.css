@@ -1,0 +1,131 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  margin-bottom: var(--sp-3);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+.layout {
+  display: grid;
+  gap: var(--sp-5);
+}
+.details {
+  min-width: 0;
+  transition: opacity var(--d-quick) var(--e-out);
+}
+/* The page steps back while the sheet is being torn off. */
+.dim {
+  opacity: 0.45;
+}
+.where {
+  margin-bottom: var(--sp-5);
+}
+
+.choices {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.choices legend {
+  margin-bottom: var(--sp-2);
+  padding: 0;
+  color: var(--c-kopi);
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+.none {
+  margin-bottom: var(--sp-3);
+}
+/* The whole row picks the choice: the label's hit area covers it. */
+.choice {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+  border-top: var(--rule);
+}
+.choice input {
+  position: relative;
+  z-index: 1;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.choice label {
+  font-weight: 700;
+}
+.choice label::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+.choice p {
+  grid-column: 2;
+  color: var(--fg-muted);
+  font-size: var(--fs-small);
+}
+
+.card {
+  max-width: 28rem;
+  padding: var(--sp-3) 0 0 calc(22px + var(--sp-3));
+}
+.practice {
+  margin-bottom: var(--sp-4);
+}
+.small {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+/* Place order stays at the thumb on phones. */
+.place {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin: 0 calc(-1 * var(--gutter)) calc(-1 * var(--sp-7));
+  padding: var(--sp-2) var(--gutter) max(var(--sp-3), env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: var(--rule);
+}
+.place > button {
+  width: 100%;
+  min-height: 52px;
+}
+.place > p {
+  margin-bottom: var(--sp-2);
+}
+.why {
+  font-weight: 600;
+}
+
+/* From 1024px: the choices on the left, the pad and Place order on the right. */
+@media (min-width: 1024px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-rows: auto 1fr;
+    gap: var(--sp-4) var(--sp-6);
+    align-items: start;
+  }
+  .details {
+    grid-row: 1 / span 2;
+  }
+  .pad,
+  .place {
+    grid-column: 2;
+  }
+  .place {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+}
+.small > * {
+  grid-template-columns: minmax(0, 1fr);
+}

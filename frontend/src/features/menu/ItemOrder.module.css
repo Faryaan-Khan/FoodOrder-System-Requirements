@@ -1,0 +1,109 @@
+.form {
+  max-width: 560px;
+  margin-top: var(--sp-4);
+}
+.group {
+  min-width: 0;
+  margin: 0 0 var(--sp-4);
+  padding: var(--sp-3) 0 0;
+  border: 0;
+  border-top: var(--rule);
+}
+.group legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: var(--sp-1);
+}
+.groupTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--sp-3);
+  font-size: var(--fs-item);
+  font-weight: 700;
+}
+.group legend + * {
+  clear: both;
+}
+.rule,
+.hint {
+  color: var(--fg-muted);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+.hint {
+  font-weight: 400;
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: var(--tap);
+}
+.choice input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.choice:has(input:disabled) {
+  color: var(--fg-muted);
+}
+.full {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.noteField {
+  display: grid;
+  gap: var(--sp-1);
+  padding-top: var(--sp-3);
+  border-top: var(--rule);
+}
+.noteField label {
+  font-size: var(--fs-item);
+  font-weight: 700;
+}
+.noteField input {
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  border: 1.5px solid var(--c-muted);
+  border-radius: var(--r-control);
+  background: var(--surface);
+}
+
+/* Quantity and Add stay at the thumb while the choices scroll. */
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin: var(--sp-5) calc(-1 * var(--gutter)) calc(-1 * var(--sp-7));
+  padding: var(--sp-2) var(--gutter) max(var(--sp-3), env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: var(--rule);
+}
+.why {
+  margin-bottom: var(--sp-2);
+  font-weight: 600;
+}
+.addRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+.add {
+  padding: 0 var(--sp-3);
+}
+@media (min-width: 1024px) {
+  .form {
+    margin-top: 0;
+  }
+  .bar {
+    margin: var(--sp-4) 0 0;
+    padding: var(--sp-3) 0;
+  }
+}

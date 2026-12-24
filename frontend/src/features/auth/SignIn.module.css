@@ -28,6 +28,7 @@
   background: var(--c-stool);
 }
 
+/* The form, then the sample sign-ins under it; side by side from 1024px. */
 .layout {
   display: grid;
   gap: var(--sp-5);
@@ -35,6 +36,7 @@
 @media (min-width: 1024px) {
   .layout {
     grid-template-columns: minmax(0, 28rem) minmax(0, 1fr);
+    column-gap: var(--sp-7);
     align-items: start;
   }
 }
@@ -62,10 +64,15 @@
   font-weight: 700;
 }
 .role {
+  grid-column: 1;
   color: var(--c-kopi);
+  font-size: var(--fs-small);
 }
 .detail {
   grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--sp-4);
   color: var(--fg-muted);
   font-size: var(--fs-small);
   overflow-wrap: anywhere;
@@ -73,5 +80,5 @@
 }
 .samples button {
   grid-column: 2;
-  grid-row: 1 / span 2;
+  grid-row: 1 / span 3;
 }

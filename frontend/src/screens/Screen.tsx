@@ -5,14 +5,19 @@ import styles from './Screen.module.css';
 
 type Props = {
   title: string;
+  /** A form or account screen: one 720px column, centred, on a laptop. */
+  narrow?: boolean;
+  /** The heading is a name someone typed in (a stall or a dish), shown as entered in every language (FR22). */
+  entered?: boolean;
   /** The browser tab's title, when it should differ from the heading. */
   documentTitle?: string;
   /** Requirement ids this screen serves, for traceability. */
   requirements?: string[];
   /**
-   * Shows the heading on an enamel plaque hung over a strip of wall tiles, the
-   * way a kopitiam stall shows its name. `badge` sits to the left of the
-   * heading, `meta` under it.
+   * Shows a strip of wall tiles across the top with the heading on the ground
+   * under it, the way a kopitiam stall shows its name. `badge` (the plate)
+   * sits to the left of the heading and hangs over the strip's trim, `meta`
+   * goes under the heading.
    */
   plaque?: { badge?: ReactNode; meta?: ReactNode; size?: 'display' | 'title' };
   /**
@@ -25,20 +30,30 @@ type Props = {
 };
 
 /** Sets the document title and renders the page heading, which takes focus after a navigation. */
-export function Screen({ title, documentTitle, requirements = [], plaque, fadeAroundBadge = false, children }: Props) {
+export function Screen({
+  title,
+  narrow = false,
+  entered = false,
+  documentTitle,
+  requirements = [],
+  plaque,
+  fadeAroundBadge = false,
+  children,
+}: Props) {
   const calm = useCalmMotion();
   const fade = fadeAroundBadge && !calm;
   // Two pages can be mounted for a moment during a transition, so ids must be unique.
   const headingId = useId();
 
   useEffect(() => {
-    document.title = `${documentTitle ?? title} · Food Order`;
+    document.title = `${documentTitle ?? title} | Food Order`;
   }, [title, documentTitle]);
 
   const heading = (
     <h1
       id={headingId}
       tabIndex={-1}
+      translate={entered ? 'no' : undefined}
       className={plaque ? (plaque.size === 'title' ? styles.titleSize : styles.displaySize) : undefined}
     >
       {title}
@@ -46,7 +61,11 @@ export function Screen({ title, documentTitle, requirements = [], plaque, fadeAr
   );
 
   return (
-    <section aria-labelledby={headingId} data-requirements={requirements.join(' ') || undefined}>
+    <section
+      aria-labelledby={headingId}
+      className={narrow ? styles.form : undefined}
+      data-requirements={requirements.join(' ') || undefined}
+    >
       {plaque ? (
         <header className={styles.signboard}>
           <FadeIn on={fade} className="tile-band" aria-hidden="true" />

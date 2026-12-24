@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { setMotionSetting } from '../motion';
@@ -19,7 +19,7 @@ describe('app shell', () => {
     renderApp('/', await loadedEngine());
     expect(await screen.findByRole('heading', { level: 1, name: 'Medan Selera Seri Pagi' })).toBeInTheDocument();
     expect(screen.getAllByRole('main')).toHaveLength(1);
-    await waitFor(() => expect(document.title).toBe('Stalls · Food Order'));
+    await waitFor(() => expect(document.title).toBe('Stalls | Food Order'));
   });
 
   it('sends the old stall address to the stall list', async () => {
@@ -117,5 +117,20 @@ describe('settings', () => {
     renderApp('/settings', await startTestEngine());
     await userEvent.click(await screen.findByRole('link', { name: 'How the ordering system runs in this browser' }));
     expect(await screen.findByRole('heading', { name: 'Food Order: engine check' })).toBeInTheDocument();
+  });
+
+  it('credits each sample dish photo with its author and licence', async () => {
+    renderApp('/settings', await startTestEngine());
+    const credits = within(await screen.findByRole('region', { name: 'Photos in the sample centre' }));
+    expect(credits.getAllByRole('listitem')).toHaveLength(6);
+    expect(credits.getByRole('link', { name: 'Satay' })).toHaveAttribute(
+      'href',
+      'https://commons.wikimedia.org/wiki/File:Chicken_satay_86.jpg',
+    );
+    expect(credits.getByText(/photo by Alpha from Melbourne, Australia/)).toBeInTheDocument();
+    expect(credits.getAllByRole('link', { name: 'CC BY-SA 4.0' })[0]).toHaveAttribute(
+      'href',
+      'https://creativecommons.org/licenses/by-sa/4.0/',
+    );
   });
 });

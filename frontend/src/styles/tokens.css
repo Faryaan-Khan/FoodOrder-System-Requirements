@@ -6,20 +6,22 @@
  */
 :root {
   /* Colour: customer surfaces (marble, enamel, tiles) */
-  --c-paper: #f4f4f0; /* marble-white ground */
-  --c-paper-shade: #e9eae5; /* marble grey: hover, header band, skeletons */
+  --c-paper: #f2f4f4; /* cool marble-white ground, no cream */
+  --c-paper-shade: #e6eaea; /* marble grey: hover, header band, skeletons */
   --c-ink: #1c1f1c; /* 15.1:1 on paper */
   --c-muted: #5b5f59; /* 5.9:1 on paper, 5.4:1 on paper-shade */
   --c-stool: #256b4c; /* primary action, tile green; 5.8:1 on paper, white on it 6.2:1 */
   --c-leaf: #4f7a28; /* vegetarian and vegan tags; 4.6:1 on paper */
   --c-kunyit: #e5a118; /* focus ring and warnings only */
-  --c-on-stool: #fbfbf7;
+  --c-on-stool: #fcfdfd;
 
-  --c-enamel: #fbfbf7; /* new: plates, order pad, raised rows */
+  --c-enamel: #fcfdfd; /* new: plates, order pad, raised rows */
   --c-tile: #2e7d5b; /* new: wall tile pattern only, never text */
   --c-grout: #cfe0d6; /* new: tile grout lines */
   --c-chilli: #c42a1f; /* new: spicy tag, errors; 5.2:1 on paper, white on it 5.5:1 */
   --c-carbon: #2b3f9f; /* new: handwriting and carbon copy ink; 8.2:1 on paper */
+  --c-pad-rule: #bfd3ea; /* ruled lines on the order pad */
+  --c-pad-carbon: #eaeef8; /* the carbon copy's paper; carbon ink on it 7.8:1 */
   --c-kopi: #5b3a21; /* new: plate fallback initials, prices on the pad; 9.2:1 on paper */
   --c-board: #121110; /* new: number board background */
   --c-board-led: #ff3b2e; /* new: number board digits; 5.3:1 on board */
@@ -82,10 +84,11 @@
   --rule-dashed: 1.5px dotted rgb(28 31 28 / 0.35); /* price leaders */
   --shadow-lift: 0 14px 30px -18px rgb(28 31 28 / 0.45); /* the only shadow: order pad and open sheets */
   --tile-size: 22px; /* new: one wall tile */
-  --tile-band: 56px; /* new: tile strip height, 72px from 768px */
+  --tile-trim: 6px; /* solid trim along the bottom of the tile strip */
+  --tile-band: calc(var(--tile-size) * 3); /* tile strip height: whole tiles only, 4 rows from 768px */
 
   /* Layout */
-  --content-max: 1240px;
+  --content-max: 1120px; /* the page column from 1024px; 720px from 768px */
   --gutter: 16px;
   --tap: 44px;
   --focus: 3px solid var(--c-carbon); /* carbon blue: 8.2:1 on paper, agreed in review */
@@ -107,7 +110,12 @@
 @media (min-width: 768px) {
   :root {
     --gutter: 24px;
-    --tile-band: 72px;
+    --tile-band: calc(var(--tile-size) * 4);
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  :root {
+    --content-max: 720px;
   }
 }
 @media (min-width: 1280px) {
@@ -116,9 +124,12 @@
   }
 }
 
-/* The wall tile strip: two-colour check with grout, pure CSS. */
+/* The wall tile strip: two-colour check with grout, pure CSS. It holds whole
+   rows of tiles and ends on a solid green trim, like the edge course of a
+   kopitiam wall, so no part-tile shows at the bottom. */
 .tile-band {
-  height: var(--tile-band);
+  height: calc(var(--tile-band) + var(--tile-trim));
+  border-bottom: var(--tile-trim) solid var(--c-stool);
   background:
     linear-gradient(90deg, var(--c-grout) 2px, transparent 2px) 0 0 / var(--tile-size) var(--tile-size),
     linear-gradient(var(--c-grout) 2px, transparent 2px) 0 0 / var(--tile-size) var(--tile-size),

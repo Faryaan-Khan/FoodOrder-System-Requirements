@@ -25,6 +25,30 @@
   color: var(--fg-muted);
 }
 
+/* The header plate and an owner's photo open the photo full size. */
+.plateButton,
+.photoButton {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: var(--r-plate);
+  cursor: zoom-in;
+}
+.photoButton {
+  width: 100%;
+  max-width: 720px;
+  border-radius: var(--r-sheet);
+}
+.plateButton:focus-visible [data-plate] > * {
+  transform: rotate(8deg);
+}
+@media (hover: hover) {
+  .plateButton:hover [data-plate] > * {
+    transform: rotate(8deg);
+  }
+}
+
 .photo {
   width: 100%;
   max-width: 720px;
@@ -182,4 +206,101 @@
   margin-top: var(--sp-1);
   font-size: var(--fs-small);
   color: var(--fg-muted);
+}
+
+/* From 1024px: section rail, dishes, order pad. Below that the rail and the
+   pad are hidden and the bar above the dishes does the rail's job. */
+.rail,
+.pad {
+  display: none;
+}
+.dishes {
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  .menuLayout {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr) 320px;
+    gap: var(--sp-6);
+    align-items: start;
+    margin-top: var(--sp-5);
+  }
+  /* Fixed columns, so a one-section menu with no rail keeps the dishes in the middle. */
+  .rail {
+    grid-column: 1;
+  }
+  .dishes {
+    grid-column: 2;
+  }
+  .pad {
+    grid-column: 3;
+  }
+  /* One section needs no rail: the dishes start at the page's left edge. */
+  .noRail {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+  .noRail .dishes {
+    grid-column: 1;
+  }
+  .noRail .pad {
+    grid-column: 2;
+  }
+  .bar {
+    display: none;
+  }
+  .rail {
+    display: block;
+    position: sticky;
+    top: var(--sp-4);
+    /* The first link's words sit level with the first section's heading. */
+    margin-top: -9px;
+  }
+  .rail ul {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rail a {
+    display: flex;
+    align-items: center;
+    min-height: var(--tap);
+    color: var(--fg-muted);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .rail a:hover {
+    color: var(--fg);
+  }
+  .rail a[aria-current='location'] {
+    color: var(--accent-ink);
+    font-weight: 800;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+  .section {
+    max-width: 600px;
+  }
+  .section:first-child,
+  .bar + .section {
+    margin-top: 0;
+  }
+  .pad {
+    display: block;
+    position: sticky;
+    top: var(--sp-4);
+  }
+}
+.padButton {
+  margin-top: var(--sp-3);
+}
+.padEmpty {
+  color: var(--fg-muted);
+}
+
+/* Open, and closing within the hour. */
+.soon {
+  color: var(--danger);
+  font-weight: 600;
 }

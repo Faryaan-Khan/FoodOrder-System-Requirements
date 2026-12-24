@@ -4,14 +4,15 @@
   color: var(--fg-muted);
 }
 
-/* Two ways in, side by side from 768px, stacked on a phone. */
+/* Two ways in: one under the other on a phone, side by side from 1024px. */
 .choices {
   display: grid;
   gap: var(--sp-5);
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .choices {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--sp-6);
     align-items: start;
   }
 }

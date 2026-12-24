@@ -1,23 +1,23 @@
-/* The wall tile strip with an enamel plaque hung over its lower edge by 24px. */
+/* The wall tile strip, then the heading on the ground under it. On screens
+   with a plate, only the round plate hangs over the trim. */
 .signboard {
   margin: calc(-1 * var(--sp-5)) calc(-1 * var(--gutter)) var(--sp-4);
 }
 
 .plaque {
   position: relative;
-  margin: -24px var(--gutter) 0;
-  padding: var(--sp-3) 16px;
-  background: var(--c-enamel);
-  border-radius: var(--r-sheet);
-  max-width: max-content;
+  margin: var(--sp-4) var(--gutter) 0;
 }
 
 .withBadge {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
+  align-items: start;
   gap: 16px;
-  max-width: none;
+}
+/* The plate hangs 28px over the tile strip's trim. */
+.withBadge > :first-child {
+  margin-top: calc(-1 * var(--sp-4) - 28px);
 }
 
 .displaySize,
@@ -42,4 +42,32 @@
 }
 .meta p + p {
   margin-top: 2px;
+}
+
+/* The page column is centred; the tile strip still runs edge to edge. */
+.signboard {
+  margin-inline: 0;
+}
+.signboard > :global(.tile-band) {
+  margin-inline: calc(50% - 50vw);
+}
+.plaque {
+  margin-inline: 0;
+}
+
+/* Forms and account screens: one 720px column from 1024px, centred in the
+   page column, with the heading's plaque at the column's left edge. */
+@media (min-width: 1024px) {
+  /* The column's contents keep to 720px; the signboard's tile strip still
+     runs from window edge to window edge, measured from the page column. */
+  .form > :not(.signboard) {
+    max-width: 720px;
+    margin-inline: auto;
+  }
+  .form .plaque {
+    margin-left: max(0px, calc((100% - 720px) / 2));
+  }
+  .meta {
+    margin-top: var(--sp-2);
+  }
 }

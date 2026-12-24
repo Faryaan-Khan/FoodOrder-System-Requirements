@@ -3,25 +3,28 @@ import { NavLink, ScrollRestoration, useLocation, useNavigationType, useOutlet }
 import { focusPageHeading, RouteTransition } from '../motion';
 import { useEngineState } from './EngineProvider';
 import { SessionProvider, useSession } from './SessionProvider';
+import { CartLink } from '../features/cart/CartLink';
+import { CartProvider } from '../features/cart/CartProvider';
 import { sharedStall } from '../lib/sharedPlate';
+import { LanguageSwitch, useT, type MessageKey } from '../i18n';
 import { paths } from './paths';
 import styles from './Layout.module.css';
 
-// Cart and orders join the bar when ordering opens (v0.5.0).
-const nav = [
-  { to: paths.home, label: 'Stalls', end: true },
-  { to: paths.settings, label: 'Settings' },
+const nav: { to: string; label: MessageKey; end?: boolean }[] = [
+  { to: paths.home, label: 'nav.stalls', end: true },
+  { to: paths.settings, label: 'nav.settings' },
 ];
 
 /** Account when signed in, Sign in when not; nothing until the tab knows which. */
 function AccountLink() {
   const { status, session } = useSession();
+  const t = useT();
   if (status === 'checking') return null;
   const to = session ? paths.account : paths.signIn;
   return (
     <li>
       <NavLink to={to} className={({ isActive }) => (isActive ? styles.active : undefined)}>
-        {session ? 'Account' : 'Sign in'}
+        {session ? t('nav.account') : t('nav.signIn')}
       </NavLink>
     </li>
   );
@@ -31,7 +34,9 @@ function AccountLink() {
 export function Layout() {
   return (
     <SessionProvider>
-      <Shell />
+      <CartProvider>
+        <Shell />
+      </CartProvider>
     </SessionProvider>
   );
 }
@@ -43,6 +48,7 @@ function Shell() {
   // its own screen while it fades, instead of re-rendering the new route.
   const outlet = useOutlet();
   const engine = useEngineState();
+  const t = useT();
   const night = location.pathname.startsWith(paths.kitchen) || location.pathname.startsWith(paths.admin);
   const firstLoad = useRef(true);
   // Each change of page is a new visit, even back to a page still fading out.
@@ -62,13 +68,13 @@ function Shell() {
   return (
     <div className={styles.shell} data-surface={night ? 'night' : 'paper'}>
       <a className={styles.skip} href="#main">
-        Skip to content
+        {t('nav.skip')}
       </a>
       <header className={styles.header}>
         <NavLink to={paths.home} className={styles.brand}>
-          Food Order
+          {t('app.name')}
         </NavLink>
-        <nav aria-label="Main">
+        <nav aria-label={t('nav.main')} className={styles.navArea}>
           <ul className={styles.nav}>
             {nav.map((item) => (
               <li key={item.to}>
@@ -77,18 +83,19 @@ function Shell() {
                   end={item.end}
                   className={({ isActive }) => (isActive ? styles.active : undefined)}
                 >
-                  {item.label}
+                  {t(item.label)}
                 </NavLink>
               </li>
             ))}
             <AccountLink />
+            <CartLink activeClass={styles.active} />
           </ul>
+          <LanguageSwitch />
         </nav>
       </header>
       {engine.status === 'failed' && (
         <p role="alert" className={styles.alert}>
-          The ordering system couldn't start in this browser. Try reloading, or a different browser if you're in private
-          browsing.
+          {t('engine.failed')}
         </p>
       )}
       {/* New pages open at the top; Back and Forward return to where you were. */}

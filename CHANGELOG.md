@@ -6,6 +6,37 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-24
+
+Cart and checkout. Customers can order: choose a dish's options, fill a cart,
+check out to an address and pay with cash on delivery or a practice card. The
+app also speaks Bahasa Melayu and has a laptop layout.
+
+### Added
+
+- Add a dish to the cart with its options, a quantity and a note; adding from a second stall asks before it replaces the cart (FR04, FR13). (#91)
+- A cart on an order pad: change quantities and notes, remove dishes or clear it, with the totals updated as you go; the cart survives a reload (FR08, NFR06). (#91)
+- Check out to a saved or new address and pay with cash on delivery or a practice card, which is checked in the page and never stored (FR05, FR09, NFR04). (#91)
+- An order confirmation and a list of your orders. (#91)
+- Engine rules for the cart and checkout in the Rust core: option choices, line prices, merging lines, cart edits, stored-cart recovery, pricing with the service fee, card format checks and placing an order with a price-change guard (FR04, FR05, FR08, FR09, FR13, NFR04, NFR05, NFR06). (#60)
+- Every screen in English and Bahasa Melayu (FR22, NFR14). (#77, #81)
+- A laptop layout in one centred column, with two columns of stalls and a menu rail. (#83)
+- Each open stall shows when it closes, in red in the last hour. (#84)
+- A photo of each sample stall's dish, which opens full size with its photographer credited. (#84, #90)
+- The Baru tag on stalls that joined in the last 30 days (FR02). (#90)
+- A fixed review address for unreleased work, built from the `staging` branch. (#75)
+- A relative-path build of the app for previews inside a frame. (#76)
+
+### Changed
+
+- Sign-in, set-up, dish, account and Settings screens use the full laptop width. (#84)
+- Plainer wording, no dots between words and a new page ground in place of cream. (#82)
+- Back links say where they go. (#90)
+
+### Fixed
+
+- The tile strip ends on whole tiles and a trim, with the heading below it. (#78)
+
 ## [0.4.0] - 2026-12-23
 
 Accounts. A new browser opens on first-run set-up, and customers can create an
@@ -102,7 +133,8 @@ system must do, how it is designed and how it will be verified.
 
 - FR14: the kitchen queue groups orders as New, Accepted, Preparing and Ready (change request CR-04).
 
-[Unreleased]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.1.0...v0.2.0
