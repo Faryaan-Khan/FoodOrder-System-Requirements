@@ -25,6 +25,30 @@
   color: var(--fg-muted);
 }
 
+/* The header plate and an owner's photo open the photo full size. */
+.plateButton,
+.photoButton {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: var(--r-plate);
+  cursor: zoom-in;
+}
+.photoButton {
+  width: 100%;
+  max-width: 720px;
+  border-radius: var(--r-sheet);
+}
+.plateButton:focus-visible [data-plate] > * {
+  transform: rotate(8deg);
+}
+@media (hover: hover) {
+  .plateButton:hover [data-plate] > * {
+    transform: rotate(8deg);
+  }
+}
+
 .photo {
   width: 100%;
   max-width: 720px;

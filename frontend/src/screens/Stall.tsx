@@ -1,18 +1,19 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigationType, useParams } from 'react-router';
 import { motion } from 'motion/react';
 import type { EngineEvent, Menu, MenuItem, StallSummary } from '../engine/contract';
 import { useEngineData } from '../hooks/useEngineData';
-import { stallStatus } from '../lib/labels';
+import { isNewStall, stallStatus } from '../lib/labels';
 import { plateFrom, sharedStall, type PlateRect } from '../lib/sharedPlate';
 import { formatSen } from '../lib/money';
 import { useI18n, useT } from '../i18n';
 import { duration, ease, useCalmMotion } from '../motion';
 import { paths } from '../app/paths';
 import { DietTags } from '../components/DietTags';
-import { SAMPLE_ART_PREFIX } from '../components/dishArt';
+import { SAMPLE_ART_PREFIX, fullPictureUrl, pictureCredit, pictureUrl } from '../components/dishArt';
 import { HandTag } from '../components/HandTag';
 import { Plate } from '../components/Plate';
+import { PhotoViewer } from '../components/PhotoViewer';
 import { Rating } from '../components/Rating';
 import { Screen } from './Screen';
 import styles from './Stall.module.css';
@@ -102,6 +103,17 @@ function StallScreen({
   const words = useI18n();
   const { t } = words;
   const status = stallStatus(stall.open_state, words);
+  const fullPhoto = pictureUrl(stall.image_url) ? fullPictureUrl(stall.image_url) : null;
+  const ownPhoto = stall.image_url && !stall.image_url.startsWith(SAMPLE_ART_PREFIX) ? stall.image_url : null;
+  const [viewing, setViewing] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
+  const plateButton = useRef<HTMLButtonElement>(null);
+  const bannerButton = useRef<HTMLButtonElement>(null);
+  const openFrom = (button: HTMLButtonElement | null) => {
+    opener.current = button;
+    setViewing(true);
+  };
+  const plate = <Plate name={stall.name} imageUrl={stall.image_url} size="header" from={from} />;
   return (
     <Screen
       title={stall.name}
@@ -110,12 +122,25 @@ function StallScreen({
       fadeAroundBadge={arrivedWithPlate}
       plaque={{
         size: 'title',
-        badge: <Plate name={stall.name} imageUrl={stall.image_url} size="header" from={from} />,
+        // Tapping the plate opens the stall's photo full size, so people can see the food.
+        badge: fullPhoto ? (
+          <button
+            ref={plateButton}
+            type="button"
+            className={styles.plateButton}
+            aria-label={t('photo.open', { name: stall.name })}
+            onClick={() => openFrom(plateButton.current)}
+          >
+            {plate}
+          </button>
+        ) : (
+          plate
+        ),
         meta: (
           <>
             <p>
               <span translate="no">{stall.cuisine}</span>,{' '}
-              <Rating avgX100={stall.rating_avg_x100} count={stall.rating_count} />
+              <Rating avgX100={stall.rating_avg_x100} count={stall.rating_count} isNew={isNewStall(stall.joined_at)} />
             </p>
             <p>{t('common.etaFee', { n: stall.eta_minutes, fee: formatSen(stall.delivery_fee_sen) })}</p>
             {!status.closed && status.text && (
@@ -134,11 +159,28 @@ function StallScreen({
         </p>
       )}
       {/* An owner's own photo runs wide here; a sample stall's small shipped photo stays on its plate. */}
-      {stall.image_url && !stall.image_url.startsWith(SAMPLE_ART_PREFIX) && (
-        <img src={stall.image_url} alt="" className={styles.photo} />
+      {ownPhoto && (
+        <button
+          ref={bannerButton}
+          type="button"
+          className={styles.photoButton}
+          aria-label={t('photo.open', { name: stall.name })}
+          onClick={() => openFrom(bannerButton.current)}
+        >
+          <img src={ownPhoto} alt="" className={styles.photo} />
+        </button>
+      )}
+      {viewing && fullPhoto && (
+        <PhotoViewer
+          src={fullPhoto}
+          alt={t('photo.alt', { name: stall.name })}
+          credit={pictureCredit(stall.image_url)}
+          opener={opener}
+          onClose={() => setViewing(false)}
+        />
       )}
       <Link to={paths.home} className={styles.back}>
-        <span aria-hidden="true">←</span> {t('stall.allStalls')}
+        {t('stall.allStalls')}
       </Link>
       {children}
     </Screen>

@@ -116,6 +116,12 @@ export interface StallSummary {
   open_state: OpenState;
   /** Union of tags on available items, used by the filters (FR07). */
   dietary_tags: DietaryTag[];
+  /**
+   * When the stall joined the centre. The card marks it Baru (new) for its
+   * first 30 days (FR02). Missing or null for stalls added before the date
+   * was kept.
+   */
+  joined_at?: IsoDateTime | null;
 }
 
 export interface Stall extends StallSummary {

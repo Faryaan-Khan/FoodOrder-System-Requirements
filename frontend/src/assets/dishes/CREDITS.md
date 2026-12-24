@@ -4,8 +4,9 @@ The sample centre shows one photo per stall. Each file here is a square crop,
 scaled to 256 by 256 pixels, of a photo on Wikimedia Commons. Each crop keeps
 the licence of its original. The cendol photo is wider than it is tall, so
 its square is filled out above and below with a blurred copy of the same photo.
-The app lists the same credits on the Settings
-screen.
+Each `-large.jpg` file is the whole photo, scaled to at most 960 pixels
+wide, for the full-size view on the stall page. The app lists the same
+credits on the Settings screen.
 
 | File               | Dish           | Photo by                        | Licence                                                         | Original                                                                                                                                |
 | ------------------ | -------------- | ------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
