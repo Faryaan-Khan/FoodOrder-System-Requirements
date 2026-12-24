@@ -75,6 +75,16 @@ function AccountPage({ session }: { session: Session }) {
       ) : (
         <>
           {customer && <AddressSummary accountId={account.id} />}
+          {customer && (
+            <section className={form.section} aria-labelledby="orders-heading">
+              <h2 id="orders-heading" className={form.sectionTitle}>
+                {t('screen.orders')}
+              </h2>
+              <Link to={paths.orders} className={form.secondary}>
+                {t('account.seeOrders')}
+              </Link>
+            </section>
+          )}
           <section className={form.section} aria-labelledby="password-heading">
             <h2 id="password-heading" className={form.sectionTitle}>
               {t('account.password')}

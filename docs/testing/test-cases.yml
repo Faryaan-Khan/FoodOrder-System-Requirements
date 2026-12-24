@@ -342,7 +342,7 @@ cases:
     verifies: {FR04: [1, 5]}
     steps: Add an item; add an item from another stall and cancel; repeat and confirm.
     expected: Count and subtotal update at once; cancelling leaves the cart as it was; confirming replaces it with the new item.
-    where: frontend/src/features/cart/CartDrawer.test.tsx
+    where: frontend/src/features/cart/Cart.test.tsx
     release: v0.5.0
 
   - id: CT-CART-02
@@ -352,7 +352,7 @@ cases:
     verifies: {FR08: [1, 2, 4]}
     steps: Change a quantity to 0, edit another line, unmount and remount the app.
     expected: The zero line disappears; totals update; the remounted app shows the same cart.
-    where: frontend/src/features/cart/CartDrawer.test.tsx
+    where: frontend/src/features/cart/Cart.test.tsx
     release: v0.5.0
 
   - id: CT-CART-03
@@ -362,7 +362,7 @@ cases:
     verifies: {FR13: [1, 2]}
     steps: Open an item with a required size group and an add-on group with a maximum of 2.
     expected: The add button stays disabled until a size is chosen; a third add-on cannot be selected and the reason is stated.
-    where: frontend/src/features/menu/ItemSheet.test.tsx
+    where: frontend/src/features/menu/ItemOrder.test.tsx
     release: v0.5.0
 
   - id: CT-CHECKOUT-01

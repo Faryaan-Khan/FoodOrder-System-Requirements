@@ -479,7 +479,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.10.0. P
 | Verifies | FR04 fit 1, 5 |
 | Steps and data | Add an item; add an item from another stall and cancel; repeat and confirm. |
 | Expected result | Count and subtotal update at once; cancelling leaves the cart as it was; confirming replaces it with the new item. |
-| Automated in | `frontend/src/features/cart/CartDrawer.test.tsx` |
+| Automated in | `frontend/src/features/cart/Cart.test.tsx` |
 | First release | v0.5.0 |
 
 ### CT-CART-02
@@ -493,7 +493,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.10.0. P
 | Verifies | FR08 fit 1, 2, 4 |
 | Steps and data | Change a quantity to 0, edit another line, unmount and remount the app. |
 | Expected result | The zero line disappears; totals update; the remounted app shows the same cart. |
-| Automated in | `frontend/src/features/cart/CartDrawer.test.tsx` |
+| Automated in | `frontend/src/features/cart/Cart.test.tsx` |
 | First release | v0.5.0 |
 
 ### CT-CART-03
@@ -507,7 +507,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.10.0. P
 | Verifies | FR13 fit 1, 2 |
 | Steps and data | Open an item with a required size group and an add-on group with a maximum of 2. |
 | Expected result | The add button stays disabled until a size is chosen; a third add-on cannot be selected and the reason is stated. |
-| Automated in | `frontend/src/features/menu/ItemSheet.test.tsx` |
+| Automated in | `frontend/src/features/menu/ItemOrder.test.tsx` |
 | First release | v0.5.0 |
 
 ### CT-CHECKOUT-01

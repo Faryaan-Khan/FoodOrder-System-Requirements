@@ -1,0 +1,30 @@
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin: var(--sp-5) calc(-1 * var(--gutter)) calc(-1 * var(--sp-7));
+  padding: var(--sp-2) var(--gutter) max(var(--sp-3), env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: var(--rule);
+}
+.link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--sp-3);
+  min-height: 52px;
+  padding: var(--sp-1) var(--sp-4);
+  border-radius: var(--r-control);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* From 1024px the order pad beside the menu does this job. */
+@media (min-width: 1024px) {
+  .bar {
+    display: none;
+  }
+}

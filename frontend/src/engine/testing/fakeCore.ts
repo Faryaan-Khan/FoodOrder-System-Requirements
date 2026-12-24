@@ -508,8 +508,21 @@ export function createFakeCore(): FosCore {
         ? ok(null)
         : err('validation_failed'),
 
-    luhn_valid: () => true,
-    card_expiry_valid: () => true,
+    luhn_valid: (number) => {
+      const digits = number.replace(/[ -]/g, '');
+      if (!/^\d{12,19}$/.test(digits)) return false;
+      const sum = [...digits].reverse().reduce((total, d, i) => {
+        const n = Number(d) * (i % 2 ? 2 : 1);
+        return total + (n > 9 ? n - 9 : n);
+      }, 0);
+      return sum % 10 === 0;
+    },
+    card_expiry_valid: (month, year, now) => {
+      if (month < 1 || month > 12) return false;
+      const full = year < 100 ? 2000 + year : year;
+      const today = new Date(Date.parse(now) + 8 * 3_600_000); // Malaysian calendar
+      return full * 12 + month >= today.getUTCFullYear() * 12 + today.getUTCMonth() + 1;
+    },
     format_myr: (sen) => `RM ${(sen / 100).toFixed(2)}`,
   };
   return core;

@@ -1,22 +1,14 @@
 import { Link, useParams } from 'react-router';
-import type { EngineEvent, OptionGroup } from '../engine/contract';
+import type { EngineEvent } from '../engine/contract';
 import { useEngineData } from '../hooks/useEngineData';
 import { formatSen } from '../lib/money';
-import { useT, type Translate } from '../i18n';
+import { useT } from '../i18n';
 import { paths } from '../app/paths';
 import { DietTags } from '../components/DietTags';
 import { HandTag } from '../components/HandTag';
-import { PriceLine } from '../components/PriceLine';
+import { ItemOrder } from '../features/menu/ItemOrder';
 import { Screen } from './Screen';
 import styles from './Item.module.css';
-
-/** "Pick 1", "Optional, up to 2", "Pick 1 to 3" for an option group (FR04). */
-function groupRule(t: Translate, group: OptionGroup): string {
-  if (group.min_select === 0)
-    return group.max_select === 1 ? t('item.optional') : t('item.optionalUpTo', { max: group.max_select });
-  if (group.min_select === group.max_select) return t('item.pick', { n: group.min_select });
-  return t('item.pickRange', { min: group.min_select, max: group.max_select });
-}
 
 /** A dish's page: what it is, what it costs and what you can choose with it (FR03, FR04, FR07). */
 export default function Item() {
@@ -85,27 +77,7 @@ export default function Item() {
           <DietTags tags={item.tags} />
         </div>
         <div className={styles.options}>
-          {item.option_groups.map((group) => (
-            <section key={group.id} className={styles.group} aria-labelledby={`g-${group.id}`}>
-              <h2 id={`g-${group.id}`} className={styles.groupTitle}>
-                <span translate="no">{group.name}</span> <span className={styles.rule}>{groupRule(t, group)}</span>
-              </h2>
-              <ul className={styles.choices}>
-                {group.choices.map((choice) => (
-                  <li key={choice.id}>
-                    {choice.price_delta_sen > 0 ? (
-                      <PriceLine name={<span translate="no">{choice.name}</span>} sen={choice.price_delta_sen} plus />
-                    ) : (
-                      <span className={styles.free} translate="no">
-                        {choice.name}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-          <p className={styles.soon}>{t('item.soon')}</p>
+          <ItemOrder item={item} menu={menu.data} />
         </div>
       </div>
     </Screen>
