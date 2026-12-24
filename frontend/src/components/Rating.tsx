@@ -1,15 +1,17 @@
+import { useT } from '../i18n';
 import { ratingText } from '../lib/labels';
 import { HandTag } from './HandTag';
 import styles from './Rating.module.css';
 
 /** "★ 4.4 (128)", or the hand tag "Baru" and "No ratings yet" for a new stall (FR02). */
 export function Rating({ avgX100, count }: { avgX100: number | null; count: number }) {
+  const t = useT();
   const rating = ratingText(avgX100);
   if (!rating) {
     return (
       <span>
         <HandTag word="Baru" />
-        No ratings yet
+        {t('rating.none')}
       </span>
     );
   }
@@ -18,9 +20,7 @@ export function Rating({ avgX100, count }: { avgX100: number | null; count: numb
       <span aria-hidden="true">
         <span className={styles.star}>★</span> {rating} ({count})
       </span>
-      <span className="visually-hidden">
-        Rated {rating} out of 5 from {count} {count === 1 ? 'rating' : 'ratings'}
-      </span>
+      <span className="visually-hidden">{t('rating.spoken', { rating, count })}</span>
     </span>
   );
 }

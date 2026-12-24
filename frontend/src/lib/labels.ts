@@ -1,21 +1,25 @@
 import type { DietaryTag, OpenState } from '../engine/contract';
+import type { Translate } from '../i18n';
 
-/** Words shown for engine values, kept in one place. */
-export const tagLabel: Record<DietaryTag, string> = {
-  halal: 'Halal',
-  vegetarian: 'Vegetarian',
-  vegan: 'Vegan',
-  spicy: 'Spicy',
-  contains_nuts: 'Contains nuts',
-  contains_seafood: 'Contains seafood',
-};
+/** Words shown for engine values, in the chosen language. */
+export const tagLabel = (t: Translate, tag: DietaryTag): string => t(`tag.${tag}`);
 
 /** The diet filters offered on the stall list (FR07), in the order shown. */
 export const dietFilters: DietaryTag[] = ['halal', 'vegetarian', 'vegan', 'spicy'];
 
+// Times are always Malaysian time; only the words follow the language (NFR14).
 const TIME_ZONE = 'Asia/Kuala_Lumpur';
-const clock = new Intl.DateTimeFormat('en-MY', { timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit' });
-const weekday = new Intl.DateTimeFormat('en-MY', { timeZone: TIME_ZONE, weekday: 'long' });
+type Locale = 'en-MY' | 'ms-MY';
+const clocks = new Map<Locale, Intl.DateTimeFormat>();
+const weekdays = new Map<Locale, Intl.DateTimeFormat>();
+const clockFor = (locale: Locale) =>
+  clocks.get(locale) ??
+  clocks
+    .set(locale, new Intl.DateTimeFormat(locale, { timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit' }))
+    .get(locale)!;
+const weekdayFor = (locale: Locale) =>
+  weekdays.get(locale) ??
+  weekdays.set(locale, new Intl.DateTimeFormat(locale, { timeZone: TIME_ZONE, weekday: 'long' })).get(locale)!;
 const dayKey = new Intl.DateTimeFormat('en-CA', {
   timeZone: TIME_ZONE,
   year: 'numeric',
@@ -23,9 +27,9 @@ const dayKey = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
-/** "7:00 am", in Malaysian time whatever the device's zone. */
-export function timeOfDay(iso: string): string {
-  return clock
+/** "7:00 am" (or "7:00 PG"), in Malaysian time whatever the device's zone. */
+export function timeOfDay(iso: string, locale: Locale = 'en-MY'): string {
+  return clockFor(locale)
     .format(new Date(iso))
     .replace(/\u202f|\u00a0/g, ' ')
     .toLowerCase();
@@ -41,20 +45,25 @@ export type StallStatus = {
 
 const HOUR_MS = 60 * 60 * 1000;
 
-export function stallStatus(state: OpenState, now: Date = new Date()): StallStatus {
+export type StatusWords = { t: Translate; locale: Locale };
+
+export function stallStatus(state: OpenState, words: StatusWords, now: Date = new Date()): StallStatus {
+  const { t, locale } = words;
   if (state.kind === 'open') {
     const left = new Date(state.closes_at).getTime() - now.getTime();
-    return { closed: false, text: left <= HOUR_MS ? `Closes ${timeOfDay(state.closes_at)}` : null };
+    return {
+      closed: false,
+      text: left <= HOUR_MS ? t('status.closes', { time: timeOfDay(state.closes_at, locale) }) : null,
+    };
   }
-  if (state.kind === 'paused') return { closed: true, text: 'Not taking orders right now' };
-  if (!state.opens_at) return { closed: true, text: 'Closed today' };
+  if (state.kind === 'paused') return { closed: true, text: t('status.paused') };
+  if (!state.opens_at) return { closed: true, text: t('status.closedToday') };
   const opens = new Date(state.opens_at);
   const sameDay = dayKey.format(opens) === dayKey.format(now);
+  const time = timeOfDay(state.opens_at, locale);
   return {
     closed: true,
-    text: sameDay
-      ? `Opens ${timeOfDay(state.opens_at)}`
-      : `Opens ${weekday.format(opens)} ${timeOfDay(state.opens_at)}`,
+    text: sameDay ? t('status.opens', { time }) : t('status.opensDay', { day: weekdayFor(locale).format(opens), time }),
   };
 }
 

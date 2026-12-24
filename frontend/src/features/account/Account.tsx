@@ -11,20 +11,22 @@ import { forgetEngineData, useEngineData } from '../../hooks/useEngineData';
 import { useFocusFirstError } from '../../hooks/useFocusFirstError';
 import { HandTag } from '../../components/HandTag';
 import { formErrors, noErrors, type FormErrors } from '../../lib/formErrors';
+import { useT, type MessageKey } from '../../i18n';
 import { Screen } from '../../screens/Screen';
 import { SignedIn } from '../auth/SignedIn';
 import styles from './Account.module.css';
 
-const ROLE_NAMES: Record<Role, string> = {
-  customer: 'Customer',
-  kitchen: 'Kitchen staff',
-  owner: 'Stall owner',
-  admin: 'Administrator',
+const ROLE_NAMES: Record<Role, MessageKey> = {
+  customer: 'role.customer',
+  kitchen: 'role.kitchen',
+  owner: 'role.owner',
+  admin: 'role.admin',
 };
 
 /** The signed-in person's own page: addresses, password, sign out, and deleting the account (FR01, FR11, NFR05). */
 export default function Account() {
-  return <SignedIn title="Your account">{(session) => <AccountPage session={session} />}</SignedIn>;
+  const t = useT();
+  return <SignedIn title={t('account.title')}>{(session) => <AccountPage session={session} />}</SignedIn>;
 }
 
 function AccountPage({ session }: { session: Session }) {
@@ -33,6 +35,7 @@ function AccountPage({ session }: { session: Session }) {
   const { setSession, leaving } = useSession();
   const navigate = useNavigate();
   const customer = account.role === 'customer';
+  const t = useT();
 
   async function signOut() {
     if (engine.status !== 'ready') return;
@@ -48,13 +51,13 @@ function AccountPage({ session }: { session: Session }) {
   return (
     <Screen
       title={account.name}
-      documentTitle="Your account"
+      documentTitle={t('account.title')}
       requirements={['FR01', 'FR11', 'FR21', 'NFR05']}
       plaque={{
         size: 'title',
         meta: (
           <p>
-            {ROLE_NAMES[account.role]} · {account.email}
+            {t(ROLE_NAMES[account.role])} · {account.email}
           </p>
         ),
       }}
@@ -62,9 +65,9 @@ function AccountPage({ session }: { session: Session }) {
       {account.must_change_password ? (
         <section aria-labelledby="password-heading">
           <h2 id="password-heading" className={form.sectionTitle}>
-            Choose your own password
+            {t('account.choosePassword')}
           </h2>
-          <p className={form.lead}>Your account was made with a temporary password. Choose your own to carry on.</p>
+          <p className={form.lead}>{t('account.tempPassword')}</p>
           <PasswordForm />
         </section>
       ) : (
@@ -72,7 +75,7 @@ function AccountPage({ session }: { session: Session }) {
           {customer && <AddressSummary accountId={account.id} />}
           <section className={form.section} aria-labelledby="password-heading">
             <h2 id="password-heading" className={form.sectionTitle}>
-              Password
+              {t('account.password')}
             </h2>
             <PasswordForm />
           </section>
@@ -80,14 +83,11 @@ function AccountPage({ session }: { session: Session }) {
           {customer && (
             <section className={form.section} aria-labelledby="delete-heading">
               <h2 id="delete-heading" className={form.sectionTitle}>
-                Delete your account
+                {t('account.deleteHeading')}
               </h2>
-              <p className={form.lead}>
-                Removes your account, addresses and cart from this browser. Stalls keep your past orders without your
-                name, email or address.
-              </p>
+              <p className={form.lead}>{t('account.deleteLead')}</p>
               <Link to={paths.deleteAccount} className={form.textDanger}>
-                Delete my account
+                {t('account.deleteLink')}
               </Link>
             </section>
           )}
@@ -95,7 +95,7 @@ function AccountPage({ session }: { session: Session }) {
       )}
       <div className={styles.signOut}>
         <button type="button" className={form.secondary} onClick={signOut}>
-          Sign out
+          {t('account.signOut')}
         </button>
       </div>
     </Screen>
@@ -106,23 +106,24 @@ function AddressSummary({ accountId }: { accountId: string }) {
   const addresses = useEngineData(`addresses:${accountId}`, (e) => e.listAddresses());
   const list = addresses.data ?? [];
   const main = list.find((a) => a.is_default);
+  const t = useT();
   return (
     <section aria-labelledby="addresses-heading">
       <h2 id="addresses-heading" className={form.sectionTitle}>
-        Delivery addresses
+        {t('account.addresses')}
       </h2>
       {addresses.data &&
         (main ? (
           <p className={styles.summary}>
-            <strong>{main.label}, your default</strong>
+            <strong>{t('account.yourDefault', { label: main.label })}</strong>
             {main.line1}, {main.postcode} {main.city}
-            {list.length > 1 && ` · ${list.length - 1} more saved`}
+            {list.length > 1 && t('account.moreSaved', { n: list.length - 1 })}
           </p>
         ) : (
-          <p className={styles.summary}>No addresses saved yet.</p>
+          <p className={styles.summary}>{t('account.noAddresses')}</p>
         ))}
       <Link to={paths.addresses} className={form.secondary}>
-        {list.length > 0 ? 'Manage addresses' : 'Add an address'}
+        {list.length > 0 ? t('account.manageAddresses') : t('account.addAddress')}
       </Link>
     </section>
   );
@@ -135,6 +136,7 @@ function PasswordForm() {
   const formRef = useFocusFirstError(errors);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const t = useT();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -153,7 +155,7 @@ function PasswordForm() {
       setSaved(true);
       target.reset();
     } catch (error) {
-      setErrors(formErrors(error, { invalid_credentials: "That isn't your current password." }));
+      setErrors(formErrors(error, t, { invalid_credentials: 'account.wrongCurrent' }));
     } finally {
       setBusy(false);
     }
@@ -169,11 +171,11 @@ function PasswordForm() {
       {saved && (
         <p role="status" className={form.done}>
           <HandTag word="Siap" />
-          Password changed. Other devices signed in to this account will need to sign in again.
+          {t('account.passwordChanged')}
         </p>
       )}
       <Field
-        label="Current password"
+        label={t('account.currentPassword')}
         name="current"
         type="password"
         autoComplete="current-password"
@@ -181,16 +183,16 @@ function PasswordForm() {
         error={errors.fields.current_password}
       />
       <Field
-        label="New password"
+        label={t('account.newPassword')}
         name="next"
         type="password"
         autoComplete="new-password"
-        hint="At least 8 characters."
+        hint={t('field.passwordHint')}
         required
         error={errors.fields.new_password}
       />
       <button type="submit" className={form.primary} disabled={busy}>
-        {busy ? 'Changing…' : 'Change password'}
+        {busy ? t('account.changing') : t('account.changePassword')}
       </button>
     </form>
   );
@@ -204,6 +206,7 @@ function SampleCentre() {
   const navigate = useNavigate();
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<string>();
+  const t = useT();
   if (!centre.data?.sample_loaded) return null;
 
   async function remove() {
@@ -215,16 +218,16 @@ function SampleCentre() {
       setSession(null);
       void navigate(paths.setUp, { replace: true });
     } catch (error) {
-      setProblem(formErrors(error).form);
+      setProblem(formErrors(error, t).form);
     }
   }
 
   return (
     <section className={form.section} aria-labelledby="sample-heading">
       <h2 id="sample-heading" className={form.sectionTitle}>
-        Sample centre
+        {t('account.sampleHeading')}
       </h2>
-      <p className={form.lead}>This browser is running the sample centre. Remove it to set up your own.</p>
+      <p className={form.lead}>{t('account.sampleLead')}</p>
       {problem && (
         <p role="alert" className={form.problem}>
           {problem}
@@ -232,22 +235,19 @@ function SampleCentre() {
       )}
       {asking ? (
         <div className={styles.confirm} role="group" aria-labelledby="sample-confirm">
-          <p id="sample-confirm">
-            This deletes every sample stall, menu, account and order in this browser, and signs everyone out. It can't
-            be undone.
-          </p>
+          <p id="sample-confirm">{t('account.sampleConfirm')}</p>
           <div className={form.actions}>
             <button type="button" className={form.danger} onClick={remove}>
-              Remove sample centre
+              {t('account.removeSample')}
             </button>
             <button type="button" className={form.text} onClick={() => setAsking(false)}>
-              Keep it
+              {t('account.keepIt')}
             </button>
           </div>
         </div>
       ) : (
         <button type="button" className={form.secondary} onClick={() => setAsking(true)}>
-          Remove sample centre…
+          {t('account.removeSampleAsk')}
         </button>
       )}
     </section>

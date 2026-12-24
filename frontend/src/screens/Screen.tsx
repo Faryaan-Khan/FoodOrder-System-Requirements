@@ -5,6 +5,8 @@ import styles from './Screen.module.css';
 
 type Props = {
   title: string;
+  /** The heading is a name someone typed in (a stall or a dish), shown as entered in every language (FR22). */
+  entered?: boolean;
   /** The browser tab's title, when it should differ from the heading. */
   documentTitle?: string;
   /** Requirement ids this screen serves, for traceability. */
@@ -26,7 +28,15 @@ type Props = {
 };
 
 /** Sets the document title and renders the page heading, which takes focus after a navigation. */
-export function Screen({ title, documentTitle, requirements = [], plaque, fadeAroundBadge = false, children }: Props) {
+export function Screen({
+  title,
+  entered = false,
+  documentTitle,
+  requirements = [],
+  plaque,
+  fadeAroundBadge = false,
+  children,
+}: Props) {
   const calm = useCalmMotion();
   const fade = fadeAroundBadge && !calm;
   // Two pages can be mounted for a moment during a transition, so ids must be unique.
@@ -40,6 +50,7 @@ export function Screen({ title, documentTitle, requirements = [], plaque, fadeAr
     <h1
       id={headingId}
       tabIndex={-1}
+      translate={entered ? 'no' : undefined}
       className={plaque ? (plaque.size === 'title' ? styles.titleSize : styles.displaySize) : undefined}
     >
       {title}

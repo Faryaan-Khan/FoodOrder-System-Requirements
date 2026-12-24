@@ -80,13 +80,15 @@ describe('CT-BROWSE-01 stall rows (FR02 fit 3, 4)', () => {
     expect(lists).toHaveLength(2);
     expect(closedHeading.compareDocumentPosition(lists[1]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const closed = within(lists[1]!).getAllByRole('link');
-    expect(closed.map((l) => l.getAttribute('aria-label'))).toEqual(
-      expect.arrayContaining([
-        "Kak Nor's Nasi Lemak, closed, Opens Tuesday 7:00 am",
-        'Mamak Ali, closed, Opens 6:00 pm',
-        'Pak Mat Satay, closed, Opens 5:00 pm',
-      ]),
-    );
+    // Each closed row's name is its visible text, so it reads the stall and when it opens (WCAG 2.5.3).
+    const names = closed.map((l) => l.textContent ?? '');
+    for (const [stall, opens] of [
+      ["Kak Nor's Nasi Lemak", 'Opens Tuesday 7:00 am'],
+      ['Mamak Ali', 'Opens 6:00 pm'],
+      ['Pak Mat Satay', 'Opens 5:00 pm'],
+    ]) {
+      expect(names.some((n) => n.includes(stall!) && n.includes(opens!))).toBe(true);
+    }
     // A closed stall's menu still opens, read-only (FR02 fit 4).
     await openStall('Mamak Ali');
     expect(page().getByText(/Opens 6:00 pm\. You can look at the menu; ordering opens then\./)).toBeInTheDocument();
@@ -173,16 +175,24 @@ describe('CT-BROWSE-02 stall menu (FR03 fit 1, 2, 3, 4)', () => {
 
   it("CT-BROWSE-02 shows the stall's signboard from the tapped row while its menu is still loading", async () => {
     const engine = await sampleEngine();
-    renderApp('/', engine, 'full');
+    // A menu that never arrives once the list is up: the header must not wait for it.
+    // The engine client forwards every call to the worker, so the stall goes on a wrapper.
+    let stallMenus = false;
+    const stalled = new Proxy(engine, {
+      get: (target, prop, receiver) =>
+        prop === 'getMenu' && stallMenus ? () => new Promise(() => {}) : Reflect.get(target, prop, receiver),
+    });
+    renderApp('/', stalled, 'full');
     await listOf(6);
-    // A menu that never arrives: the header must not wait for it.
-    engine.getMenu = () => new Promise(() => {});
+    stallMenus = true;
     await userEvent.click(page().getByRole('link', { name: /^Pak Mat Satay/ }));
     await waitFor(() => expect(page().getByRole('heading', { level: 1 })).toHaveTextContent('Pak Mat Satay'));
     const header = page().getByRole('banner');
     expect(within(header).getByText('PM')).toBeInTheDocument(); // the plate came across with the row
     expect(header).toHaveTextContent(/min · RM \d+\.\d\d delivery/);
-    expect(page().getByRole('status')).toHaveTextContent('Loading the menu');
+    expect(await page().findByRole('status')).toHaveTextContent('Loading the menu');
+    // Give a real menu time to arrive, so the check below proves it was held back.
+    await new Promise((resolve) => setTimeout(resolve, 300));
     expect(page().queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
   });
 

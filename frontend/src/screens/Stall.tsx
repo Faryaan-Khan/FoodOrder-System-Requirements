@@ -6,6 +6,7 @@ import { useEngineData } from '../hooks/useEngineData';
 import { stallStatus } from '../lib/labels';
 import { plateFrom, sharedStall, type PlateRect } from '../lib/sharedPlate';
 import { formatSen } from '../lib/money';
+import { useI18n, useT } from '../i18n';
 import { duration, ease, useCalmMotion } from '../motion';
 import { paths } from '../app/paths';
 import { DietTags } from '../components/DietTags';
@@ -27,6 +28,7 @@ export default function Stall() {
   // The stall row that was tapped, if any: read once, so the header can be
   // drawn on the first frame. The plate only moves on a fresh tap, not when
   // Back, Forward or a reload brings back the old history entry.
+  const t = useT();
   const [handed] = useState(() => sharedStall(location.state, stallId));
   const [from] = useState(() => (navigation === 'PUSH' ? plateFrom(location.state) : null));
   const menu = useEngineData(
@@ -40,10 +42,10 @@ export default function Stall() {
 
   if (menu.error?.code === 'not_found') {
     return (
-      <Screen title="Stall not found" requirements={['FR03']}>
-        <p className={styles.note}>This stall isn't in the centre any more.</p>
+      <Screen title={t('stall.notFound')} requirements={['FR03']}>
+        <p className={styles.note}>{t('stall.gone')}</p>
         <Link to={paths.home} className={styles.back}>
-          Back to all stalls
+          {t('stall.backAll')}
         </Link>
       </Screen>
     );
@@ -51,22 +53,22 @@ export default function Stall() {
 
   const problem = menu.error && (
     <div className={styles.problem} role="alert">
-      <p>Couldn't load this menu.</p>
+      <p>{t('stall.menuFailed')}</p>
       <button type="button" className={styles.textButton} onClick={menu.reload}>
-        Try again
+        {t('common.tryAgain')}
       </button>
     </div>
   );
   const loading = !menu.data && !menu.error && (
     <p role="status" className="visually-hidden">
-      Loading the menu
+      {t('stall.loading')}
     </p>
   );
 
   const stall = menu.data?.stall ?? handed;
   if (!stall) {
     return (
-      <Screen title="Stall menu" requirements={['FR03']}>
+      <Screen title={t('stall.menuTitle')} requirements={['FR03']}>
         {problem}
         {loading}
       </Screen>
@@ -96,10 +98,13 @@ function StallScreen({
   from: PlateRect | null;
   children: ReactNode;
 }) {
-  const status = stallStatus(stall.open_state);
+  const words = useI18n();
+  const { t } = words;
+  const status = stallStatus(stall.open_state, words);
   return (
     <Screen
       title={stall.name}
+      entered
       requirements={['FR03', 'FR13', 'FR17', 'NFR10']}
       fadeAroundBadge={arrivedWithPlate}
       plaque={{
@@ -108,10 +113,12 @@ function StallScreen({
         meta: (
           <>
             <p>
-              {stall.cuisine} · <Rating avgX100={stall.rating_avg_x100} count={stall.rating_count} />
+              <span translate="no">{stall.cuisine}</span> ·{' '}
+              <Rating avgX100={stall.rating_avg_x100} count={stall.rating_count} />
             </p>
             <p>
-              {stall.eta_minutes} min · {formatSen(stall.delivery_fee_sen)} delivery
+              {t('common.min', { n: stall.eta_minutes })} ·{' '}
+              {t('common.delivery', { fee: formatSen(stall.delivery_fee_sen) })}
             </p>
           </>
         ),
@@ -121,13 +128,13 @@ function StallScreen({
         <p className={styles.closedNote}>
           <HandTag word="Tutup" />
           {stall.open_state.kind === 'paused'
-            ? 'Not taking orders right now.'
-            : `${status.text}. You can look at the menu; ordering opens then.`}
+            ? t('stall.pausedNote')
+            : t('stall.closedNote', { status: status.text ?? '' })}
         </p>
       )}
       {stall.image_url && <img src={stall.image_url} alt="" className={styles.photo} />}
       <Link to={paths.home} className={styles.back}>
-        <span aria-hidden="true">←</span> All stalls
+        <span aria-hidden="true">←</span> {t('stall.allStalls')}
       </Link>
       {children}
     </Screen>
@@ -135,11 +142,12 @@ function StallScreen({
 }
 
 function MenuSections({ menu }: { menu: Menu }) {
+  const t = useT();
   const sections = menu.sections.filter((s) => s.items.length > 0);
   return (
     <>
       {sections.length > 1 && <SectionBar sections={sections.map((s) => ({ id: s.id, name: s.name }))} />}
-      {sections.length === 0 && <p className={styles.note}>This stall hasn't put up its menu yet.</p>}
+      {sections.length === 0 && <p className={styles.note}>{t('stall.noMenu')}</p>}
       {sections.map((section) => (
         <section
           key={section.id}
@@ -147,7 +155,7 @@ function MenuSections({ menu }: { menu: Menu }) {
           aria-labelledby={`h-${section.id}`}
           className={styles.section}
         >
-          <h2 id={`h-${section.id}`} className={styles.sectionTitle} tabIndex={-1}>
+          <h2 id={`h-${section.id}`} className={styles.sectionTitle} tabIndex={-1} translate="no">
             {section.name}
           </h2>
           <ul className={styles.items}>
@@ -164,16 +172,23 @@ function MenuSections({ menu }: { menu: Menu }) {
 }
 
 function ItemRow({ item, stallId }: { item: MenuItem; stallId: string }) {
+  const t = useT();
   const content = (
     <>
       <span className={styles.itemText}>
-        <span className={styles.itemName}>{item.name}</span>
-        {item.description && <span className={styles.description}>{item.description}</span>}
+        <span className={styles.itemName} translate="no">
+          {item.name}
+        </span>
+        {item.description && (
+          <span className={styles.description} translate="no">
+            {item.description}
+          </span>
+        )}
         <DietTags tags={item.tags} />
         {!item.available && (
           <span className={styles.soldOut}>
             <HandTag word="Habis" />
-            Sold out
+            {t('stall.soldOut')}
           </span>
         )}
       </span>
@@ -206,6 +221,7 @@ function ItemRow({ item, stallId }: { item: MenuItem; stallId: string }) {
 function SectionBar({ sections }: { sections: { id: string; name: string }[] }) {
   const [current, setCurrent] = useState(sections[0]?.id);
   const calm = useCalmMotion();
+  const t = useT();
 
   useEffect(() => {
     if (typeof IntersectionObserver !== 'function') return;
@@ -226,13 +242,14 @@ function SectionBar({ sections }: { sections: { id: string; name: string }[] }) 
   }, [sections]);
 
   return (
-    <nav aria-label="Menu sections" className={styles.bar}>
+    <nav aria-label={t('stall.sections')} className={styles.bar}>
       <ul>
         {sections.map((s) => (
           <li key={s.id}>
             <a
               href={`#section-${s.id}`}
               aria-current={current === s.id ? 'location' : undefined}
+              translate="no"
               onClick={(e) => {
                 e.preventDefault();
                 setCurrent(s.id);

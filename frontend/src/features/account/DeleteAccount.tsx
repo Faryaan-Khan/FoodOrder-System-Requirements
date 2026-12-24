@@ -8,6 +8,7 @@ import { Field } from '../../components/Field';
 import form from '../../components/Form.module.css';
 import { useFocusFirstError } from '../../hooks/useFocusFirstError';
 import { formErrors, noErrors, type FormErrors } from '../../lib/formErrors';
+import { useT } from '../../i18n';
 import { Screen } from '../../screens/Screen';
 import { SignedIn } from '../auth/SignedIn';
 import styles from './DeleteAccount.module.css';
@@ -18,21 +19,19 @@ import styles from './DeleteAccount.module.css';
  */
 export default function DeleteAccount() {
   const [deleted, setDeleted] = useState<string | null>(null);
+  const t = useT();
   if (deleted !== null) {
     return (
-      <Screen title="Your account is deleted" requirements={['NFR05']} plaque={{ size: 'title' }}>
-        <p className={form.lead}>
-          {deleted}'s account, sign-in, addresses and cart are gone from this browser. Past orders stay with the stalls
-          as placed by “Deleted customer”.
-        </p>
+      <Screen title={t('delete.doneTitle')} requirements={['NFR05']} plaque={{ size: 'title' }}>
+        <p className={form.lead}>{t('delete.doneText', { name: deleted })}</p>
         <Link to={paths.home} className={form.primary}>
-          Back to the stalls
+          {t('common.backToStalls')}
         </Link>
       </Screen>
     );
   }
   return (
-    <SignedIn title="Delete your account">
+    <SignedIn title={t('delete.title')}>
       {(session) => <DeletePage session={session} onDeleted={setDeleted} />}
     </SignedIn>
   );
@@ -45,14 +44,13 @@ function DeletePage({ session, onDeleted }: { session: Session; onDeleted: (name
   const formRef = useFocusFirstError(errors);
   const [busy, setBusy] = useState(false);
   const { account } = session;
+  const t = useT();
 
   if (account.role !== 'customer') {
     return (
-      <Screen title="Delete your account" requirements={['NFR05']} plaque={{ size: 'title' }}>
-        <p className={form.lead}>
-          Staff and administrator accounts are removed by the centre's administrator, not from here.
-        </p>
-        <Link to={paths.account}>Back to your account</Link>
+      <Screen title={t('delete.title')} requirements={['NFR05']} plaque={{ size: 'title' }}>
+        <p className={form.lead}>{t('delete.staff')}</p>
+        <Link to={paths.account}>{t('delete.backAccount')}</Link>
       </Screen>
     );
   }
@@ -69,7 +67,7 @@ function DeletePage({ session, onDeleted }: { session: Session; onDeleted: (name
       onDeleted(account.name);
       setSession(null);
     } catch (error) {
-      const e = formErrors(error, { invalid_credentials: "That isn't your password." });
+      const e = formErrors(error, t, { invalid_credentials: 'delete.wrongPassword' });
       setErrors({ fields: { password: e.form ?? '' } });
       setBusy(false);
     }
@@ -77,7 +75,7 @@ function DeletePage({ session, onDeleted }: { session: Session; onDeleted: (name
 
   return (
     <Screen
-      title="Delete your account"
+      title={t('delete.title')}
       requirements={['NFR05']}
       plaque={{
         size: 'title',
@@ -88,40 +86,40 @@ function DeletePage({ session, onDeleted }: { session: Session; onDeleted: (name
         ),
       }}
     >
-      <p className={form.lead}>This can't be undone.</p>
+      <p className={form.lead}>{t('delete.cantUndo')}</p>
       <div className={styles.what}>
         <section className={styles.goes} aria-labelledby="goes-heading">
-          <h2 id="goes-heading">Deleted now</h2>
+          <h2 id="goes-heading">{t('delete.goesHeading')}</h2>
           <ul>
-            <li>Your account and sign-in</li>
-            <li>Your saved addresses</li>
-            <li>Your cart</li>
+            <li>{t('delete.goes1')}</li>
+            <li>{t('delete.goes2')}</li>
+            <li>{t('delete.goes3')}</li>
           </ul>
         </section>
         <section className={styles.stays} aria-labelledby="stays-heading">
-          <h2 id="stays-heading">Kept by the stalls</h2>
+          <h2 id="stays-heading">{t('delete.staysHeading')}</h2>
           <ul>
-            <li>Your past orders: the dishes, amounts and times only</li>
-            <li>Shown as placed by “Deleted customer”, with no name, email or address</li>
+            <li>{t('delete.stays1')}</li>
+            <li>{t('delete.stays2')}</li>
           </ul>
         </section>
       </div>
       <form ref={formRef} className={form.form} onSubmit={submit} noValidate>
         <Field
-          label="Your password"
+          label={t('delete.yourPassword')}
           name="password"
           type="password"
           autoComplete="current-password"
-          hint="To confirm it's you."
+          hint={t('delete.confirmHint')}
           required
           error={errors.fields.password}
         />
         <div className={form.actions}>
           <button type="submit" className={form.danger} disabled={busy}>
-            {busy ? 'Deleting…' : 'Delete my account'}
+            {busy ? t('delete.deleting') : t('delete.submit')}
           </button>
           <Link to={paths.account} className={form.text}>
-            Keep my account
+            {t('delete.keep')}
           </Link>
         </div>
       </form>

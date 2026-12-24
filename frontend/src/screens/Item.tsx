@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router';
 import type { EngineEvent, OptionGroup } from '../engine/contract';
 import { useEngineData } from '../hooks/useEngineData';
 import { formatSen } from '../lib/money';
+import { useT, type Translate } from '../i18n';
 import { paths } from '../app/paths';
 import { DietTags } from '../components/DietTags';
 import { HandTag } from '../components/HandTag';
@@ -10,15 +11,17 @@ import { Screen } from './Screen';
 import styles from './Item.module.css';
 
 /** "Pick 1", "Optional, up to 2", "Pick 1 to 3" for an option group (FR04). */
-function groupRule(group: OptionGroup): string {
-  if (group.min_select === 0) return group.max_select === 1 ? 'Optional' : `Optional, up to ${group.max_select}`;
-  if (group.min_select === group.max_select) return `Pick ${group.min_select}`;
-  return `Pick ${group.min_select} to ${group.max_select}`;
+function groupRule(t: Translate, group: OptionGroup): string {
+  if (group.min_select === 0)
+    return group.max_select === 1 ? t('item.optional') : t('item.optionalUpTo', { max: group.max_select });
+  if (group.min_select === group.max_select) return t('item.pick', { n: group.min_select });
+  return t('item.pickRange', { min: group.min_select, max: group.max_select });
 }
 
 /** A dish's page: what it is, what it costs and what you can choose with it (FR03, FR04, FR07). */
 export default function Item() {
   const { stallId = '', itemId = '' } = useParams();
+  const t = useT();
   const menu = useEngineData(
     `menu:${stallId}`,
     (engine) => engine.getMenu(stallId),
@@ -28,19 +31,19 @@ export default function Item() {
 
   if (menu.error || (menu.data && !item)) {
     return (
-      <Screen title="Dish not found" requirements={['FR03']}>
-        <p className={styles.note}>This dish isn't on the menu any more.</p>
+      <Screen title={t('item.notFound')} requirements={['FR03']}>
+        <p className={styles.note}>{t('item.gone')}</p>
         <Link to={stallId ? paths.stall(stallId) : paths.home} className={styles.back}>
-          Back to the menu
+          {t('item.backMenu')}
         </Link>
       </Screen>
     );
   }
   if (!menu.data || !item) {
     return (
-      <Screen title="Dish" requirements={['FR03']}>
+      <Screen title={t('item.title')} requirements={['FR03']}>
         <p role="status" className={styles.note}>
-          Loading the dish…
+          {t('item.loading')}
         </p>
       </Screen>
     );
@@ -50,18 +53,19 @@ export default function Item() {
   return (
     <Screen
       title={item.name}
+      entered
       requirements={['FR03', 'FR04', 'FR07', 'FR13']}
       plaque={{
         size: 'title',
         meta: (
           <>
-            <p>{stall.name}</p>
+            <p translate="no">{stall.name}</p>
             {item.available ? (
               <p className={styles.price}>{formatSen(item.price_sen)}</p>
             ) : (
               <p className={styles.soldOut}>
                 <HandTag word="Habis" />
-                Sold out today
+                {t('item.soldOutToday')}
               </p>
             )}
           </>
@@ -69,23 +73,29 @@ export default function Item() {
       }}
     >
       <Link to={paths.stall(stall.id)} className={styles.back}>
-        <span aria-hidden="true">←</span> {stall.name}
+        <span aria-hidden="true">←</span> <span translate="no">{stall.name}</span>
       </Link>
-      {item.description && <p className={styles.description}>{item.description}</p>}
+      {item.description && (
+        <p className={styles.description} translate="no">
+          {item.description}
+        </p>
+      )}
       <DietTags tags={item.tags} />
 
       {item.option_groups.map((group) => (
         <section key={group.id} className={styles.group} aria-labelledby={`g-${group.id}`}>
           <h2 id={`g-${group.id}`} className={styles.groupTitle}>
-            {group.name} <span className={styles.rule}>{groupRule(group)}</span>
+            <span translate="no">{group.name}</span> <span className={styles.rule}>{groupRule(t, group)}</span>
           </h2>
           <ul className={styles.choices}>
             {group.choices.map((choice) => (
               <li key={choice.id}>
                 {choice.price_delta_sen > 0 ? (
-                  <PriceLine name={choice.name} sen={choice.price_delta_sen} plus />
+                  <PriceLine name={<span translate="no">{choice.name}</span>} sen={choice.price_delta_sen} plus />
                 ) : (
-                  <span className={styles.free}>{choice.name}</span>
+                  <span className={styles.free} translate="no">
+                    {choice.name}
+                  </span>
                 )}
               </li>
             ))}
@@ -93,7 +103,7 @@ export default function Item() {
         </section>
       ))}
 
-      <p className={styles.soon}>Ordering opens soon. For now you can browse every stall's menu.</p>
+      <p className={styles.soon}>{t('item.soon')}</p>
     </Screen>
   );
 }
