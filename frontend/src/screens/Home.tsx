@@ -18,7 +18,7 @@ import { CENTRE_NAME } from '../lib/centre';
 import { dietFilters, highlightWords, stallStatus, tagLabel, type Highlighted } from '../lib/labels';
 import { formatSen } from '../lib/money';
 import { useI18n, useT } from '../i18n';
-import { duration, ease, exitFactor, staggerDelay, useCalmMotion } from '../motion';
+import { duration, ease, exitFactor, useCalmMotion } from '../motion';
 import { paths } from '../app/paths';
 import { HandTag } from '../components/HandTag';
 import { Plate } from '../components/Plate';
@@ -105,7 +105,7 @@ export default function Home() {
       plaque={{
         meta: all.data ? (
           <p>
-            {t('home.openCount', { count: open.length })}
+            {open.length ? t('home.openCount', { count: open.length }) : t('home.openNone')}
             {soonest !== null && t('home.deliveryAbout', { min: soonest })}
           </p>
         ) : null,
@@ -286,45 +286,33 @@ function StallGroups({ stalls, menus, text }: { stalls: StallSummary[]; menus?: 
   const closed = stalls.filter((s) => stallStatus(s.open_state, words).closed);
   return (
     <>
-      {open.length > 0 && <StallList stalls={open} menus={menus} text={text} offset={0} />}
+      {open.length > 0 && <StallList stalls={open} menus={menus} text={text} />}
       {closed.length > 0 && (
         <>
           <h2 className={styles.groupTitle}>{words.t('home.closedNow')}</h2>
-          <StallList stalls={closed} menus={menus} text={text} offset={open.length} />
+          <StallList stalls={closed} menus={menus} text={text} />
         </>
       )}
     </>
   );
 }
 
-function StallList({
-  stalls,
-  menus,
-  text,
-  offset,
-}: {
-  stalls: StallSummary[];
-  menus?: Map<string, Menu>;
-  text: string;
-  offset: number;
-}) {
+function StallList({ stalls, menus, text }: { stalls: StallSummary[]; menus?: Map<string, Menu>; text: string }) {
   const calm = useCalmMotion();
   return (
     <ul className={styles.list}>
-      <AnimatePresence initial={true} mode="popLayout">
-        {stalls.map((stall, index) => (
+      {/* The list is simply there on first load; only rows that join after a
+          search or filter change fade in, and rows that stay slide into place. */}
+      <AnimatePresence initial={false} mode="popLayout">
+        {stalls.map((stall) => (
           <motion.li
             key={stall.id}
             layout={calm ? false : 'position'}
             className={styles.row}
-            initial={calm ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={calm ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: calm ? 0 : duration.quick * exitFactor } }}
-            transition={{
-              duration: calm ? 0 : duration.quick,
-              ease: ease.out,
-              delay: calm ? 0 : staggerDelay(offset + index),
-            }}
+            transition={{ duration: calm ? 0 : duration.quick, ease: ease.out }}
           >
             <StallRow stall={stall} matches={text ? matchedDishes(menus?.get(stall.id), text) : null} />
           </motion.li>
@@ -390,12 +378,11 @@ function StallRow({ stall, matches }: { stall: StallSummary; matches: Highlighte
         </span>
         <span className={styles.details}>
           <span className={styles.sub}>
-            <span translate="no">{stall.cuisine}</span> ·{' '}
+            <span translate="no">{stall.cuisine}</span>,{' '}
             <Rating avgX100={stall.rating_avg_x100} count={stall.rating_count} />
           </span>
           <span className={`${styles.sub} ${styles.tabular}`}>
-            {t('common.min', { n: stall.eta_minutes })} ·{' '}
-            {t('common.delivery', { fee: formatSen(stall.delivery_fee_sen) })}
+            {t('common.etaFee', { n: stall.eta_minutes, fee: formatSen(stall.delivery_fee_sen) })}
           </span>
           {matches && <HasLine matches={matches} />}
           {status.text && (

@@ -80,9 +80,10 @@ function DeletePage({ session, onDeleted }: { session: Session; onDeleted: (name
       plaque={{
         size: 'title',
         meta: (
-          <p>
-            {account.name} · {account.email}
-          </p>
+          <>
+            <p>{account.name}</p>
+            <p>{account.email}</p>
+          </>
         ),
       }}
     >

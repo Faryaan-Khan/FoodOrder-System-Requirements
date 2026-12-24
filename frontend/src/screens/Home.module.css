@@ -101,7 +101,7 @@
   height: 36px;
   padding: 0 var(--sp-3);
   border: var(--rule);
-  border-radius: 999px;
+  border-radius: var(--r-control);
   background: var(--c-enamel);
   font-size: var(--fs-small);
   transition:

@@ -56,9 +56,10 @@ function AccountPage({ session }: { session: Session }) {
       plaque={{
         size: 'title',
         meta: (
-          <p>
-            {t(ROLE_NAMES[account.role])} · {account.email}
-          </p>
+          <>
+            <p>{t(ROLE_NAMES[account.role])}</p>
+            <p>{account.email}</p>
+          </>
         ),
       }}
     >

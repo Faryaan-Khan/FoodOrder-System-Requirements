@@ -113,13 +113,10 @@ function StallScreen({
         meta: (
           <>
             <p>
-              <span translate="no">{stall.cuisine}</span> ·{' '}
+              <span translate="no">{stall.cuisine}</span>,{' '}
               <Rating avgX100={stall.rating_avg_x100} count={stall.rating_count} />
             </p>
-            <p>
-              {t('common.min', { n: stall.eta_minutes })} ·{' '}
-              {t('common.delivery', { fee: formatSen(stall.delivery_fee_sen) })}
-            </p>
+            <p>{t('common.etaFee', { n: stall.eta_minutes, fee: formatSen(stall.delivery_fee_sen) })}</p>
           </>
         ),
       }}
