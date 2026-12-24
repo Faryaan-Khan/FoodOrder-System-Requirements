@@ -104,7 +104,6 @@ export default function SignIn() {
 
   return (
     <Screen
-      narrow
       title={registering ? t('auth.createTitle') : t('auth.signInTitle')}
       requirements={['FR01', 'FR21', 'NFR05']}
       plaque={{

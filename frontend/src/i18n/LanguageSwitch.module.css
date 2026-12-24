@@ -3,7 +3,9 @@
 .switch {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  /* The letters sit at the right of the 52px target, so they line up with
+     the page column's right edge like the brand lines up with its left. */
+  justify-content: flex-end;
   width: 52px;
   height: var(--tap);
   padding: 0;

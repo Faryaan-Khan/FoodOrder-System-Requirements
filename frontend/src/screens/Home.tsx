@@ -386,7 +386,7 @@ function StallRow({ stall, matches }: { stall: StallSummary; matches: Highlighte
           </span>
           {matches && <HasLine matches={matches} />}
           {status.text && (
-            <span className={styles.status}>
+            <span className={status.closingSoon ? `${styles.status} ${styles.soon}` : styles.status}>
               {status.closed && <HandTag word="Tutup" />}
               {status.text}
             </span>

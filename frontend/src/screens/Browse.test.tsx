@@ -1,3 +1,5 @@
+import charKwayTeow from '../assets/dishes/char-kway-teow.jpg';
+import satay from '../assets/dishes/satay.jpg';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -67,7 +69,11 @@ describe('CT-BROWSE-01 stall rows (FR02 fit 3, 4)', () => {
     expect(row).toHaveTextContent('Chinese');
     expect(row).toHaveTextContent('No ratings yet');
     expect(row).toHaveTextContent(/About \d+ min, RM \d+\.\d\d delivery/);
-    expect(within(row).getByText('AS')).toBeInTheDocument(); // initials on the plate
+    // The sample stall's plate carries a drawing of its dish in place of a photo.
+    expect(row.querySelector('[data-plate] img')).toHaveAttribute('src', charKwayTeow);
+    expect(within(row).queryByText('AS')).not.toBeInTheDocument();
+    // Open stalls say when they close, all day, not only in their last hour.
+    expect(page().getByRole('link', { name: /^Penang Laksa Corner/ })).toHaveTextContent('Closes 8:00 pm');
   });
 
   it('CT-BROWSE-01 lists closed stalls after the open ones, marked with when they open', async () => {
@@ -188,7 +194,11 @@ describe('CT-BROWSE-02 stall menu (FR03 fit 1, 2, 3, 4)', () => {
     await userEvent.click(page().getByRole('link', { name: /^Pak Mat Satay/ }));
     await waitFor(() => expect(page().getByRole('heading', { level: 1 })).toHaveTextContent('Pak Mat Satay'));
     const header = page().getByRole('banner');
-    expect(within(header).getByText('PM')).toBeInTheDocument(); // the plate came across with the row
+    // No broken picture under the header: the drawing belongs on the plate.
+    const pictures = [...document.querySelectorAll('[data-route-key]:not([inert]) img')];
+    expect(pictures.filter((img) => !img.closest('[data-plate]'))).toHaveLength(0);
+    // The plate came across with the row, carrying the stall's dish.
+    expect(header.querySelector('[data-plate] img')).toHaveAttribute('src', satay);
     expect(header).toHaveTextContent(/min, RM \d+\.\d\d delivery/);
     expect(await page().findByRole('status')).toHaveTextContent('Loading the menu');
     // Give a real menu time to arrive, so the check below proves it was held back.

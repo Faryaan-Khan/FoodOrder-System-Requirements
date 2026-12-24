@@ -316,14 +316,18 @@
   width: 40%;
 }
 
-/* From 1024px the search spans the column and the stalls stand in two
-   columns of rows, read left to right, then down. */
+/* From 1024px the stalls stand in two columns of rows, read left to right,
+   then down. The search keeps its 640px width: a box the width of the page
+   reads as a banner, not a field. */
 @media (min-width: 1024px) {
-  .search {
-    max-width: none;
-  }
   .list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 48px;
   }
+}
+
+/* Open, and closing within the hour. */
+.soon {
+  color: var(--danger);
+  font-weight: 600;
 }

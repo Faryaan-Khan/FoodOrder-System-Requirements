@@ -196,10 +196,30 @@
 @media (min-width: 1024px) {
   .menuLayout {
     display: grid;
-    grid-template-columns: 260px minmax(0, 1fr) 320px;
-    gap: var(--sp-5);
+    grid-template-columns: 180px minmax(0, 1fr) 320px;
+    gap: var(--sp-6);
     align-items: start;
-    margin-top: var(--sp-4);
+    margin-top: var(--sp-5);
+  }
+  /* Fixed columns, so a one-section menu with no rail keeps the dishes in the middle. */
+  .rail {
+    grid-column: 1;
+  }
+  .dishes {
+    grid-column: 2;
+  }
+  .pad {
+    grid-column: 3;
+  }
+  /* One section needs no rail: the dishes start at the page's left edge. */
+  .noRail {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+  .noRail .dishes {
+    grid-column: 1;
+  }
+  .noRail .pad {
+    grid-column: 2;
   }
   .bar {
     display: none;
@@ -208,6 +228,8 @@
     display: block;
     position: sticky;
     top: var(--sp-4);
+    /* The first link's words sit level with the first section's heading. */
+    margin-top: -9px;
   }
   .rail ul {
     display: grid;
@@ -236,16 +258,19 @@
   .section {
     max-width: 600px;
   }
-  .section:first-child {
+  .section:first-child,
+  .bar + .section {
     margin-top: 0;
   }
   .pad {
     display: block;
     position: sticky;
     top: var(--sp-4);
-    padding: var(--sp-4);
-    background: var(--c-enamel);
+    padding: 0 0 var(--sp-4);
     border-top: 3px dashed var(--line);
+  }
+  .padTitle {
+    padding-top: var(--sp-3);
   }
 }
 .padTitle {
@@ -261,4 +286,10 @@
 .padEmpty {
   margin: var(--sp-4) 0 0;
   color: var(--fg-muted);
+}
+
+/* Open, and closing within the hour. */
+.soon {
+  color: var(--danger);
+  font-weight: 600;
 }

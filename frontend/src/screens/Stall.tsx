@@ -10,6 +10,7 @@ import { useI18n, useT } from '../i18n';
 import { duration, ease, useCalmMotion } from '../motion';
 import { paths } from '../app/paths';
 import { DietTags } from '../components/DietTags';
+import { SAMPLE_ART_PREFIX } from '../components/dishArt';
 import { HandTag } from '../components/HandTag';
 import { Plate } from '../components/Plate';
 import { Rating } from '../components/Rating';
@@ -117,6 +118,9 @@ function StallScreen({
               <Rating avgX100={stall.rating_avg_x100} count={stall.rating_count} />
             </p>
             <p>{t('common.etaFee', { n: stall.eta_minutes, fee: formatSen(stall.delivery_fee_sen) })}</p>
+            {!status.closed && status.text && (
+              <p className={status.closingSoon ? styles.soon : undefined}>{status.text}</p>
+            )}
           </>
         ),
       }}
@@ -129,7 +133,10 @@ function StallScreen({
             : t('stall.closedNote', { status: status.text ?? '' })}
         </p>
       )}
-      {stall.image_url && <img src={stall.image_url} alt="" className={styles.photo} />}
+      {/* An owner's own photo runs wide here; a sample stall's small shipped photo stays on its plate. */}
+      {stall.image_url && !stall.image_url.startsWith(SAMPLE_ART_PREFIX) && (
+        <img src={stall.image_url} alt="" className={styles.photo} />
+      )}
       <Link to={paths.home} className={styles.back}>
         <span aria-hidden="true">←</span> {t('stall.allStalls')}
       </Link>
@@ -145,7 +152,7 @@ function MenuSections({ menu }: { menu: Menu }) {
   const links = sections.map((s) => ({ id: s.id, name: s.name }));
   return (
     // From 1024px: section links in a rail on the left, dishes in the middle, the order pad on the right.
-    <div className={styles.menuLayout}>
+    <div className={sections.length > 1 ? styles.menuLayout : `${styles.menuLayout} ${styles.noRail}`}>
       {sections.length > 1 && <SectionLinks sections={links} current={current} onPick={setCurrent} variant="rail" />}
       <div className={styles.dishes}>
         {sections.length > 1 && <SectionLinks sections={links} current={current} onPick={setCurrent} variant="bar" />}

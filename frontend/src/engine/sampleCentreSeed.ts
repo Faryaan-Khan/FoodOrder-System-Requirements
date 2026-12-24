@@ -3,6 +3,7 @@ import type { DietaryTag, MenuItem, MenuSection, OpeningPeriod, OptionGroup, Wee
 import { uuidv7 } from './ids';
 import { newStallRecord, DEFAULT_SETTINGS } from './orderEngine';
 import type { MenuRecord, SettingsRecord, StallRecord } from './records';
+import type { Tx } from './storage';
 
 /**
  * The sample hawker centre a visitor can load on the first-run screen, so the
@@ -24,6 +25,8 @@ type GroupSpec = { name: string; min: number; max: number; choices: [string, num
 type StallSpec = {
   name: string;
   cuisine: string;
+  /** Which shipped dish photo the stall shows (see components/dishArt.ts). */
+  art: string;
   deliveryFee: number;
   prepMinutes: number;
   hours: [string, string];
@@ -72,6 +75,7 @@ const sweetness: GroupSpec = {
 export const DEMO_STALLS: StallSpec[] = [
   {
     name: "Kak Nor's Nasi Lemak",
+    art: 'nasi-lemak',
     cuisine: 'Malay',
     deliveryFee: 300,
     prepMinutes: 8,
@@ -132,6 +136,7 @@ export const DEMO_STALLS: StallSpec[] = [
   },
   {
     name: 'Ah Seng Char Kway Teow',
+    art: 'char-kway-teow',
     cuisine: 'Chinese',
     deliveryFee: 300,
     prepMinutes: 10,
@@ -200,6 +205,7 @@ export const DEMO_STALLS: StallSpec[] = [
   },
   {
     name: 'Mamak Ali',
+    art: 'roti-canai',
     cuisine: 'Mamak',
     deliveryFee: 250,
     prepMinutes: 6,
@@ -262,6 +268,7 @@ export const DEMO_STALLS: StallSpec[] = [
   },
   {
     name: 'Pak Mat Satay',
+    art: 'satay',
     cuisine: 'Malay',
     deliveryFee: 350,
     prepMinutes: 15,
@@ -295,6 +302,7 @@ export const DEMO_STALLS: StallSpec[] = [
   },
   {
     name: 'Penang Laksa Corner',
+    art: 'laksa',
     cuisine: 'Nyonya',
     deliveryFee: 300,
     prepMinutes: 9,
@@ -323,6 +331,7 @@ export const DEMO_STALLS: StallSpec[] = [
   },
   {
     name: 'Cendol Kak Yah',
+    art: 'cendol',
     cuisine: 'Dessert',
     deliveryFee: 200,
     prepMinutes: 4,
@@ -362,6 +371,7 @@ function build(spec: StallSpec, nowMs: number) {
   const stallId = id();
   const stall: StallRecord = {
     ...newStallRecord(stallId, { name: spec.name, cuisine: spec.cuisine, delivery_fee_sen: spec.deliveryFee }),
+    image_url: `sample:${spec.art}`,
     prep_minutes: spec.prepMinutes,
     opening_hours: DAYS.filter((d) => !spec.closedOn?.includes(d)).map((day): OpeningPeriod => ({
       day,
@@ -405,6 +415,20 @@ function build(spec: StallSpec, nowMs: number) {
 /** SampleCentreSeed (CR-05): builds the sample stalls and menus with fresh ids. */
 export function buildSampleStalls(nowMs: number) {
   return DEMO_STALLS.map((spec) => ({ spec, ...build(spec, nowMs) }));
+}
+
+/**
+ * Sample centres loaded before the stalls carried their dish photos get
+ * them on the next start: only stalls of the loaded sample, matched by name,
+ * that still have no picture of their own.
+ */
+export async function addSampleArt(tx: Tx): Promise<void> {
+  if (!(await tx.get('meta', 'sample_loaded'))) return;
+  const art = new Map(DEMO_STALLS.map((spec) => [spec.name, spec.art]));
+  for (const stall of await tx.getAll<StallRecord>('stalls')) {
+    const name = art.get(stall.name);
+    if (name && stall.image_url === null) await tx.put('stalls', { ...stall, image_url: `sample:${name}` });
+  }
 }
 
 /** Default platform settings, written with the sample centre or the first admin. */
