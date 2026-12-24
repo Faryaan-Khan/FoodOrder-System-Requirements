@@ -350,8 +350,8 @@ cases:
     level: component
     technique: scenario
     verifies: {FR08: [1, 2, 4]}
-    steps: Change a quantity to 0, edit another line, unmount and remount the app.
-    expected: The zero line disappears; totals update; the remounted app shows the same cart.
+    steps: Press minus at a quantity of 1, keep the dish, press it again and take the dish off; edit another line; unmount and remount the app.
+    expected: The cart asks before the last one goes, and keeping it changes nothing; once taken off, the line disappears; totals update; the remounted app shows the same cart.
     where: frontend/src/features/cart/Cart.test.tsx
     release: v0.5.0
 

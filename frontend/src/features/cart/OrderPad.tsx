@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { animate, AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { PriceLine } from '../../components/PriceLine';
 import { useT } from '../../i18n';
 import { formatSen } from '../../lib/money';
+import { duration, ease, useCalmMotion, usePinLeaving } from '../../motion';
 import styles from './OrderPad.module.css';
 
 export type PadLine = {
@@ -42,8 +44,13 @@ export function OrderPad({
   /** The money, under the written lines. */
   children?: ReactNode;
 }) {
+  const pad = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  usePinLeaving(list);
+  useClosingUp(pad, lines.map((line) => line.id).join());
   return (
-    <div className={carbon ? `${styles.pad} ${styles.carbon}` : styles.pad}>
+    <div ref={pad} className={carbon ? `${styles.pad} ${styles.carbon}` : styles.pad}>
+      <div className={styles.paper} data-paper="" aria-hidden="true" />
       <div className={styles.head}>
         <h2 id={titleId} className={styles.title} tabIndex={-1}>
           {title}
@@ -55,16 +62,75 @@ export function OrderPad({
         )}
       </div>
       {lines.length > 0 && (
-        <ul className={styles.lines} aria-label={label}>
-          {lines.map((line) => (
-            <li key={line.id}>
-              <Written line={line} />
-            </li>
-          ))}
+        <ul ref={list} className={styles.lines} aria-label={label}>
+          <AnimatePresence initial={false}>
+            {lines.map((line) => (
+              <Row key={line.id}>
+                <Written line={line} />
+              </Row>
+            ))}
+          </AnimatePresence>
         </ul>
       )}
-      {children && <div className={styles.money}>{children}</div>}
+      {children && (
+        <div className={styles.money} data-slides="">
+          {children}
+        </div>
+      )}
     </div>
+  );
+}
+
+/**
+ * When a dish is written or taken off, everything under it slides to its new
+ * place and the paper grows or shrinks with it, in place of jumping. Only
+ * transforms move (NFR02); with reduced motion the new layout just shows.
+ */
+function useClosingUp(pad: RefObject<HTMLDivElement | null>, written: string) {
+  const calm = useCalmMotion();
+  const last = useRef<{ written: string; height: number; tops: Map<Element, number> }>(null);
+  // Every render, because a note or a new language also changes where things are.
+  useLayoutEffect(() => {
+    const el = pad.current;
+    if (!el) return;
+    const before = last.current;
+    const parts = [...el.querySelectorAll<HTMLElement>('[data-slides]:not([inert])')];
+    // Offsets ignore transforms and scrolling, so a move still running doesn't disturb them.
+    const now = { written, height: el.offsetHeight, tops: new Map(parts.map((part) => [part, topIn(el, part)])) };
+    last.current = now;
+    if (calm || !before || before.written === written || before.height === 0 || now.height === 0) return;
+    const timing = { duration: duration.quick, ease: ease.out };
+    for (const [part, top] of now.tops) {
+      const was = before.tops.get(part);
+      if (was !== undefined && was !== top) animate(part, { y: [was - top, 0] }, timing);
+    }
+    const paper = el.querySelector('[data-paper]');
+    if (paper) animate(paper, { scaleY: [before.height / now.height, 1] }, timing);
+  });
+}
+
+function topIn(box: HTMLElement, part: HTMLElement): number {
+  let top = 0;
+  for (let el: Element | null = part; el instanceof HTMLElement && el !== box; el = el.offsetParent)
+    top += el.offsetTop;
+  return top;
+}
+
+/** One dish. Taken off, it fades where it was while the dishes under it close the gap. */
+function Row({ children }: { children: ReactNode }) {
+  const present = useIsPresent();
+  return (
+    <motion.li
+      data-slides=""
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: duration.tap, ease: ease.out }}
+      aria-hidden={present ? undefined : true}
+      inert={!present}
+    >
+      {children}
+    </motion.li>
   );
 }
 

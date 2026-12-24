@@ -491,8 +491,8 @@ Generated from `test-cases.yml` against requirements catalogue version 1.10.0. P
 | Level | component |
 | Technique | scenario |
 | Verifies | FR08 fit 1, 2, 4 |
-| Steps and data | Change a quantity to 0, edit another line, unmount and remount the app. |
-| Expected result | The zero line disappears; totals update; the remounted app shows the same cart. |
+| Steps and data | Press minus at a quantity of 1, keep the dish, press it again and take the dish off; edit another line; unmount and remount the app. |
+| Expected result | The cart asks before the last one goes, and keeping it changes nothing; once taken off, the line disappears; totals update; the remounted app shows the same cart. |
 | Automated in | `frontend/src/features/cart/Cart.test.tsx` |
 | First release | v0.5.0 |
 

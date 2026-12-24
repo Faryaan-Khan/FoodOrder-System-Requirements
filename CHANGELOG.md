@@ -6,6 +6,23 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-24
+
+Smoother movement through the whole app, a question before the cart lets go of
+a dish, and a fix for the blank cart page on laptops.
+
+### Changed
+
+- Moving between screens is one smooth change on phones and laptops: the old screen fades where it was, the new one follows, and Back returns without a slide (NFR02). (#93)
+- The cart closes up smoothly after a dish leaves, quantities slide as they change, and buttons respond to a press (NFR02). (#93)
+- The customer screens load ahead in the background, so opening one doesn't wait for a download, unless the browser asks to save data. (#93)
+
+### Fixed
+
+- On laptops, opening the cart from a stall with a dish in the order showed a blank screen with the cart far below it. (#93)
+- On the live site the old screen pushed the new one down for a moment at every change, because the Content Security Policy blocks the style tag the animation library uses. The app now does this itself, and the previewed build sends the live site's headers so the browser tests catch it (NFR01, NFR04). (#93)
+- Pressing minus on the last one of a dish, or Remove, asks before it leaves the cart (FR08). (#93)
+
 ## [0.5.0] - 2026-12-24
 
 Cart and checkout. Customers can order: choose a dish's options, fill a cart,
@@ -133,7 +150,8 @@ system must do, how it is designed and how it will be verified.
 
 - FR14: the kitchen queue groups orders as New, Accepted, Preparing and Ready (change request CR-04).
 
-[Unreleased]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Faryaan-Khan/FoodOrder-System-Requirements/compare/v0.2.0...v0.3.0

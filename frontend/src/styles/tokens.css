@@ -103,7 +103,7 @@
   --d-roll: 550ms;
   --d-print: 600ms;
   --d-sheet: 420ms;
-  --d-route: 650ms;
+  --d-route: 450ms;
   --d-stamp: 420ms;
 }
 

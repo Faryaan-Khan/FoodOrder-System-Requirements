@@ -53,6 +53,23 @@
 .ask {
   font-weight: 600;
 }
+/* The question takes a line of its own on phones, three rules in all, so the next dish stays on its line. */
+.asking {
+  min-height: 80px;
+}
+.asking .ask {
+  width: 100%;
+  line-height: 27px;
+}
+@media (min-width: 600px) {
+  .asking {
+    min-height: 53px;
+  }
+  .asking .ask {
+    width: auto;
+    margin-right: var(--sp-2);
+  }
+}
 
 /* Checkout stays at the thumb on phones, and sits under the pad on a laptop. */
 .go {

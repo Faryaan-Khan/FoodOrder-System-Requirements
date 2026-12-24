@@ -83,8 +83,17 @@ describe('CT-CART-02 editing the cart (FR08 fit 1, 2, 4)', () => {
 
     await userEvent.click(page().getByRole('button', { name: 'One more Nasi lemak biasa' }));
     await waitFor(() => expect(page().getByRole('status')).toHaveTextContent('Your total is RM 15.30.'));
-    // At one, the minus button takes the dish off.
-    await userEvent.click(page().getAllByRole('button', { name: 'Remove Teh tarik' })[0]!);
+    // At one, the minus button asks first, and keeping the dish changes nothing.
+    const minus = () => page().getAllByRole('button', { name: 'Remove Teh tarik' })[0]!;
+    await userEvent.click(minus());
+    const question = page().getByRole('group', { name: 'Take Teh tarik off your order?' });
+    expect(within(question).getByRole('button', { name: 'Keep it' })).toHaveFocus();
+    await userEvent.click(within(question).getByRole('button', { name: 'Keep it' }));
+    await waitFor(() => expect(minus()).toHaveFocus());
+    expect((await engine.getCart()).lines).toHaveLength(2);
+
+    await userEvent.click(minus());
+    await userEvent.click(page().getByRole('button', { name: 'Take it off' }));
     await waitFor(() => expect(page().getByRole('status')).toHaveTextContent('Your total is RM 12.50.'));
     expect(within(list).getAllByRole('listitem')).toHaveLength(1);
     expect(page().getByRole('heading', { name: 'Your order' })).toHaveFocus();

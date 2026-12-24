@@ -120,7 +120,7 @@ function FilledCart({ view }: { view: CartView }) {
           lines={padLines(view, t, (line) => (
             <LineControls
               line={line}
-              onQuantity={(n) => (n === 0 ? remove(line) : void act(() => setQuantity(line.id, n)))}
+              onQuantity={(n) => void act(() => setQuantity(line.id, n))}
               onNote={(note) => setNote(line.id, note)}
               onRemove={() => remove(line)}
             />
@@ -171,20 +171,35 @@ function LineControls({
 }) {
   const t = useT();
   const [writing, setWriting] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const controls = useRef<HTMLDivElement>(null);
   const noteButton = useRef<HTMLButtonElement>(null);
   const name = line.name;
   const close = () => {
     setWriting(false);
     requestAnimationFrame(() => noteButton.current?.focus());
   };
+  if (asking) {
+    return (
+      <RemoveAsk
+        name={name}
+        onRemove={onRemove}
+        onKeep={() => {
+          setAsking(false);
+          requestAnimationFrame(() => controls.current?.querySelector('button')?.focus());
+        }}
+      />
+    );
+  }
   return (
-    <div className={styles.controls}>
+    <div ref={controls} className={styles.controls}>
       {!line.problem && (
         <Stepper
           value={line.quantity}
           min={0}
           max={MAX_QUANTITY}
-          onChange={onQuantity}
+          // Pressing minus once too often must not lose the dish and its choices.
+          onChange={(n) => (n === 0 ? setAsking(true) : onQuantity(n))}
           label={t('cart.quantityOf', { name })}
           less={line.quantity === 1 ? t('cart.removeLabel', { name }) : t('cart.less', { name })}
           more={t('cart.more', { name })}
@@ -201,11 +216,48 @@ function LineControls({
           {t(line.note ? 'cart.editNote' : 'cart.addNote')}
         </button>
       )}
-      <button type="button" className={form.textDanger} onClick={onRemove} aria-label={t('cart.removeLabel', { name })}>
+      <button
+        type="button"
+        className={form.textDanger}
+        // A dish that can't be ordered any more has nothing to lose, so it goes at once.
+        onClick={line.problem ? onRemove : () => setAsking(true)}
+        aria-label={t('cart.removeLabel', { name })}
+      >
         {t('cart.remove')}
       </button>
       {writing && <NoteForm line={line} onSave={onNote} onDone={close} />}
     </div>
+  );
+}
+
+/** Asked where the buttons were: a dish taken off loses its options and note (FR08). */
+function RemoveAsk({ name, onRemove, onKeep }: { name: string; onRemove: () => void; onKeep: () => void }) {
+  const t = useT();
+  const id = useId();
+  const keep = useRef<HTMLButtonElement>(null);
+  useEffect(() => keep.current?.focus(), []);
+  return (
+    <motion.div
+      role="group"
+      aria-labelledby={id}
+      className={`${styles.controls} ${styles.asking}`}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: duration.quick, ease: ease.out }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onKeep();
+      }}
+    >
+      <p id={id} className={styles.ask}>
+        {t('cart.removeAsk', { name })}
+      </p>
+      <button ref={keep} type="button" className={form.text} onClick={onKeep}>
+        {t('cart.removeNo')}
+      </button>
+      <button type="button" className={form.textDanger} onClick={onRemove}>
+        {t('cart.removeYes')}
+      </button>
+    </motion.div>
   );
 }
 

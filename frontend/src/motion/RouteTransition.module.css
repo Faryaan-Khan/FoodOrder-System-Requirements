@@ -1,0 +1,14 @@
+/* The leaving page lies over the new one, out of the flow. It is in the style
+   sheet because the Content Security Policy blocks the style tag Motion's
+   popLayout would add. */
+.pages {
+  position: relative;
+}
+/* Keeps a screen's margins inside the page, so it stays put once it is out of the flow. */
+.page {
+  display: flow-root;
+}
+.leaving {
+  position: absolute;
+  inset: 0 0 auto;
+}

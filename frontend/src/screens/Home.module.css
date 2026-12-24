@@ -200,6 +200,7 @@
 
 /* Rows on the marble with a rule between them: no cards, no shadows. */
 .list {
+  position: relative;
   display: grid;
   margin: 0;
   padding: 0;
