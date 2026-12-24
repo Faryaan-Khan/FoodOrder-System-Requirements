@@ -36,9 +36,11 @@ function OrderPage({ orderId }: { orderId: string }) {
         {order.error ? (
           <>
             <p className={form.lead}>{t('order.notFound')}</p>
-            <Link to={paths.orders} className={form.secondary}>
-              {t('screen.orders')}
-            </Link>
+            <div>
+              <Link to={paths.orders} className={form.secondary}>
+                {t('screen.orders')}
+              </Link>
+            </div>
           </>
         ) : (
           <p role="status" className="visually-hidden">

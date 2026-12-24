@@ -44,9 +44,11 @@ export default function Cart() {
       {empty && (
         <>
           <p className={form.lead}>{t('cart.empty')}</p>
-          <Link to={paths.home} className={form.primary}>
-            {t('cart.browse')}
-          </Link>
+          <div>
+            <Link to={paths.home} className={form.primary}>
+              {t('cart.browse')}
+            </Link>
+          </div>
         </>
       )}
       {view && !empty && (

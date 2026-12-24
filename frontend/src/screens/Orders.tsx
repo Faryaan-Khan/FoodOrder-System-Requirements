@@ -43,9 +43,11 @@ function OrderList({ session }: { session: Session }) {
       {orders.data?.length === 0 && (
         <>
           <p className={form.lead}>{t('orders.none')}</p>
-          <Link to={paths.home} className={form.primary}>
-            {t('cart.browse')}
-          </Link>
+          <div>
+            <Link to={paths.home} className={form.primary}>
+              {t('cart.browse')}
+            </Link>
+          </div>
         </>
       )}
       {orders.data && orders.data.length > 0 && (
