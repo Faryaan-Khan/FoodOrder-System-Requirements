@@ -1,0 +1,109 @@
+/* Shared form pieces: buttons, the form-level message, and the row of actions. */
+.form {
+  max-width: 28rem;
+}
+
+.primary,
+.danger,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-control);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+.primary {
+  border: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.danger {
+  border: 0;
+  background: var(--danger);
+  color: var(--c-enamel);
+}
+.secondary {
+  border: 1.5px solid var(--accent);
+  background: transparent;
+  color: var(--accent-ink);
+}
+.primary:disabled,
+.danger:disabled {
+  opacity: 0.6;
+}
+
+/* A button that reads as a link: Edit, Remove, Use this sign-in. */
+.text {
+  min-height: var(--tap);
+  padding: 0 var(--sp-2);
+  border: 0;
+  background: transparent;
+  color: var(--accent-ink);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.textDanger {
+  composes: text;
+  color: var(--danger);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
+}
+
+/* The form's one-line message: a refusal in red, or a done note in green. Colour on the words only. */
+.problem {
+  margin: 0 0 var(--sp-4);
+  color: var(--danger);
+  font-weight: 600;
+}
+.done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-4);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  margin-bottom: var(--sp-3);
+}
+.checkbox input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+/* A section of a page: a heading and what it is about, with a rule above. */
+.section {
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-4);
+  border-top: var(--rule);
+}
+.sectionTitle {
+  margin: 0 0 var(--sp-2);
+  font-size: 1.375rem;
+  font-weight: 800;
+  color: var(--c-kopi);
+}
+.lead {
+  margin: 0 0 var(--sp-4);
+  color: var(--fg-muted);
+  max-width: 36rem;
+}

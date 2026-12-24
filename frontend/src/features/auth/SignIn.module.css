@@ -1,0 +1,77 @@
+/* Sign in and Create account as two tabs over one form. */
+.tabs {
+  display: flex;
+  gap: var(--sp-4);
+  margin: 0 0 var(--sp-4);
+  padding: 0;
+  border-bottom: var(--rule);
+  list-style: none;
+}
+.tabs a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--fg-muted);
+  font-weight: 700;
+  text-decoration: none;
+}
+.tabs a[aria-current='page'] {
+  color: var(--fg);
+}
+.line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: var(--c-stool);
+}
+
+.layout {
+  display: grid;
+  gap: var(--sp-5);
+}
+@media (min-width: 1024px) {
+  .layout {
+    grid-template-columns: minmax(0, 28rem) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.switch {
+  margin-top: var(--sp-4);
+  color: var(--fg-muted);
+}
+
+/* Sample sign-ins: one row per person, written like a list on the counter. */
+.samples {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.samples li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-1) var(--sp-3);
+  align-items: center;
+  padding: var(--sp-3) 0;
+  border-bottom: var(--rule);
+}
+.who {
+  font-weight: 700;
+}
+.role {
+  color: var(--c-kopi);
+}
+.detail {
+  grid-column: 1;
+  color: var(--fg-muted);
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.samples button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}

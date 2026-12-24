@@ -30,7 +30,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | [CT-SETUP-02](#ct-setup-02) | Sample centre loads, signs in and can be removed | component | FR21 (3, 4, 5, 6, 7), NFR04 (5) | v0.4.0 |
 | [ST-13](#st-13) | Sample centre stays in the browser that loaded it | system | FR21 (4), NFR04 (5) | v0.4.0 |
 | [UT-ACC-01](#ut-acc-01) | Delivery address rules | unit | FR11 (1, 3) | v0.4.0 |
-| [CT-ACC-01](#ct-acc-01) | Address book and checkout preselection | component | FR11 (2) | v0.4.0 |
+| [CT-ACC-01](#ct-acc-01) | Address book adds, edits and removes addresses | component | FR11 (1, 3) | v0.4.0 |
 | [CT-ACC-02](#ct-acc-02) | Account deletion removes the customer's data | component | NFR05 (1, 2, 3) | v0.4.0 |
 | [UT-CORE-01](#ut-core-01) | Stalls are ranked by rating with defined tie-breaks | unit | FR02 (1, 2, 4) | v0.3.0 |
 | [CT-BROWSE-01](#ct-browse-01) | Stall cards show the required fields | component | FR02 (3, 4) | v0.3.0 |
@@ -47,7 +47,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | [CT-CART-01](#ct-cart-01) | Add to cart and the replace-cart confirmation | component | FR04 (1, 5) | v0.5.0 |
 | [CT-CART-02](#ct-cart-02) | Cart edits and persistence in the view | component | FR08 (1, 2, 4) | v0.5.0 |
 | [CT-CART-03](#ct-cart-03) | Item customisation sheet enforces option groups | component | FR13 (1, 2) | v0.5.0 |
-| [CT-CHECKOUT-01](#ct-checkout-01) | Checkout enables ordering only when ready | component | FR05 (1, 3) | v0.5.0 |
+| [CT-CHECKOUT-01](#ct-checkout-01) | Checkout enables ordering only when ready | component | FR05 (1, 3), FR11 (2) | v0.5.0 |
 | [CT-CHECKOUT-02](#ct-checkout-02) | Payment step keeps card data out of storage and logs | component | FR09 (1, 2, 3), NFR04 (2) | v0.5.0 |
 | [UT-WEB-01](#ut-web-01) | Cart repository survives reloads and corrupted data | unit | NFR06 (1, 2), FR08 (4) | v0.5.0 |
 | [ST-03](#st-03) | A customer customises, edits and places an order | system | FR04 (1), FR05 (3, 4), FR13 (1), FR09 (1) | v0.5.0 |
@@ -124,7 +124,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR01 fit 4 |
 | Steps and data | Password lengths 0, 7, 8, 64, 65 (if a maximum applies); email valid, missing @, missing domain, leading or trailing spaces; display name empty, 1 character, maximum length, maximum + 1. |
 | Expected result | Lengths below 8 are rejected with the inline message key; every invalid partition returns its own error; valid inputs pass. |
-| Automated in | `frontend/src/features/auth/validation.test.ts` |
+| Automated in | `backend/crates/fos-core/tests/accounts.rs` |
 | First release | v0.4.0 |
 
 ### UT-AUTH-02
@@ -138,7 +138,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR01 fit 5; NFR04 fit 1 |
 | Steps and data | Register two accounts with the same password. Read both stored credential records. |
 | Expected result | Algorithm PBKDF2 with SHA-256, at least 210000 iterations, a random salt of at least 16 bytes; the two hashes differ; no field equals or contains the password. |
-| Automated in | `frontend/src/features/auth/credentials.test.ts` |
+| Automated in | `frontend/src/engine/crypto.test.ts` |
 | First release | v0.4.0 |
 
 ### UT-AUTH-03
@@ -152,7 +152,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | NFR12 fit 2 |
 | Steps and data | Generate every pair of engine action and role (customer, kitchen staff, stall owner, administrator) and call the action. |
 | Expected result | Allowed pairs succeed; every other pair returns an authorisation error and changes no state. |
-| Automated in | `core/src/auth.rs (tests module)` |
+| Automated in | `backend/crates/fos-core/tests/accounts.rs` |
 | First release | v0.6.0 |
 
 ### CT-AUTH-01
@@ -166,7 +166,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR01 fit 1, 2, 3, 4; NFR05 fit 1 |
 | Steps and data | Register with a new email; register again with the same email; sign in with a wrong password; register with a 7-character password; list the registration form fields. |
 | Expected result | New email creates the account and signs in; duplicate email is refused with a message that does not say whether the account exists; wrong password creates no session; short password shows the inline message; the form has only name, email and password. |
-| Automated in | `frontend/src/features/auth/*.test.tsx` |
+| Automated in | `frontend/src/features/auth/SignIn.test.tsx` |
 | First release | v0.4.0 |
 
 ### CT-AUTH-02
@@ -208,7 +208,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | NFR04 fit 4; FR18 fit 5; FR20 fit 4 |
 | Steps and data | Assign a stall owner with a temporary password and create a kitchen staff account with one; load the sample centre; read every stored credential. As each account with a temporary password, call every engine operation other than changing the password, then change it and call them again. |
 | Expected result | Every stored credential, temporary and sample ones included, is a salted PBKDF2-SHA-256 hash with no plain text anywhere in storage; while a temporary password is unchanged every other operation is refused, for the owner and for the kitchen staff member; after the change the account's normal permissions apply and the temporary password no longer signs in. |
-| Automated in | `frontend/src/engine/host.test.ts (engine host), core/src/auth.rs (tests module)` |
+| Automated in | `frontend/src/engine/host.test.ts (engine host), backend/crates/fos-core/tests/accounts.rs (core rules)` |
 | First release | v0.4.0 |
 
 ### CT-SETUP-01
@@ -264,20 +264,20 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR11 fit 1, 3 |
 | Steps and data | Postcodes "01000", "50450", "5045", "504500", "5O450", "" ; remove the default address when it is first, middle and last in the list, and when it is the only one. |
 | Expected result | Only five-digit postcodes pass (leading zero kept); after removing the default, the most recently added remaining address becomes default (rule in the engine contract); removing the only address leaves no default. |
-| Automated in | `core/src/address.rs (tests module)` |
+| Automated in | `backend/crates/fos-core/tests/accounts.rs` |
 | First release | v0.4.0 |
 
 ### CT-ACC-01
 
-**Address book and checkout preselection**
+**Address book adds, edits and removes addresses**
 
 | Field | Value |
 |---|---|
 | Level | component |
 | Technique | scenario |
-| Verifies | FR11 fit 2 |
-| Steps and data | Add two addresses, mark the second as default, open checkout. |
-| Expected result | The default address is preselected at checkout. |
+| Verifies | FR11 fit 1, 3 |
+| Steps and data | Add two addresses and mark the second as default; edit one; enter a four-digit postcode; remove the default address. |
+| Expected result | The postcode is rejected inline next to its field; after removing the default, the most recently added remaining address is marked default. |
 | Automated in | `frontend/src/features/account/AddressBook.test.tsx` |
 | First release | v0.4.0 |
 
@@ -306,7 +306,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR02 fit 1, 2, 4 |
 | Steps and data | Empty list; one stall; all equal ratings; equal rating and count (name decides); mix of open and closed. Property test over random catalogues. |
 | Expected result | Highest average first; ties by rating count descending, then name ascending; every closed stall after every open one; output is a permutation of the input. |
-| Automated in | `core/src/catalog.rs (tests module)` |
+| Automated in | `backend/crates/fos-core/tests/catalogue.rs` |
 | First release | v0.3.0 |
 
 ### CT-BROWSE-01
@@ -320,7 +320,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR02 fit 3, 4 |
 | Steps and data | Render the list with open and closed stalls. |
 | Expected result | Each card shows name, cuisine, rating, delivery time and fee; closed stalls are marked and offer no way to order. |
-| Automated in | `frontend/src/features/browse/StallList.test.tsx` |
+| Automated in | `frontend/src/screens/Browse.test.tsx` |
 | First release | v0.3.0 |
 
 ### CT-BROWSE-02
@@ -334,7 +334,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR03 fit 1, 2, 3, 4 |
 | Steps and data | Render a menu with three sections, an unavailable item and items with halal, vegetarian and spicy tags. |
 | Expected result | Items appear under their sections; prices read like RM 12.90; the unavailable item is marked and its add control is disabled; tags appear only where they apply. |
-| Automated in | `frontend/src/features/browse/Menu.test.tsx` |
+| Automated in | `frontend/src/screens/Browse.test.tsx` |
 | First release | v0.3.0 |
 
 ### UT-CORE-07
@@ -348,7 +348,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR07 fit 1, 2, 3 |
 | Steps and data | Queries in mixed case and with accents ("CAFÉ", "cafe"); a dish name that only one stall serves; cuisine plus diet filter together; clear all. Time 1000 queries on a generated catalogue of 200 stalls. |
 | Expected result | Matching is case and accent insensitive; only stalls serving a matching dish are returned; combined filters intersect; results keep FR02 order; each query finishes within 100 ms (p95). |
-| Automated in | `core/src/search.rs (tests module, benchmark in core/benches)` |
+| Automated in | `backend/crates/fos-core/tests/catalogue.rs (timing check planned, see FR07 fit 3)` |
 | First release | v0.3.0 |
 
 ### CT-BROWSE-03
@@ -362,7 +362,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR07 fit 2, 4 |
 | Steps and data | Combine two chips with a query, clear in one action, then search for text that matches nothing. |
 | Expected result | Chips combine; one action clears query and chips; no matches shows an empty state with a clear-filters action. |
-| Automated in | `frontend/src/features/browse/Search.test.tsx` |
+| Automated in | `frontend/src/screens/Browse.test.tsx` |
 | First release | v0.3.0 |
 
 ### ST-02
@@ -390,7 +390,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | NFR10 fit 1, 2 |
 | Steps and data | Format 0, 5, 99, 100, 1290, 99999 sen. Add and multiply money values at the type's limits. Format a UTC timestamp near midnight. |
 | Expected result | RM 0.00, RM 0.05, RM 0.99, RM 1.00, RM 12.90, RM 999.99; no floating-point type in the money API; overflow is reported, not wrapped; times show in Asia/Kuala_Lumpur. |
-| Automated in | `core/src/money.rs and frontend/src/lib/format.test.ts` |
+| Automated in | `backend/crates/fos-core/src/money.rs (tests module) and frontend/src/lib/money.test.ts` |
 | First release | v0.3.0 |
 
 ### UT-CORE-02
@@ -404,7 +404,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR04 fit 2, 3, 4, 5 |
 | Steps and data | Quantities -1, 0, 1, 20, 21; add the same item twice; add 10 to a line that already holds 15; add an item from a second stall, with and without replace_other_stall. |
 | Expected result | Only 1 to 20 are accepted (quantity_out_of_range otherwise); the repeat increases the existing line's quantity; a merge that would pass 20 (15 + 10) fails with quantity_out_of_range and leaves the cart unchanged; the second stall fails with cart_other_stall unless replacing is confirmed. |
-| Automated in | `core/src/cart.rs (tests module)` |
+| Automated in | `backend/crates/fos-core/src/cart.rs (tests module)` |
 | First release | v0.5.0 |
 
 ### UT-CORE-03
@@ -418,7 +418,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR04 fit 1; FR08 fit 1, 2, 3 |
 | Steps and data | Set quantity to 0, 1 and 20; remove a line; clear the cart; notes of 0, 140 and 141 characters (including multi-byte characters). |
 | Expected result | Quantity 0 removes the line; subtotal and total are recomputed after every change; a note of 141 characters is rejected; characters are counted, not bytes. |
-| Automated in | `core/src/cart.rs (tests module)` |
+| Automated in | `backend/crates/fos-core/src/cart.rs (tests module)` |
 | First release | v0.5.0 |
 
 ### UT-CORE-10
@@ -432,7 +432,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR13 fit 2, 3, 4 |
 | Steps and data | Groups with min/max 1/1, 0/3 and 2/2; choose fewer than min, exactly min, max, max + 1. Add the same item twice with identical options and with different options. |
 | Expected result | Out-of-range choices are rejected by the engine; line price equals base plus the sum of price changes in sen; identical options merge into one line, different options make separate lines. |
-| Automated in | `core/src/options.rs (tests module)` |
+| Automated in | `backend/crates/fos-core/src/options.rs (tests module)` |
 | First release | v0.5.0 |
 
 ### UT-CORE-04
@@ -446,7 +446,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR05 fit 2, 5; NFR10 fit 2 |
 | Steps and data | Property test over random carts and delivery fees with the pricing policy in fos-core. The fee is a flat amount, so no rounding step exists; a test asserts the policy returns whole sen only. |
 | Expected result | Total equals subtotal + delivery fee + service fee in integer sen; with default settings the service fee is 50 sen on every order; the client never recomputes the total. |
-| Automated in | `core/src/pricing.rs (tests module)` |
+| Automated in | `backend/crates/fos-core/src/pricing.rs (tests module)` |
 | First release | v0.5.0 |
 
 ### UT-CORE-08
@@ -460,7 +460,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR09 fit 2 |
 | Steps and data | Known valid test numbers (Visa, Mastercard), the same with one digit changed, 12 and 20 digits, spaces and dashes; expiry last month, this month, next month, month 13. |
 | Expected result | Luhn failures and impossible lengths are rejected; spaces and dashes are ignored; an expiry in the past or an invalid month is rejected; the current month is accepted. |
-| Automated in | `core/src/payment.rs (tests module)` |
+| Automated in | `backend/crates/fos-core/src/payment.rs (tests module)` |
 | First release | v0.5.0 |
 
 ### CT-CART-01
@@ -513,9 +513,9 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 |---|---|
 | Level | component |
 | Technique | partition |
-| Verifies | FR05 fit 1, 3 |
-| Steps and data | Open checkout with an empty cart; with items but no address; with both; change an item's price in another tab, then place the order; place it again with the new total. |
-| Expected result | The order button is disabled in the first two cases; the stale total fails with price_changed and the new total is shown; after placing, the cart is empty and an order number and estimated delivery time are shown. |
+| Verifies | FR05 fit 1, 3; FR11 fit 2 |
+| Steps and data | Open checkout with an empty cart; with items but no address; with both, after marking the second of two saved addresses as default; change an item's price in another tab, then place the order; place it again with the new total. |
+| Expected result | The order button is disabled in the first two cases; the default address is preselected; the stale total fails with price_changed and the new total is shown; after placing, the cart is empty and an order number and estimated delivery time are shown. |
 | Automated in | `frontend/src/features/checkout/Checkout.test.tsx` |
 | First release | v0.5.0 |
 
@@ -586,7 +586,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR06 fit 2; FR12 fit 3; FR15 fit 2 |
 | Steps and data | Table of every (state, event) pair over Placed, Accepted, Preparing, Ready, Picked up, On the way, Delivered, Rejected, Cancelled. |
 | Expected result | Each transition in the state model succeeds and records a timestamp; every other pair is rejected with no change; cancel succeeds only from Placed or Accepted; terminal states accept nothing. |
-| Automated in | `core/src/order/state.rs (tests module)` |
+| Automated in | `backend/crates/fos-core/src/order/state.rs (tests module)` |
 | First release | v0.6.0 |
 
 ### UT-CORE-06
@@ -600,7 +600,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR06 fit 3; FR17 fit 3 |
 | Steps and data | Advance an order through each status with fixed clock values, preparation times of 5, 15 and 45 minutes, travel times of 10 and 15 minutes, and demo speeds 1 and 10. |
 | Expected result | Before Ready the estimate is preparation plus travel time from the status change; at Ready it equals the delivery plan's delivered time; after pick-up it counts down to that time; at demo speed both terms are divided by the speed; the estimate is never earlier than the current time and freezes at a final status. |
-| Automated in | `core/src/order/eta.rs (tests module)` |
+| Automated in | `backend/crates/fos-core/src/order/eta.rs (tests module)` |
 | First release | v0.6.0 |
 
 ### UT-CORE-14
@@ -670,7 +670,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR14 fit 2, 3, 5 |
 | Steps and data | Orders from two stalls in mixed statuses and times; accept one order and read the queue before and after starting it; reject with no reason, with a listed reason and with free text. |
 | Expected result | Only the staff member's stall appears, grouped New, Accepted, Preparing, Ready, oldest first; an accepted order stays in Accepted until it is started, then moves to Preparing; rejection needs a reason from the fixed list. |
-| Automated in | `core/src/kitchen.rs (tests module)` |
+| Automated in | `backend/crates/fos-core/src/kitchen.rs (tests module)` |
 | First release | v0.6.0 |
 
 ### CT-KITCHEN-01
@@ -754,7 +754,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR17 fit 1, 2 |
 | Steps and data | Hours 10:00-22:00 at 09:59, 10:00, 21:59, 22:00; overnight hours 18:00-02:00 at 01:59 and 02:00; a paused stall inside its hours; clock in UTC near midnight Kuala Lumpur time. |
 | Expected result | Open exactly inside the hours (start inclusive, end exclusive) in Asia/Kuala_Lumpur; paused means closed for new orders only. |
-| Automated in | `core/src/hours.rs (tests module)` |
+| Automated in | `backend/crates/fos-core/tests/catalogue.rs and backend/crates/fos-core/src/time.rs (tests module)` |
 | First release | v1.0.0 |
 
 ### CT-REST-01
@@ -824,7 +824,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | FR19 fit 1, 2, 3, 4 |
 | Steps and data | Ratings 0, 1, 5, 6; rate a Delivered order at delivery time, at exactly 7 days and at 7 days plus 1 second; rate twice; rate an order that is On the way; rate another customer's order. |
 | Expected result | Only 1 to 5, by the owning customer, on Delivered orders no more than 7 days after delivery, once, are accepted (errors validation_failed, rating_window_closed, already_rated, invalid_transition, forbidden); average and count update exactly. |
-| Automated in | `core/src/rating.rs (tests module)` |
+| Automated in | `backend/crates/fos-core/src/rating.rs (tests module)` |
 | First release | v1.0.0 |
 
 ### CT-TRACK-04
@@ -852,7 +852,7 @@ Generated from `test-cases.yml` against requirements catalogue version 1.8.0. Pa
 | Verifies | NFR12 fit 4; FR20 fit 1 |
 | Steps and data | Try to create a stall owner account as anonymous, customer, kitchen staff, stall owner and administrator; try to create kitchen staff for stall A as the owner of A, the owner of B, kitchen staff of A and the administrator. |
 | Expected result | Only the administrator creates owner accounts; only the owner of A creates staff for A; every staff account created has the kitchen role bound to that one stall; every other attempt fails with forbidden. |
-| Automated in | `core/src/auth.rs (tests module)` |
+| Automated in | `backend/crates/fos-core/src/auth.rs (tests module)` |
 | First release | v1.0.0 |
 
 ### CT-REST-03
