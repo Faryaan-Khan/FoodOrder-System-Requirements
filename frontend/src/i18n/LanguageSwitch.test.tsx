@@ -105,7 +105,8 @@ describe('CT-I18N-01 language switch (FR22)', () => {
       unmount();
       localStorage.removeItem('fos:language');
     }
-  });
+    // Every screen in turn waits at least 0.4 s to settle, which adds up to about the default 5 s.
+  }, 20_000);
 });
 
 const words = ['Tutup', 'Habis', 'Baru', 'Siap'] as const;
