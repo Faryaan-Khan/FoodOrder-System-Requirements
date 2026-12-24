@@ -46,7 +46,7 @@ export function LanguageSwitch() {
         }}
       >
         <span className={styles.window} aria-hidden="true">
-          <AnimatePresence initial={false} mode="popLayout">
+          <AnimatePresence initial={false}>
             <motion.span
               key={language}
               lang={language}

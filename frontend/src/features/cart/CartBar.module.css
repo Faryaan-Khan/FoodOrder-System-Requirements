@@ -20,6 +20,10 @@
   color: var(--on-accent);
   font-weight: 700;
   text-decoration: none;
+  transition: transform var(--d-tap) var(--e-out);
+}
+.link:active {
+  transform: scale(0.98);
 }
 
 /* From 1024px the order pad beside the menu does this job. */

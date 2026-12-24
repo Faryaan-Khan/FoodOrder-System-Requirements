@@ -2,6 +2,7 @@ import {
   useDeferredValue,
   useEffect,
   useId,
+  useRef,
   useState,
   type KeyboardEvent,
   type MouseEvent,
@@ -18,7 +19,7 @@ import { CENTRE_NAME } from '../lib/centre';
 import { dietFilters, highlightWords, stallStatus, tagLabel, type Highlighted, isNewStall } from '../lib/labels';
 import { formatSen } from '../lib/money';
 import { useI18n, useT } from '../i18n';
-import { duration, ease, exitFactor, useCalmMotion } from '../motion';
+import { duration, ease, exitFactor, useCalmMotion, usePinLeaving } from '../motion';
 import { paths } from '../app/paths';
 import { HandTag } from '../components/HandTag';
 import { Plate } from '../components/Plate';
@@ -299,11 +300,13 @@ function StallGroups({ stalls, menus, text }: { stalls: StallSummary[]; menus?: 
 
 function StallList({ stalls, menus, text }: { stalls: StallSummary[]; menus?: Map<string, Menu>; text: string }) {
   const calm = useCalmMotion();
+  const list = useRef<HTMLUListElement>(null);
+  usePinLeaving(list);
   return (
-    <ul className={styles.list}>
+    <ul ref={list} className={styles.list}>
       {/* The list is simply there on first load; only rows that join after a
           search or filter change fade in, and rows that stay slide into place. */}
-      <AnimatePresence initial={false} mode="popLayout">
+      <AnimatePresence initial={false}>
         {stalls.map((stall) => (
           <motion.li
             key={stall.id}

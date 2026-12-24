@@ -8,6 +8,7 @@ import { CartProvider } from '../features/cart/CartProvider';
 import { sharedStall } from '../lib/sharedPlate';
 import { LanguageSwitch, useT, type MessageKey } from '../i18n';
 import { paths } from './paths';
+import { preloadScreens } from './screens';
 import styles from './Layout.module.css';
 
 const nav: { to: string; label: MessageKey; end?: boolean }[] = [
@@ -54,6 +55,9 @@ function Shell() {
   // Each change of page is a new visit, even back to a page still fading out.
   const [visit, setVisit] = useState({ path: location.pathname, n: 0 });
   if (visit.path !== location.pathname) setVisit({ path: location.pathname, n: visit.n + 1 });
+
+  // The first tap on a link should move at once, not wait for that screen to download.
+  useEffect(() => preloadScreens(), []);
 
   // After an in-app navigation, focus the new page's heading. The first load
   // is left alone: the browser already starts at the top of the page.
@@ -104,7 +108,9 @@ function Shell() {
         <RouteTransition
           routeKey={location.pathname}
           visit={visit.n}
-          enter={navigation === 'PUSH' && sharedStall(location.state) ? 'shared' : 'slide'}
+          enter={
+            navigation === 'POP' ? 'fade' : navigation === 'PUSH' && sharedStall(location.state) ? 'shared' : 'slide'
+          }
         >
           {outlet}
         </RouteTransition>

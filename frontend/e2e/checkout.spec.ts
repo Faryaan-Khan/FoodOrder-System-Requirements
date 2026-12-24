@@ -1,8 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test, type Page } from '@playwright/test';
 
 const STALL = "Kak Nor's Nasi Lemak";
-const axeSource = createRequire(import.meta.url).resolve('axe-core');
+const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core'), 'utf8');
 
 /**
  * The stalls keep Malaysian opening hours, so the page and the engine worker
@@ -30,7 +31,7 @@ async function openSampleCentre(page: Page) {
 }
 
 async function axeViolations(page: Page) {
-  await page.addScriptTag({ path: axeSource });
+  await page.evaluate(axeSource);
   return page.evaluate(async () => {
     const result = await (
       window as unknown as { axe: { run: () => Promise<{ violations: { id: string }[] }> } }
@@ -125,4 +126,75 @@ test('ST-03 the practice card is checked in the page before the order goes in', 
   await page.getByRole('button', { name: /^Place order/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Order A001' })).toBeVisible();
   await expect(page.getByText('Practice card, no money taken')).toBeVisible();
+});
+
+// FR08 fit 1 on a phone: a slip of the thumb on minus can't lose the dish.
+test('ST-03 minus at one asks before the dish leaves the cart', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openSampleCentre(page);
+  await page.locator('main a', { hasText: STALL }).first().click();
+  await page.getByRole('link', { name: /^Teh tarik/ }).click();
+  await page.getByRole('radio', { name: 'Hot' }).check();
+  await page.getByRole('radio', { name: 'Normal' }).check();
+  await page.getByRole('button', { name: /^Add 1 for/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: STALL })).toBeVisible();
+  await page.goto('/cart');
+
+  const more = page.getByRole('button', { name: 'One more Teh tarik' });
+  // At one, minus is named for what it does.
+  const minusAtOne = page.getByRole('button', { name: 'Remove Teh tarik' }).first();
+  await more.click({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'One less Teh tarik' }).click();
+  await minusAtOne.click();
+  await expect(page.getByText('Take Teh tarik off your order?')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Keep it' })).toBeFocused();
+  expect(await axeViolations(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Keep it' }).click();
+  await expect(more).toBeVisible();
+
+  await minusAtOne.click();
+  await page.getByRole('button', { name: 'Take it off' }).click();
+  await expect(more).toHaveCount(0);
+});
+
+// NFR01 fit 2, NFR02: on v0.5.0 the stall page never left after its order pad
+// had a dish in it, and the cart opened below it, off the screen.
+test('ST-03 on a laptop every page leaves and the next one opens at the top', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 1427, height: 700 });
+  const blocked: string[] = [];
+  page.on('console', (message) => {
+    if (/Content Security Policy/i.test(message.text())) blocked.push(message.text());
+  });
+  await openSampleCentre(page);
+  const pages = page.locator('main [data-route-key]');
+  const takesOver = async () => {
+    // While both are there, the leaving page takes no room.
+    const top = await pages.last().evaluate((el) => (el as HTMLElement).offsetTop);
+    expect(top).toBe(0);
+    await expect(pages).toHaveCount(1);
+  };
+  const opensAtTheTop = async (heading: string) => {
+    await takesOver();
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeInViewport();
+  };
+
+  await page.locator('main a', { hasText: STALL }).first().click();
+  await opensAtTheTop(STALL);
+  await page.getByRole('link', { name: /^Teh tarik/ }).click();
+  await opensAtTheTop('Teh tarik');
+  await page.getByRole('radio', { name: 'Hot' }).check();
+  await page.getByRole('radio', { name: 'Normal' }).check();
+  // Adding goes back to the menu, where you were in it.
+  await page.getByRole('button', { name: /^Add 1 for/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: STALL })).toBeAttached();
+  await takesOver();
+  await page.locator('main a[href="/cart"]:visible').click();
+  await opensAtTheTop('Cart');
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1, name: STALL })).toBeAttached();
+  await takesOver();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Settings' }).click();
+  await opensAtTheTop('Settings');
+  expect(blocked).toEqual([]);
 });

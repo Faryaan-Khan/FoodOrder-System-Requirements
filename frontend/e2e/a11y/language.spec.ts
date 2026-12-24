@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -7,10 +8,10 @@ import { expect, test, type Page } from '@playwright/test';
 // Reduced motion, so axe reads every row at full opacity rather than mid-fade.
 test.use({ locale: 'ms-MY', reducedMotion: 'reduce' });
 
-const axeSource = createRequire(import.meta.url).resolve('axe-core');
+const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core'), 'utf8');
 
 async function axeViolations(page: Page) {
-  await page.addScriptTag({ path: axeSource });
+  await page.evaluate(axeSource);
   return page.evaluate(async () => {
     const result = await (
       window as unknown as { axe: { run: () => Promise<{ violations: { id: string }[] }> } }

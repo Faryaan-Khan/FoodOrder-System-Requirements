@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import vercel from './vercel.json' with { type: 'json' };
 
 // Served from the site root on Vercel (ADR-0013). The Content Security Policy
 // and other security headers come from vercel.json, not from the build.
@@ -12,6 +13,8 @@ export default defineConfig(({ mode }) => ({
   base: mode === 'preview-file' ? './' : (process.env.VITE_BASE_PATH ?? '/'),
   plugins: [react()],
   worker: { format: 'es' },
+  // The previewed build gets the live site's headers, so the browser tests run under the same policy.
+  preview: { headers: Object.fromEntries(vercel.headers[0]!.headers.map((h) => [h.key, h.value])) },
   build: {
     target: 'es2022',
     sourcemap: mode !== 'preview-file',

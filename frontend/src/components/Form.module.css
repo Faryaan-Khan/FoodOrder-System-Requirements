@@ -15,6 +15,15 @@
   font: inherit;
   font-weight: 700;
   text-decoration: none;
+  transition:
+    transform var(--d-tap) var(--e-out),
+    opacity var(--d-tap) var(--e-out);
+}
+/* A press answers at once, before the next page or the engine does. */
+.primary:active:not(:disabled),
+.danger:active:not(:disabled),
+.secondary:active:not(:disabled) {
+  transform: scale(0.98);
 }
 .primary {
   border: 0;
