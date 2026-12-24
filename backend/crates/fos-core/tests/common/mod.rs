@@ -4,8 +4,11 @@
 use fos_core::{
     Sen, Timestamp,
     auth::{Account, Actor, ActorRole, Address, Role},
+    cart::{AddToCartInput, Cart, cart_add},
     catalogue::{OpenState, OpeningPeriod, Stall, StallSummary, Weekday},
     menu::{DietaryTag, Menu, MenuItem, MenuSection, OptionChoice, OptionGroup},
+    order::{Order, OrderIds, PaymentChoice, PaymentMethod, PlaceOrderInput, place_order},
+    pricing::price_cart,
     settings::PlatformSettings,
 };
 
@@ -229,4 +232,55 @@ pub fn hostel() -> Address {
         city: "Alor Setar".into(),
         is_default: true,
     }
+}
+
+pub fn add(item_id: &str, options: &[&str], quantity: u32) -> AddToCartInput {
+    AddToCartInput {
+        item_id: item_id.into(),
+        option_ids: options.iter().map(|s| (*s).to_owned()).collect(),
+        quantity,
+        note: None,
+        replace_other_stall: false,
+    }
+}
+
+/// A cart with two nasi lemak (pedas + egg) and one teh tarik.
+pub fn full_cart() -> Cart {
+    let menu = mak_cik_menu();
+    let cart = cart_add(
+        &Cart::empty(noon()),
+        &menu,
+        &add("nasi-lemak", &["pedas", "egg"], 2),
+        "l1",
+        noon(),
+    )
+    .unwrap();
+    cart_add(&cart, &menu, &add("teh-tarik", &[], 1), "l2", noon()).unwrap()
+}
+
+pub fn place_input(cart: Cart) -> PlaceOrderInput {
+    let menu = mak_cik_menu();
+    let total = price_cart(&cart, Some(&menu), &settings(), true, true, noon()).total_sen;
+    PlaceOrderInput {
+        cart,
+        menu,
+        settings: settings(),
+        actor: customer(),
+        customer: customer_account(),
+        address: hostel(),
+        payment: PaymentChoice {
+            method: PaymentMethod::CashOnDelivery,
+        },
+        expected_total_sen: total,
+        ids: OrderIds {
+            order_id: "order-1".into(),
+            number: "A001".into(),
+        },
+        now: noon(),
+    }
+}
+
+/// A freshly placed order for the full cart.
+pub fn placed_order() -> Order {
+    place_order(&place_input(full_cart())).unwrap().order
 }
