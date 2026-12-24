@@ -20,6 +20,8 @@
   --c-grout: #cfe0d6; /* new: tile grout lines */
   --c-chilli: #c42a1f; /* new: spicy tag, errors; 5.2:1 on paper, white on it 5.5:1 */
   --c-carbon: #2b3f9f; /* new: handwriting and carbon copy ink; 8.2:1 on paper */
+  --c-pad-rule: #bfd3ea; /* ruled lines on the order pad */
+  --c-pad-carbon: #eaeef8; /* the carbon copy's paper; carbon ink on it 7.8:1 */
   --c-kopi: #5b3a21; /* new: plate fallback initials, prices on the pad; 9.2:1 on paper */
   --c-board: #121110; /* new: number board background */
   --c-board-led: #ff3b2e; /* new: number board digits; 5.3:1 on board */

@@ -315,3 +315,88 @@ fn wire_format_matches_the_contract() {
         OpenState::Closed { opens_at: None }
     );
 }
+
+/// UT-CORE-07 (FR07 fit: results within 100 ms for a catalogue of 200 stalls)
+#[test]
+fn ut_core_07_search_over_200_stalls_stays_under_100_ms() {
+    const DISHES: [&str; 10] = [
+        "Nasi lemak",
+        "Nasi goreng kampung",
+        "Mee goreng mamak",
+        "Char kway teow",
+        "Roti canai",
+        "Teh tarik",
+        "Kopi O ais",
+        "Ayam penyet",
+        "Laksa Penang",
+        "Kuih lapis",
+    ];
+    const CUISINES: [&str; 5] = ["Malay", "Chinese", "Indian", "Western", "Thai"];
+    let mut summaries = Vec::new();
+    let mut menus = Vec::new();
+    for n in 0..200 {
+        let id = format!("stall-{n}");
+        let stall = stall(
+            &id,
+            &format!("Gerai {n} Selera"),
+            CUISINES[n % CUISINES.len()],
+        );
+        let items = (0..12)
+            .map(|d| {
+                let name = format!("{} {d}", DISHES[(n + d) % DISHES.len()]);
+                item(&format!("{id}-{d}"), &id, &name, Sen::rm(6, 50))
+            })
+            .collect();
+        summaries.push(stall.summary.clone());
+        menus.push(Menu {
+            stall,
+            sections: vec![MenuSection {
+                id: "mains".into(),
+                stall_id: id.clone(),
+                name: "Mains".into(),
+                sort_order: 0,
+                items,
+            }],
+            updated_at: ts("2026-12-01T00:00:00Z"),
+        });
+    }
+    let queries = [
+        CatalogueQuery {
+            text: Some("nasi lemak".into()),
+            ..CatalogueQuery::default()
+        },
+        CatalogueQuery {
+            text: Some("CHAR KWAY".into()),
+            ..CatalogueQuery::default()
+        },
+        CatalogueQuery {
+            text: Some("teh".into()),
+            cuisines: Some(vec!["Malay".into(), "Indian".into()]),
+            ..CatalogueQuery::default()
+        },
+        CatalogueQuery {
+            text: Some("no such dish anywhere".into()),
+            ..CatalogueQuery::default()
+        },
+        CatalogueQuery::default(),
+    ];
+
+    // One search per keystroke: time each, then take the 95th percentile.
+    let mut timings = Vec::new();
+    for _ in 0..20 {
+        for query in &queries {
+            let started = std::time::Instant::now();
+            let found = search_catalogue(summaries.clone(), &menus, query);
+            timings.push(started.elapsed());
+            assert!(found.len() <= 200);
+        }
+    }
+    timings.sort();
+    let p95 = timings[timings.len() * 95 / 100];
+    // Debug builds are slower than the release build the app ships, so
+    // passing here leaves the release build well inside the budget.
+    assert!(
+        p95 < std::time::Duration::from_millis(100),
+        "p95 search time {p95:?} is over 100 ms"
+    );
+}

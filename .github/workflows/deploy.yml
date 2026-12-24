@@ -48,7 +48,7 @@ jobs:
       # Production only from main; manual runs on other branches deploy a preview.
       TARGET: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && 'production' || 'preview' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - id: check
         name: Check the front end and the Vercel secrets

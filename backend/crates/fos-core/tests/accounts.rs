@@ -1,4 +1,5 @@
-//! Permissions (UT-AUTH-03, NFR12) and account and address rules (FR01, FR11).
+//! Permissions (UT-AUTH-03, NFR12), account and address rules (FR01, FR11)
+//! and platform settings (FR05).
 
 mod common;
 use common::*;
@@ -9,6 +10,7 @@ use fos_core::{
         can_load_sample, can_remove_sample, email_looks_valid, next_default_address,
         validate_address, validate_centre_setup, validate_password_change, validate_registration,
     },
+    settings::{PlatformSettingsInput, validate_platform_settings},
 };
 
 /// UT-AUTH-01
@@ -31,12 +33,32 @@ fn fr01_registration_rules() {
     assert_eq!(fields, ["name", "email", "password"]);
     let long = RegisterInput {
         name: "x".repeat(81),
-        ..good
+        ..good.clone()
     };
     assert_eq!(
         validate_registration(&long).unwrap_err().field_errors[0].field,
         "name"
     );
+    // Boundaries: 80 characters is the longest name, counted after trimming.
+    let longest = RegisterInput {
+        name: format!("  {}  ", "x".repeat(80)),
+        ..good.clone()
+    };
+    assert!(validate_registration(&longest).is_ok());
+    // 8 characters is the shortest password; 7 is refused.
+    let seven = RegisterInput {
+        password: "1234567".into(),
+        ..good.clone()
+    };
+    let err = validate_registration(&seven).unwrap_err();
+    let fields: Vec<_> = err.field_errors.iter().map(|f| f.field.as_str()).collect();
+    assert_eq!(fields, ["password"]);
+    // Spaces around the email are trimmed, not refused.
+    let padded = RegisterInput {
+        email: "  aisyah@student.aiu.edu.my  ".into(),
+        ..good
+    };
+    assert!(validate_registration(&padded).is_ok());
     for bad in [
         "",
         "no-at.com",
@@ -105,6 +127,25 @@ fn fr11_address_rules_and_next_default() {
     );
     a.is_default = true;
     assert_eq!(next_default_address(&[a, b], &order).as_deref(), Some("a"));
+}
+
+/// FR05 (platform settings; no test case ID yet)
+#[test]
+fn fr05_platform_settings_rules() {
+    assert!(validate_platform_settings(&PlatformSettingsInput::default()).is_ok());
+    assert!(
+        validate_platform_settings(&PlatformSettingsInput {
+            service_fee_sen: Some(1_000),
+            travel_minutes: Some(120),
+        })
+        .is_ok()
+    );
+    let err = validate_platform_settings(&PlatformSettingsInput {
+        service_fee_sen: Some(1_001),
+        travel_minutes: Some(0),
+    })
+    .unwrap_err();
+    assert_eq!(err.field_errors.len(), 2);
 }
 
 /// UT-AUTH-03

@@ -3,12 +3,13 @@ import { NavLink, ScrollRestoration, useLocation, useNavigationType, useOutlet }
 import { focusPageHeading, RouteTransition } from '../motion';
 import { useEngineState } from './EngineProvider';
 import { SessionProvider, useSession } from './SessionProvider';
+import { CartLink } from '../features/cart/CartLink';
+import { CartProvider } from '../features/cart/CartProvider';
 import { sharedStall } from '../lib/sharedPlate';
 import { LanguageSwitch, useT, type MessageKey } from '../i18n';
 import { paths } from './paths';
 import styles from './Layout.module.css';
 
-// Cart and orders join the bar when ordering opens (v0.5.0).
 const nav: { to: string; label: MessageKey; end?: boolean }[] = [
   { to: paths.home, label: 'nav.stalls', end: true },
   { to: paths.settings, label: 'nav.settings' },
@@ -33,7 +34,9 @@ function AccountLink() {
 export function Layout() {
   return (
     <SessionProvider>
-      <Shell />
+      <CartProvider>
+        <Shell />
+      </CartProvider>
     </SessionProvider>
   );
 }
@@ -85,6 +88,7 @@ function Shell() {
               </li>
             ))}
             <AccountLink />
+            <CartLink activeClass={styles.active} />
           </ul>
           <LanguageSwitch />
         </nav>

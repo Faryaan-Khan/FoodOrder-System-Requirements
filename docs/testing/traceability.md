@@ -2,7 +2,7 @@
 
 # Requirements Traceability Matrix
 
-Forward traceability from each requirement and fit criterion to the test cases that verify it, generated against requirements catalogue version 1.8.0. Test case details are in the [test case specification](test-cases.md).
+Forward traceability from each requirement and fit criterion to the test cases that verify it, generated against requirements catalogue version 1.9.0. Test case details are in the [test case specification](test-cases.md).
 
 ## Coverage summary
 

@@ -1,0 +1,84 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  margin-bottom: var(--sp-3);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+.pad {
+  transform-origin: bottom;
+}
+
+/* Two rules tall and kept clear of the ruling, so the next dish is still written on a line. */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-1);
+  min-height: 53px;
+  margin: 0 calc(-1 * var(--sp-4)) 1px;
+  padding: 0 var(--sp-4);
+  background: var(--c-enamel);
+}
+.controls > button {
+  padding: 0 var(--sp-1);
+}
+
+.note {
+  display: grid;
+  gap: var(--sp-1);
+  width: 100%;
+  padding: var(--sp-2) 0;
+}
+.note label {
+  font-weight: 700;
+}
+.hint {
+  color: var(--fg-muted);
+  font-size: var(--fs-small);
+}
+.note textarea {
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1.5px solid var(--c-muted);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  resize: vertical;
+}
+
+.clear {
+  margin-top: var(--sp-3);
+}
+.ask {
+  font-weight: 600;
+}
+
+/* Checkout stays at the thumb on phones, and sits under the pad on a laptop. */
+.go {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin: var(--sp-4) calc(-1 * var(--gutter)) calc(-1 * var(--sp-7));
+  padding: var(--sp-2) var(--gutter) max(var(--sp-3), env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: var(--rule);
+}
+.go > a,
+.go > button {
+  width: 100%;
+  min-height: 52px;
+}
+.why {
+  margin-bottom: var(--sp-2);
+  font-weight: 600;
+}
+@media (min-width: 1024px) {
+  .go {
+    position: static;
+    margin-top: var(--sp-4);
+    margin-bottom: 0;
+    padding: 0;
+    border: 0;
+  }
+}

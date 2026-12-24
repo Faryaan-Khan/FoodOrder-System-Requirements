@@ -1,0 +1,33 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list li {
+  border-bottom: var(--rule);
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-2);
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .row:hover {
+    background: var(--c-paper-shade);
+  }
+}
+.what {
+  display: grid;
+  color: var(--fg-muted);
+  font-size: var(--fs-small);
+}
+.stall {
+  color: var(--fg);
+  font-size: var(--fs-row);
+  font-weight: 700;
+}
+.total {
+  font-weight: 600;
+}

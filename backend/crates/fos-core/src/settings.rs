@@ -2,7 +2,11 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{money::Sen, time::Timestamp};
+use crate::{
+    error::{EngineError, EngineResult, FieldError},
+    money::Sen,
+    time::Timestamp,
+};
 
 /// Platform-wide values set by the administrator.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -26,4 +30,34 @@ impl PlatformSettings {
             updated_at,
         }
     }
+}
+
+/// A change to the platform settings; absent fields stay as they are.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct PlatformSettingsInput {
+    #[serde(default)]
+    pub service_fee_sen: Option<u64>,
+    #[serde(default)]
+    pub travel_minutes: Option<u32>,
+}
+
+/// Service fee 0 to RM 10.00 and travel time 1 to 120 minutes.
+pub fn validate_platform_settings(input: &PlatformSettingsInput) -> EngineResult<()> {
+    let mut errors = Vec::new();
+    if input.service_fee_sen.is_some_and(|fee| fee > 1_000) {
+        errors.push(FieldError::new(
+            "service_fee_sen",
+            "must be between RM 0.00 and RM 10.00",
+        ));
+    }
+    if input
+        .travel_minutes
+        .is_some_and(|m| !(1..=120).contains(&m))
+    {
+        errors.push(FieldError::new(
+            "travel_minutes",
+            "must be between 1 and 120 minutes",
+        ));
+    }
+    EngineError::check_fields(errors, "Check the platform settings.")
 }
