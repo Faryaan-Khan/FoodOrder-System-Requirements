@@ -40,6 +40,7 @@ The starting point was the six original requirement issues (#1 to #6). Each late
 | D1 | Document analysis | Course brief and assessment criteria | | Traceable requirements, tests and versioned releases are assessed | NFR08 |
 | D2 | Document analysis | Personal Data Protection Act 2010 (Malaysia) | | Collect only what is needed; allow withdrawal of consent and deletion | NFR05 |
 | D3 | Document analysis | WCAG 2.2 | | Level AA as the accessibility target | NFR03 |
+| O1 | Project owner's request | Project owner, 23 Dec 2026 | Use the app in Bahasa Melayu as well as English | Language switch; every string in both languages | FR22, NFR14 |
 | D4 | Document analysis | OWASP ASVS 4.0, level 1 | | Credential storage, no card data at rest, role checks, content security policy | NFR04, NFR12 |
 
 ## 4. Conflicts and how they were resolved
