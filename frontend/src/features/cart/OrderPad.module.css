@@ -1,7 +1,16 @@
 /* Ruled paper: every written row is one or two rules tall, so the writing sits on the lines. */
 .pad {
   --rule-step: 27px;
-  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  position: relative;
+  isolation: isolate;
+  padding: calc(var(--sp-3) + 3px) var(--sp-4) var(--sp-4);
+}
+/* The sheet itself, apart from the writing so it can shrink without squashing the words. */
+.paper {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform-origin: top;
   background: var(--c-enamel);
   border-top: 3px dashed var(--line);
   border-radius: 0 0 var(--r-control) var(--r-control);
@@ -21,6 +30,9 @@
 }
 
 .lines {
+  position: relative;
+  display: grid;
+  row-gap: var(--rule-step);
   margin: var(--sp-3) calc(-1 * var(--sp-4)) 0;
   padding: 0 var(--sp-4);
   list-style: none;
@@ -28,9 +40,6 @@
     transparent 0 calc(var(--rule-step) - 1px),
     var(--c-pad-rule) calc(var(--rule-step) - 1px) var(--rule-step)
   );
-}
-.lines li + li {
-  padding-top: var(--rule-step);
 }
 
 .dish {
@@ -80,7 +89,7 @@
 }
 
 /* The copy under the top sheet: the same order, all of it in carbon blue. */
-.carbon {
+.carbon .paper {
   background: var(--c-pad-carbon);
 }
 .carbon,

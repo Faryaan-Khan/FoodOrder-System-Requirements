@@ -16,6 +16,10 @@
   font-size: 1.375rem;
   font-weight: 700;
   line-height: 1;
+  transition: transform var(--d-tap) var(--e-out);
+}
+.stepper button:active:not(:disabled) {
+  transform: scale(0.88);
 }
 .stepper button:disabled {
   color: var(--fg-muted);
@@ -25,4 +29,7 @@
 .value {
   text-align: center;
   font-weight: 700;
+}
+.number {
+  display: inline-block;
 }

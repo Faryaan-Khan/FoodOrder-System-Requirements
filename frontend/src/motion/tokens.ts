@@ -8,7 +8,9 @@ export const duration = {
   quick: 0.22,
   base: 0.42,
   roll: 0.55,
-  route: 0.65,
+  /** The old page's fade, over before the new one is halfway in. */
+  leave: 0.14,
+  route: 0.45,
 } as const;
 
 /** Cubic-bezier curves as [x1, y1, x2, y2]. No bounce or elastic curves. */

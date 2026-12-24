@@ -126,3 +126,32 @@ test('ST-03 the practice card is checked in the page before the order goes in', 
   await expect(page.getByRole('heading', { level: 1, name: 'Order A001' })).toBeVisible();
   await expect(page.getByText('Practice card, no money taken')).toBeVisible();
 });
+
+// FR08 fit 1 on a phone: a slip of the thumb on minus can't lose the dish.
+test('ST-03 minus at one asks before the dish leaves the cart', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openSampleCentre(page);
+  await page.locator('main a', { hasText: STALL }).first().click();
+  await page.getByRole('link', { name: /^Teh tarik/ }).click();
+  await page.getByRole('radio', { name: 'Hot' }).check();
+  await page.getByRole('radio', { name: 'Normal' }).check();
+  await page.getByRole('button', { name: /^Add 1 for/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: STALL })).toBeVisible();
+  await page.goto('/cart');
+
+  const more = page.getByRole('button', { name: 'One more Teh tarik' });
+  // At one, minus is named for what it does.
+  const minusAtOne = page.getByRole('button', { name: 'Remove Teh tarik' }).first();
+  await more.click({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'One less Teh tarik' }).click();
+  await minusAtOne.click();
+  await expect(page.getByText('Take Teh tarik off your order?')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Keep it' })).toBeFocused();
+  expect(await axeViolations(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Keep it' }).click();
+  await expect(more).toBeVisible();
+
+  await minusAtOne.click();
+  await page.getByRole('button', { name: 'Take it off' }).click();
+  await expect(more).toHaveCount(0);
+});
