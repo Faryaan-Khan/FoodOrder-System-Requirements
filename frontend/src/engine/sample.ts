@@ -1,4 +1,4 @@
-import type { AddressInput, Role } from './contract';
+import type { AddressInput, SampleLogin } from './contract';
 
 /**
  * Sign-ins for the sample centre (CR-05). They exist only in a browser where
@@ -7,14 +7,6 @@ import type { AddressInput, Role } from './contract';
  * (NFR04). A centre set up through "Set up your centre" has none of these.
  * Names and emails are made up.
  */
-export interface SampleLogin {
-  role: Role;
-  name: string;
-  email: string;
-  password: string;
-  stall_name: string | null;
-}
-
 export const SAMPLE_LOGINS: SampleLogin[] = [
   { role: 'admin', name: 'Mei Lin Tan', email: 'admin@example.com', password: 'sample-admin', stall_name: null },
   {

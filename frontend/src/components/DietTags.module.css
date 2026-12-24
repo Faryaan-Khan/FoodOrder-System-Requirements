@@ -1,0 +1,23 @@
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-label);
+  font-weight: 600;
+}
+.tags li + li::before {
+  content: ' · ';
+  white-space: pre;
+  color: var(--fg-muted);
+}
+.leaf {
+  color: var(--c-leaf);
+}
+.chilli {
+  color: var(--c-chilli);
+}
+.muted {
+  color: var(--fg-muted);
+}

@@ -1,6 +1,5 @@
-@import '@fontsource-variable/archivo/wdth.css';
-@import '@fontsource/martian-mono/500.css';
-@import '@fontsource/martian-mono/600.css';
+@import '@fontsource-variable/gabarito/index.css';
+@import '@fontsource/reenie-beanie/400.css';
 @import './tokens.css';
 
 *,
@@ -22,7 +21,7 @@ body {
   font-family: var(--font-display);
   font-size: var(--fs-body);
   line-height: var(--lh-body);
-  font-variation-settings: 'wdth' 100;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 

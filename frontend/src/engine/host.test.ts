@@ -10,6 +10,7 @@ import type { AccountRecord } from './records';
 import { openDatabase, transact } from './storage';
 import { createFakeCore } from './testing/fakeCore';
 import { loadRealCore } from './testing/realCore';
+import { SAMPLE_LOGINS } from './sample';
 
 // Engine host tests: the real host, storage, RPC and event bus. They run
 // against a test double of the Rust core, and also against the real
@@ -484,7 +485,7 @@ describe.each(cores)('engine host on the %s', (_name, core) => {
       const other = await openTab({ sample: false });
       await expect(
         other.setUpCentre({ name: 'Someone', email: 'other@example.com', password: 'another password' }),
-      ).rejects.toMatchObject({ code: 'forbidden' });
+      ).rejects.toMatchObject({ code: 'forbidden', message: 'This centre has already been set up.' });
     });
 
     it('makes a stall owner choose a new password before anything else', async () => {
@@ -507,6 +508,11 @@ describe.each(cores)('engine host on the %s', (_name, core) => {
       });
       await expect(owner.changePassword('temporary 1', 'temporary 1')).rejects.toMatchObject({
         code: 'validation_failed',
+        field_errors: [{ field: 'new_password', message: 'must be different from your current password' }],
+      });
+      await expect(owner.changePassword('temporary 1', 'short')).rejects.toMatchObject({
+        code: 'validation_failed',
+        field_errors: [{ field: 'new_password', message: 'must be at least 8 characters' }],
       });
       await expect(owner.changePassword('wrong', 'my own password')).rejects.toMatchObject({
         code: 'invalid_credentials',
@@ -613,5 +619,25 @@ describe.each(partialCores)('CT-ENG-01 engine host on a core without every funct
       await expect(engine.listStalls()).rejects.toMatchObject(laterRelease);
     }
     await expect(engine.tickDelivery()).resolves.toBe(0);
+  });
+});
+
+// The host writes the fixed sample sign-ins without asking the core on every
+// load (the v0.3.0 Rust build has no account rules yet), so they are checked
+// here against every core that has the rules, the real one included.
+describe('AS-06 sample sign-ins meet the registration rules (FR01)', () => {
+  const withRules = [
+    ['test double', createFakeCore()] as const,
+    ...(realCore && coreFunctions(realCore).includes('validate_registration')
+      ? ([['fos-engine wasm', realCore]] as const)
+      : []),
+  ];
+  it.each(withRules)('on the %s', (_name, core) => {
+    for (const login of SAMPLE_LOGINS) {
+      expect(core.validate_registration({ name: login.name, email: login.email, password: login.password })).toEqual({
+        ok: true,
+        value: null,
+      });
+    }
   });
 });

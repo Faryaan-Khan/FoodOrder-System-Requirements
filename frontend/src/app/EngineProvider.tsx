@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { startEngine, type EngineClient } from '../engine/host';
+import { forgetEngineData } from '../hooks/useEngineData';
 
 type EngineState =
   | { status: 'starting' }
@@ -30,6 +31,7 @@ export function EngineProvider({ children, engine, start = startEngine }: Props)
     if (!ready) return;
     return ready.subscribe((event) => {
       if (event.type !== 'centre.reset') return;
+      forgetEngineData(ready);
       setState((current) => (current.status === 'ready' ? { ...current, resets: current.resets + 1 } : current));
     });
   }, [ready]);
