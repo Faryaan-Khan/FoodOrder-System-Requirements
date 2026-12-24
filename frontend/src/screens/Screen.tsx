@@ -14,9 +14,10 @@ type Props = {
   /** Requirement ids this screen serves, for traceability. */
   requirements?: string[];
   /**
-   * Shows the heading on an enamel plaque hung over a strip of wall tiles, the
-   * way a kopitiam stall shows its name. `badge` sits to the left of the
-   * heading, `meta` under it.
+   * Shows a strip of wall tiles across the top with the heading on the ground
+   * under it, the way a kopitiam stall shows its name. `badge` (the plate)
+   * sits to the left of the heading and hangs over the strip's trim, `meta`
+   * goes under the heading.
    */
   plaque?: { badge?: ReactNode; meta?: ReactNode; size?: 'display' | 'title' };
   /**

@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "npm run wasm && npm run check:messages && tsc -b && vite build",
+    "build:preview-file": "npm run wasm && npm run check:messages && tsc -b && vite build --mode preview-file",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "eslint . && prettier --check . && npm run check:messages",

@@ -58,6 +58,7 @@ Checks from Sommerville §4.6 (requirements validation):
 - [ ] axe scan clean; keyboard journey passes; focus visible; live regions announce status.
 - [ ] Contrast of any new colour pair checked against WCAG AA.
 - [ ] Engine types come from `engine-api.ts`, not hand-written copies.
+- [ ] New interface text is a message key filled in both `messages.en.json` and `messages.ms.json`, not text written in the component; stall-entered names and descriptions, and only the four hand-written tags (Tutup, Habis, Baru, Siap), carry `translate="no"`, and each tag is followed by its meaning in the chosen language (FR22, NFR14; [frontend strategy §9](test-strategy-frontend.md#9-languages-fr22-nfr14)).
 - [ ] Fonts, images and the WebAssembly file are served from the site itself (ST-08 blocks other origins).
 - [ ] Performance budget met (Lighthouse CI); heavy effects lazy-loaded.
 - [ ] Visual baselines updated only on purpose, with the reason stated.

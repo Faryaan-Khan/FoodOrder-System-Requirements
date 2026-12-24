@@ -82,7 +82,8 @@
   --rule-dashed: 1.5px dotted rgb(28 31 28 / 0.35); /* price leaders */
   --shadow-lift: 0 14px 30px -18px rgb(28 31 28 / 0.45); /* the only shadow: order pad and open sheets */
   --tile-size: 22px; /* new: one wall tile */
-  --tile-band: 56px; /* new: tile strip height, 72px from 768px */
+  --tile-trim: 6px; /* solid trim along the bottom of the tile strip */
+  --tile-band: calc(var(--tile-size) * 3); /* tile strip height: whole tiles only, 4 rows from 768px */
 
   /* Layout */
   --content-max: 1120px; /* the page column from 1024px; 720px from 768px */
@@ -107,7 +108,7 @@
 @media (min-width: 768px) {
   :root {
     --gutter: 24px;
-    --tile-band: 72px;
+    --tile-band: calc(var(--tile-size) * 4);
   }
 }
 @media (min-width: 768px) and (max-width: 1023px) {
@@ -121,9 +122,12 @@
   }
 }
 
-/* The wall tile strip: two-colour check with grout, pure CSS. */
+/* The wall tile strip: two-colour check with grout, pure CSS. It holds whole
+   rows of tiles and ends on a solid green trim, like the edge course of a
+   kopitiam wall, so no part-tile shows at the bottom. */
 .tile-band {
-  height: var(--tile-band);
+  height: calc(var(--tile-band) + var(--tile-trim));
+  border-bottom: var(--tile-trim) solid var(--c-stool);
   background:
     linear-gradient(90deg, var(--c-grout) 2px, transparent 2px) 0 0 / var(--tile-size) var(--tile-size),
     linear-gradient(var(--c-grout) 2px, transparent 2px) 0 0 / var(--tile-size) var(--tile-size),
