@@ -24,7 +24,7 @@ jobs:
       wasm: ${{ steps.parts.outputs.wasm }}
       engine: ${{ steps.parts.outputs.engine }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: parts
         name: Check which folders exist
         run: |
@@ -43,7 +43,7 @@ jobs:
     needs: detect
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Validate YAML files
         run: |
           python3 - <<'PY'
@@ -114,8 +114,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -179,7 +179,7 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy, llvm-tools-preview
@@ -212,7 +212,7 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: smoke
         name: Skip until the smoke test exists
         run: |
@@ -226,7 +226,7 @@ jobs:
         if: steps.smoke.outputs.present == 'true'
         with:
           workspaces: backend
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.smoke.outputs.present == 'true'
         with:
           node-version: 22

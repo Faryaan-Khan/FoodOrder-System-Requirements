@@ -25,7 +25,7 @@ The system has no server (NFR09). Every business rule lives in `fos-core`: prici
 
 ### 3.1 Money and pricing (FR05, FR13, NFR10)
 
-- Money is `i64` sen everywhere; there is no floating-point type in the money API (UT-CORE-09).
+- Money is unsigned integer sen (`Sen(u64)`) everywhere; there is no floating-point type in the money API, and a negative amount cannot be built (UT-CORE-09).
 - Line price = base price + sum of chosen option price changes, times quantity (UT-CORE-10).
 - Order total = subtotal + the stall's delivery fee + the centre's flat service fee from `PlatformSettings` (default 50 sen), with no rounding step (UT-CORE-04).
 - Property tests: for any generated cart, the total equals the sum of its parts; removing and re-adding a line leaves the total unchanged; reordering lines never changes the total.

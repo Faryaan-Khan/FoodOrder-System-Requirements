@@ -1,3 +1,5 @@
+import { Link } from 'react-router';
+import { paths } from '../app/paths';
 import { setMotionSetting, useMotionSetting, type MotionSetting } from '../motion';
 import { Screen } from './Screen';
 
@@ -31,6 +33,9 @@ export default function Settings() {
           </div>
         ))}
       </fieldset>
+      <p style={{ marginTop: 'var(--sp-5)' }}>
+        <Link to={paths.engine}>How the ordering system runs in this browser</Link>
+      </p>
     </Screen>
   );
 }

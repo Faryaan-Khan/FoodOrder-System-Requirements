@@ -19,6 +19,7 @@ Part of the [Food Ordering System requirements](README.md). The structure follow
 | 1.6.0 | 2026-12-20 | Kitchen queue groups New, Accepted, Preparing, Ready (FR14, CR-04) |
 | 1.7.0 | 2026-12-20 | First-run set-up and sample centre (FR21, CR-05); temporary owner and staff passwords (FR18, FR20); password storage for temporary and sample accounts (NFR04); assumption AS-05 |
 | 1.8.0 | 2026-12-20 | Hosting moved from GitHub Pages to a free static host, Vercel (NFR09, NFR13, CR-06) |
+| 1.9.0 | 2026-12-22 | Assumption AS-06 closed: the sample centre loads only from the first-run set-up screen (CR-07) |
 
 The catalogue version in `requirements.yml` always matches the latest row.
 
@@ -857,7 +858,7 @@ stateDiagram-v2
 | AS-03 | Release 1 serves one hawker centre with one delivery zone, so every listed stall delivers to every customer; delivery-area filtering is not needed | FR02, FR11 | Add a delivery-area requirement and filter FR02 by it |
 | AS-04 | Card payment is simulated and no money moves | FR09, NFR04 | Real payments need a new requirement set and a server (WH-01) |
 | AS-05 | Each browser holds its own hawker centre: accounts, menus and orders live only on that device. Whoever opens the app first in a fresh browser may create its administrator; this is acceptable because that administrator controls only that browser's local data. The sample logins are published on purpose and unlock only the sample data in the browser that loaded it | FR21, NFR04, NFR12 | Move accounts to the optional live mode with a server (section 5) before any real use |
-| AS-06 | Until first-run set-up arrives with v0.4.0 (FR21), the browse release (v0.3.0) loads the sample stalls and menus automatically on first visit, so the live site shows a working catalogue from v0.3.0 | FR02, FR03, FR07, FR21 | Move FR21 to v0.3.0 |
+| AS-06 | ~~Until first-run set-up arrives with v0.4.0 (FR21), the browse release (v0.3.0) loads the sample stalls and menus automatically on first visit, so the live site shows a working catalogue from v0.3.0~~ **Closed in v0.4.0:** the first-run set-up screen replaces the automatic load, and the sample centre now loads only from "Load sample centre" (FR21, CR-07) | FR02, FR03, FR07, FR21 | |
 | CO-01 | Zero budget: only free services | NFR09 | |
 | CO-02 | Money is in Malaysian ringgit, times in Asia/Kuala_Lumpur | NFR10 | |
 
@@ -874,6 +875,7 @@ Requirements change; Sommerville §4.7 describes managing that change through id
 | CR-04 | FR14 | The kitchen queue has four groups, New, Accepted, Preparing and Ready, instead of three; a fit criterion is added at the end for the separate accept and start actions | The system models and kitchen design keep accepting and starting an order as separate actions, matching the Accepted status of the order state machine (SRS 7.2) | UC-10; KitchenQueueView; UT-CORE-11, CT-KITCHEN-01 | Accepted |
 | CR-05 | FR18, FR20, NFR04, new FR21 | With no server, accounts first exist through a set-up screen: the first visitor in a browser with no administrator either creates the administrator or loads a sample centre with one account per role; the administrator assigns stall owners with temporary passwords; owners create kitchen staff with temporary passwords (FR20); every temporary password must be changed at first sign-in, while sample accounts are exempt. Fit criteria appended at the end of FR18, FR20 and NFR04 | Static hosting has no server to create accounts, and the project owner wants a live link anyone can try (CF-06) | UC-12, UC-15; SetupView, SampleCentreSeed, AuthService; CT-SETUP-01, CT-SETUP-02, UT-AUTH-05 | Accepted |
 | CR-06 | NFR09, NFR13 | Hosting moves from GitHub Pages to a free static host (Vercel); the app stays fully static. NFR09 fit 1 reworded for the new host without changing its meaning; fit 2 appended (free plan only, no server-side function) | Project owner's choice of host (20 Dec 2026), recorded in ADR-0013 | Deploy workflow; ST-08 | Accepted |
+| CR-07 | AS-06 (assumption) | Closes AS-06. From v0.4.0 the first-run set-up screen (FR21) replaces the automatic loading of sample stalls and menus used in v0.3.0; the sample centre loads only when "Load sample centre" is chosen. No requirement text or fit criterion changes | First-run set-up delivered in v0.4.0 | UC-02, UC-15; SetupView, SampleCentreSeed | Accepted |
 
 **Expected evolution.** Likely future requirements, kept in mind so the design does not block them: carts and orders that combine several stalls of the centre (CF-05), several hawker centres, real payment gateway (WH-01), real courier feed and map (WH-02), several delivery zones (AS-03), push notifications (WH-06), a native mobile app sharing the order engine.
 

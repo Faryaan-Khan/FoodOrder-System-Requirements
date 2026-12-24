@@ -1,27 +1,80 @@
 import { useEffect, useId, type ReactNode } from 'react';
+import { motion } from 'motion/react';
+import { duration, ease, useCalmMotion } from '../motion';
+import styles from './Screen.module.css';
 
 type Props = {
   title: string;
+  /** The browser tab's title, when it should differ from the heading. */
+  documentTitle?: string;
   /** Requirement ids this screen serves, for traceability. */
   requirements?: string[];
+  /**
+   * Shows the heading on an enamel plaque hung over a strip of wall tiles, the
+   * way a kopitiam stall shows its name. `badge` sits to the left of the
+   * heading, `meta` under it.
+   */
+  plaque?: { badge?: ReactNode; meta?: ReactNode; size?: 'display' | 'title' };
+  /**
+   * Set when the page arrived with a shared plate (the badge) and so does not
+   * fade in as a whole: everything but the badge fades in here instead, and
+   * the badge stays solid while it grows into place.
+   */
+  fadeAroundBadge?: boolean;
   children?: ReactNode;
 };
 
 /** Sets the document title and renders the page heading, which takes focus after a navigation. */
-export function Screen({ title, requirements = [], children }: Props) {
+export function Screen({ title, documentTitle, requirements = [], plaque, fadeAroundBadge = false, children }: Props) {
+  const calm = useCalmMotion();
+  const fade = fadeAroundBadge && !calm;
   // Two pages can be mounted for a moment during a transition, so ids must be unique.
   const headingId = useId();
 
   useEffect(() => {
-    document.title = `${title} · Food Order`;
-  }, [title]);
+    document.title = `${documentTitle ?? title} · Food Order`;
+  }, [title, documentTitle]);
+
+  const heading = (
+    <h1
+      id={headingId}
+      tabIndex={-1}
+      className={plaque ? (plaque.size === 'title' ? styles.titleSize : styles.displaySize) : undefined}
+    >
+      {title}
+    </h1>
+  );
 
   return (
     <section aria-labelledby={headingId} data-requirements={requirements.join(' ') || undefined}>
-      <h1 id={headingId} tabIndex={-1}>
-        {title}
-      </h1>
-      {children}
+      {plaque ? (
+        <header className={styles.signboard}>
+          <FadeIn on={fade} className="tile-band" aria-hidden="true" />
+          <div className={plaque.badge ? `${styles.plaque} ${styles.withBadge}` : styles.plaque}>
+            {plaque.badge}
+            <FadeIn on={fade}>
+              {heading}
+              {plaque.meta && <div className={styles.meta}>{plaque.meta}</div>}
+            </FadeIn>
+          </div>
+        </header>
+      ) : (
+        heading
+      )}
+      {fade ? <FadeIn on>{children}</FadeIn> : children}
     </section>
+  );
+}
+
+/** A div that fades in once when `on`, and is a plain div otherwise. */
+function FadeIn({ on, ...props }: { on: boolean; className?: string; 'aria-hidden'?: 'true'; children?: ReactNode }) {
+  if (!on) return <div {...props} />;
+  return (
+    <motion.div
+      {...props}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: duration.route, ease: ease.out }}
+    />
   );
 }
