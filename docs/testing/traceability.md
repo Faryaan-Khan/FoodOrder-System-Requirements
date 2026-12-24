@@ -18,7 +18,7 @@ Forward traceability from each requirement and fit criterion to the test cases t
 | FR08 | Edit cart | must | v0.5.0 | 4 | 4/4 | CT-CART-02, UAT-06, UT-CORE-03, UT-WEB-01 |
 | FR09 | Simulated payment | must | v0.5.0 | 3 | 3/3 | CT-CHECKOUT-02, ST-03, UAT-01, UT-CORE-08 |
 | FR10 | Order history and reorder | should | v0.6.0 | 2 | 2/2 | CT-TRACK-02, ST-05, UAT-07 |
-| FR11 | Delivery addresses | must | v0.4.0 | 3 | 3/3 | CT-ACC-01, UAT-01, UAT-10, UT-ACC-01 |
+| FR11 | Delivery addresses | must | v0.4.0 | 3 | 3/3 | CT-ACC-01, CT-CHECKOUT-01, UAT-01, UAT-10, UT-ACC-01 |
 | FR12 | Cancel order | could | v0.6.0 | 3 | 3/3 | CT-TRACK-03, UAT-06, UT-CORE-05 |
 | FR13 | Customise a menu item | must | v0.5.0 | 4 | 4/4 | CT-CART-03, ST-03, UAT-01, UT-CORE-10 |
 | FR14 | Kitchen order queue | must | v0.6.0 | 5 | 5/5 | CT-KITCHEN-01, CT-KITCHEN-02, CT-TRACK-01, ST-09, UAT-04, UT-CORE-11 |
@@ -139,9 +139,9 @@ Forward traceability from each requirement and fit criterion to the test cases t
 
 | # | Fit criterion | Test cases | Levels |
 |---|---|---|---|
-| 1 | A postcode that is not five digits is rejected inline. | UT-ACC-01, UAT-10 | unit, acceptance |
-| 2 | The default address is preselected at checkout. | CT-ACC-01, UAT-01, UAT-10 | component, acceptance |
-| 3 | Removing the default address makes the most recently added remaining address the default. | UT-ACC-01 | unit |
+| 1 | A postcode that is not five digits is rejected inline. | UT-ACC-01, CT-ACC-01, UAT-10 | unit, component, acceptance |
+| 2 | The default address is preselected at checkout. | CT-CHECKOUT-01, UAT-01, UAT-10 | component, acceptance |
+| 3 | Removing the default address makes the most recently added remaining address the default. | UT-ACC-01, CT-ACC-01 | unit, component |
 
 ### FR12 Cancel order
 
