@@ -1,6 +1,8 @@
 /* Structural layout only. The look arrives with the design direction. */
 .shell {
   min-height: 100dvh;
+  /* The tile strip bleeds to the window's edges; nothing scrolls sideways. */
+  overflow-x: clip;
   background: var(--bg);
   color: var(--fg);
 }
@@ -23,7 +25,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-4);
-  max-width: var(--content-max);
+  max-width: calc(var(--content-max) + 2 * var(--gutter));
   margin: 0 auto;
   padding: var(--sp-3) var(--gutter);
   border-bottom: var(--rule);
@@ -65,14 +67,14 @@
 }
 
 .alert {
-  max-width: var(--content-max);
+  max-width: calc(var(--content-max) + 2 * var(--gutter));
   margin: var(--sp-3) auto 0;
   padding: var(--sp-3) var(--gutter);
   border: var(--rule);
 }
 
 .main {
-  max-width: var(--content-max);
+  max-width: calc(var(--content-max) + 2 * var(--gutter));
   margin: 0 auto;
   padding: var(--sp-5) var(--gutter) var(--sp-7);
 }

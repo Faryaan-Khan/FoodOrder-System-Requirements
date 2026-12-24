@@ -74,6 +74,7 @@ export default function SetUp() {
 
   return (
     <Screen
+      narrow
       title={t('setup.title')}
       documentTitle={t('setup.documentTitle')}
       requirements={['FR21', 'FR01', 'NFR05']}

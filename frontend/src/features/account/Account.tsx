@@ -50,6 +50,7 @@ function AccountPage({ session }: { session: Session }) {
 
   return (
     <Screen
+      narrow
       title={account.name}
       documentTitle={t('account.title')}
       requirements={['FR01', 'FR11', 'FR21', 'NFR05']}

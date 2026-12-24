@@ -5,6 +5,8 @@ import styles from './Screen.module.css';
 
 type Props = {
   title: string;
+  /** A form or account screen: one 540px column, centred, on a laptop. */
+  narrow?: boolean;
   /** The heading is a name someone typed in (a stall or a dish), shown as entered in every language (FR22). */
   entered?: boolean;
   /** The browser tab's title, when it should differ from the heading. */
@@ -30,6 +32,7 @@ type Props = {
 /** Sets the document title and renders the page heading, which takes focus after a navigation. */
 export function Screen({
   title,
+  narrow = false,
   entered = false,
   documentTitle,
   requirements = [],
@@ -58,7 +61,11 @@ export function Screen({
   );
 
   return (
-    <section aria-labelledby={headingId} data-requirements={requirements.join(' ') || undefined}>
+    <section
+      aria-labelledby={headingId}
+      className={narrow ? styles.form : undefined}
+      data-requirements={requirements.join(' ') || undefined}
+    >
       {plaque ? (
         <header className={styles.signboard}>
           <FadeIn on={fade} className="tile-band" aria-hidden="true" />

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigationType, useParams } from 'react-router';
 import { motion } from 'motion/react';
 import type { EngineEvent, Menu, MenuItem, StallSummary } from '../engine/contract';
@@ -141,30 +141,54 @@ function StallScreen({
 function MenuSections({ menu }: { menu: Menu }) {
   const t = useT();
   const sections = menu.sections.filter((s) => s.items.length > 0);
+  const [current, setCurrent] = useCurrentSection(sections);
+  const links = sections.map((s) => ({ id: s.id, name: s.name }));
   return (
-    <>
-      {sections.length > 1 && <SectionBar sections={sections.map((s) => ({ id: s.id, name: s.name }))} />}
-      {sections.length === 0 && <p className={styles.note}>{t('stall.noMenu')}</p>}
-      {sections.map((section) => (
-        <section
-          key={section.id}
-          id={`section-${section.id}`}
-          aria-labelledby={`h-${section.id}`}
-          className={styles.section}
-        >
-          <h2 id={`h-${section.id}`} className={styles.sectionTitle} tabIndex={-1} translate="no">
-            {section.name}
-          </h2>
-          <ul className={styles.items}>
-            {section.items.map((item) => (
-              <li key={item.id}>
-                <ItemRow item={item} stallId={menu.stall.id} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </>
+    // From 1024px: section links in a rail on the left, dishes in the middle, the order pad on the right.
+    <div className={styles.menuLayout}>
+      {sections.length > 1 && <SectionLinks sections={links} current={current} onPick={setCurrent} variant="rail" />}
+      <div className={styles.dishes}>
+        {sections.length > 1 && <SectionLinks sections={links} current={current} onPick={setCurrent} variant="bar" />}
+        {sections.length === 0 && <p className={styles.note}>{t('stall.noMenu')}</p>}
+        {sections.map((section) => (
+          <section
+            key={section.id}
+            id={`section-${section.id}`}
+            aria-labelledby={`h-${section.id}`}
+            className={styles.section}
+          >
+            <h2 id={`h-${section.id}`} className={styles.sectionTitle} tabIndex={-1} translate="no">
+              {section.name}
+            </h2>
+            <ul className={styles.items}>
+              {section.items.map((item) => (
+                <li key={item.id}>
+                  <ItemRow item={item} stallId={menu.stall.id} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+      <OrderPad stallName={menu.stall.name} />
+    </div>
+  );
+}
+
+/** The order pad beside the menu from 1024px. Until ordering opens (v0.5.0 cart) it is empty. */
+function OrderPad({ stallName }: { stallName: string }) {
+  const t = useT();
+  const id = useId();
+  return (
+    <aside className={styles.pad} aria-labelledby={id}>
+      <h2 id={id} className={styles.padTitle}>
+        {t('stall.padTitle')}
+      </h2>
+      <p className={styles.padStall} translate="no">
+        {stallName}
+      </p>
+      <p className={styles.padEmpty}>{t('stall.padEmpty')}</p>
+    </aside>
   );
 }
 
@@ -211,15 +235,10 @@ function ItemRow({ item, stallId }: { item: MenuItem; stallId: string }) {
   );
 }
 
-/**
- * Section names in a bar that sticks under the top of the screen. The green
- * line slides to the section you are reading, so it reports where you are.
- */
-function SectionBar({ sections }: { sections: { id: string; name: string }[] }) {
+/** The section being read, from where the sections sit on screen. */
+function useCurrentSection(sections: { id: string }[]) {
   const [current, setCurrent] = useState(sections[0]?.id);
-  const calm = useCalmMotion();
-  const t = useT();
-
+  const ids = sections.map((s) => s.id).join(',');
   useEffect(() => {
     if (typeof IntersectionObserver !== 'function') return;
     const observer = new IntersectionObserver(
@@ -231,15 +250,37 @@ function SectionBar({ sections }: { sections: { id: string; name: string }[] }) 
       },
       { rootMargin: '-80px 0px -60% 0px' },
     );
-    for (const s of sections) {
-      const el = document.getElementById(`section-${s.id}`);
+    for (const id of ids.split(',')) {
+      const el = document.getElementById(`section-${id}`);
       if (el) observer.observe(el);
     }
     return () => observer.disconnect();
-  }, [sections]);
+  }, [ids]);
+  return [current, setCurrent] as const;
+}
 
+/**
+ * Section names as links. On phones and the 720px column they sit in a bar
+ * that sticks under the top of the screen, with a green line that slides to
+ * the section you are reading. From 1024px they stand in a rail on the left,
+ * the current one in bold tile green with an underline. Only one of the two
+ * shows at a time.
+ */
+function SectionLinks({
+  sections,
+  current,
+  onPick,
+  variant,
+}: {
+  sections: { id: string; name: string }[];
+  current: string | undefined;
+  onPick: (id: string) => void;
+  variant: 'bar' | 'rail';
+}) {
+  const calm = useCalmMotion();
+  const t = useT();
   return (
-    <nav aria-label={t('stall.sections')} className={styles.bar}>
+    <nav aria-label={t('stall.sections')} className={variant === 'bar' ? styles.bar : styles.rail}>
       <ul>
         {sections.map((s) => (
           <li key={s.id}>
@@ -249,14 +290,14 @@ function SectionBar({ sections }: { sections: { id: string; name: string }[] }) 
               translate="no"
               onClick={(e) => {
                 e.preventDefault();
-                setCurrent(s.id);
+                onPick(s.id);
                 const target = document.getElementById(`section-${s.id}`);
                 target?.scrollIntoView?.({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
                 target?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
               }}
             >
               {s.name}
-              {current === s.id && (
+              {variant === 'bar' && current === s.id && (
                 <motion.span
                   layoutId="section-line"
                   className={styles.line}

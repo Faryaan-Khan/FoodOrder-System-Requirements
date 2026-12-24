@@ -22,7 +22,7 @@ export default function DeleteAccount() {
   const t = useT();
   if (deleted !== null) {
     return (
-      <Screen title={t('delete.doneTitle')} requirements={['NFR05']} plaque={{ size: 'title' }}>
+      <Screen narrow title={t('delete.doneTitle')} requirements={['NFR05']} plaque={{ size: 'title' }}>
         <p className={form.lead}>{t('delete.doneText', { name: deleted })}</p>
         <Link to={paths.home} className={form.primary}>
           {t('common.backToStalls')}
@@ -48,7 +48,7 @@ function DeletePage({ session, onDeleted }: { session: Session; onDeleted: (name
 
   if (account.role !== 'customer') {
     return (
-      <Screen title={t('delete.title')} requirements={['NFR05']} plaque={{ size: 'title' }}>
+      <Screen narrow title={t('delete.title')} requirements={['NFR05']} plaque={{ size: 'title' }}>
         <p className={form.lead}>{t('delete.staff')}</p>
         <Link to={paths.account}>{t('delete.backAccount')}</Link>
       </Screen>
@@ -75,6 +75,7 @@ function DeletePage({ session, onDeleted }: { session: Session; onDeleted: (name
 
   return (
     <Screen
+      narrow
       title={t('delete.title')}
       requirements={['NFR05']}
       plaque={{

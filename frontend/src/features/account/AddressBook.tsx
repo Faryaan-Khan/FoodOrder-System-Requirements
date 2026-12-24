@@ -54,7 +54,7 @@ function AddressPage({ session }: { session: Session }) {
 
   if (!customer) {
     return (
-      <Screen title={t('addr.title')} requirements={['FR11']} plaque={{ size: 'title' }}>
+      <Screen narrow title={t('addr.title')} requirements={['FR11']} plaque={{ size: 'title' }}>
         {back}
         <p>{t('addr.customersOnly')}</p>
       </Screen>
@@ -70,7 +70,12 @@ function AddressPage({ session }: { session: Session }) {
       };
 
   return (
-    <Screen title={t('addr.title')} requirements={['FR11']} plaque={{ size: 'title', meta: <p>{t('addr.lead')}</p> }}>
+    <Screen
+      narrow
+      title={t('addr.title')}
+      requirements={['FR11']}
+      plaque={{ size: 'title', meta: <p>{t('addr.lead')}</p> }}
+    >
       {back}
       <p role="status" className={said ? form.done : 'visually-hidden'}>
         {said?.saved && <HandTag word="Siap" />}

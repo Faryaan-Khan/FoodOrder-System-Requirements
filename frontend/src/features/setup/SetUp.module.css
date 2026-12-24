@@ -1,19 +1,13 @@
 .lead {
   margin: 0 0 var(--sp-5);
-  max-width: 40rem;
+  max-width: none;
   color: var(--fg-muted);
 }
 
-/* Two ways in, side by side from 768px, stacked on a phone. */
+/* Two ways in, one under the other, in the 540px form column. */
 .choices {
   display: grid;
   gap: var(--sp-5);
-}
-@media (min-width: 768px) {
-  .choices {
-    grid-template-columns: 1fr 1fr;
-    align-items: start;
-  }
 }
 
 .choice {

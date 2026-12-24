@@ -20,7 +20,7 @@ export function SignedIn({ title, children }: { title: string; children: (sessio
   const present = useIsPresent();
   if (status === 'checking' || (!session && (!present || isLeaving))) {
     return (
-      <Screen title={title}>
+      <Screen narrow title={title}>
         <p role="status" className="visually-hidden">
           {t('auth.checking')}
         </p>
